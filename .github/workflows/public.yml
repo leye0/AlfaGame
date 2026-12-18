@@ -1,0 +1,34 @@
+name: Préparer les réactions du public
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/public.yml']
+permissions:
+  contents: write
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install imageio-ffmpeg
+          encoder=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          curl -fsSL --retry 3 https://upload.wikimedia.org/wikipedia/commons/5/5b/Applause_i.ogg -o /tmp/a.ogg
+          curl -fsSL --retry 3 https://upload.wikimedia.org/wikipedia/commons/0/09/Applause_ii.ogg -o /tmp/b.ogg
+          extrait(){
+            "$encoder" -loglevel error -y -ss "$2" -i "/tmp/$1.ogg" -t "$3" -af "highpass=f=140,loudnorm=I=-17:TP=-2:LRA=7,afade=t=in:d=0.04,afade=t=out:st=$4:d=$5" -ac 1 -ar 44100 -b:a 96k "web/public-$6.mp3"
+          }
+          extrait a 1 1.25 0.80 0.45 1
+          extrait b 1 1.35 0.85 0.50 2
+          extrait a 4 1.55 1.00 0.55 3
+          extrait b 3 1.45 0.90 0.55 4
+          extrait a 6 3.2 2.1 1.1 5
+          extrait b 5 3.0 2.0 1.0 6
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add web/public-*.mp3
+          git diff --cached --quiet && exit 0
+          git commit -m "Six extraits des applaudissements I et II de thore (domaine public)"
+          git pull --rebase origin main
+          git push origin HEAD:main
