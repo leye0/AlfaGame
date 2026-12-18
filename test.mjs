@@ -29,11 +29,22 @@ test('filtrage des questions en direct',()=>{
  assert.equal(parseLine('Éclair|Un éclair dans le ciel.|Bravo !|','E',new Set()),undefined)
 })
 
-import {studio} from './web/live.mjs'
+import {studio,review} from './web/live.mjs'
+function approveBatch(opts){
+ const rows=JSON.parse(opts.body).messages[1].content.split('\n')
+ return Response.json({choices:[{message:{content:rows.map(row=>row[0]+'|OK').join('\n')}}]})
+}
+test('Révision indépendante : conservation, remplacement et refus',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'A|OK\nB|Berlin|Quelle ville est la capitale de l’Allemagne ?|Bravo !\nC|NON\nD|Rome|Quelle est la capitale de l’Italie ?|Oui !\nA|OK'}}]}))
+ const output=[]
+ await review('test',[...letters.slice(0,4)].map(l=>({l,a:l})),new Set(),new AbortController().signal,x=>output.push(x.a))
+ assert.deepEqual(output,['A','Berlin'])
+})
 test('dix lettres en avance, passage de Z à A et exclusion des doublons',async t=>{
  const groups=[]
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   if(url.endsWith('speech'))return new Response(new Uint8Array(1024))
+  if(!JSON.parse(opts.body).stream)return approveBatch(opts)
   const group=JSON.parse(opts.body).messages[0].content.match(/ordre : ([A-Z]+)/)[1]
   groups.push(group)
   const content=[...group].map(l=>l+'nom|Quel est le mot à découvrir en '+l+' ?|Une blague !|').join('\n')
@@ -198,6 +209,7 @@ test('MiMo remplace les mots et indices récents sans exemples imposés',async t
  const calls=[]
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   if(url.endsWith('/speech'))return new Response(new Uint8Array(1024))
+  if(!JSON.parse(opts.body).stream)return approveBatch(opts)
   const prompt=JSON.parse(opts.body).messages[0].content
   calls.push(prompt)
   const content=calls.length===1?'Arbre|On le trouve en forêt.|Bravo !|\nBallon|Indice que nous avons déjà entendu ici ?|Super !|\nCrayon|Quel objet perd sa mine sur le papier ?|Bonne mine !|\nDomino|Quelle pièce peut faire tomber toutes les autres ?|En cascade !|':'Agenda|Où peut-on noter tous ses rendez-vous ?|Bien noté !|\nBoussole|Quel instrument indique le nord en toutes circonstances ?|Bien vu !|'

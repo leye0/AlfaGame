@@ -1,4 +1,4 @@
-name: Culture générale familiale au Québec et en France
+name: Révision des questions de culture générale
 on:
   workflow_dispatch:
   push:

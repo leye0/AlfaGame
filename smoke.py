@@ -205,6 +205,8 @@ with sync_playwright() as pw:
   headers={'Access-Control-Allow-Origin':'*'}
   if route.request.url.endswith('/speech'):
    return route.fulfill(headers=headers,body=buf.getvalue(),content_type='audio/wav')
+  if not route.request.post_data_json.get('stream'):
+   return route.fulfill(headers=headers,json={'choices':[{'message':{'content':'A|OK\nB|OK'}}]})
   chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Quel fruit tropical porte une couronne verte ?|Quel roi !|\nBaleine|Quel grand mammifère marin souffle un jet ?|Ça souffle !|\n'}}]})
   route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\n\ndata: [DONE]\n\n')
  p.route('https://openrouter.ai/**',direct)
