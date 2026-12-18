@@ -25,24 +25,32 @@ with sync_playwright() as pw:
  print(engine,'Lecture test',p.evaluate('media.currentTime'))
  p.wait_for_function('media.ended')
  print(engine,'Lecture complète',p.evaluate('media.currentTime'))
- p.wait_for_timeout(180)
+ p.wait_for_timeout(450)
  p.tap('#closeSound');p.tap('#keys')
  p.wait_for_timeout(400)
  p.tap('#play')
  p.wait_for_timeout(1550)
  print('STATE',p.inner_text('body')[:400])
  p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2&&document.querySelector('#rail .current')")
+ # Sample inside playback, independent of WebKit automation latency.
+ p.evaluate("""()=>{
+  window.frostSamples=[]
+  const collect=()=>{
+   if(document.querySelector('#round.banter') && media.currentTime>0.1 && /reply|chuckle/.test(media.src)){
+    frostSamples.push([media.currentTime,document.querySelector('time').textContent,document.querySelector('#bar').style.width])
+   }
+  }
+  media.addEventListener('timeupdate',collect)
+  window.frostTimer=setInterval(collect,40)
+ }""")
  for i in range(6):
   p.wait_for_timeout(350)
   p.tap('#pass')
   if i==0:
-   p.wait_for_function("(media.src.includes('reply.mp3')||media.src.includes('take-chuckle.mp3'))&&media.currentTime>0.2")
+   p.wait_for_function("frostSamples.length>1 && frostSamples.at(-1)[0]-frostSamples[0][0]>=.45")
    assert p.inner_text('#letter')=='B'
-   assert p.locator('#round.banter').count()==1
-   frozen=p.inner_text('time'),p.locator('#bar').get_attribute('style')
-   p.wait_for_timeout(180)
-   assert p.locator('#round.banter').count()==1
-   assert frozen==(p.inner_text('time'),p.locator('#bar').get_attribute('style'))
+   samples=p.evaluate("()=>{clearInterval(frostTimer);return frostSamples}")
+   assert len(set(tuple(x[1:]) for x in samples))==1,samples
    print(engine,'OK chrono et barre figés pendant la blague')
    p.tap('#repeat')
    p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2")
