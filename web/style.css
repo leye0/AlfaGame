@@ -119,8 +119,19 @@ dialog p{margin:22px 0}
 #warning:empty{min-height:12px;padding:0}
 #memoryStatus{font-size:14px;color:var(--gold)}
 #origin[data-seconds]::after{content:" · " attr(data-seconds);color:var(--gold);font-variant-numeric:tabular-nums}
-.clockPaused time{position:relative;color:var(--gold)!important;background:#402451;border-radius:14px;box-shadow:0 0 0 1px #ffdb6599,0 0 22px #ffbc3430;padding:0 9px}
-.clockPaused time::after{content:"Ⅱ  PAUSE";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--gold);color:#341c46;font:900 10px/15px Arial;white-space:nowrap;letter-spacing:1px;border-radius:8px;padding:0 7px}
-.clockPaused #bar{background:var(--gold)}
+.clock{position:relative;width:min(42vw,154px);display:grid;place-items:center;isolation:isolate}
+.clock time{font-size:clamp(36px,11vw,44px);line-height:1.2}
+.frost,.iceLabel,.clock::before{position:absolute;pointer-events:none;opacity:0;transition:opacity .16s}
+.clock::before{content:"";inset:0 4%;z-index:-1;border:1px solid #a3faff;border-radius:15px;background:linear-gradient(152deg,#b1fbff80 0%,#2286bd70 18%,#104787cc 44%,#1568a6bf 75%,#a3faff99);box-shadow:inset 0 0 12px #8deaffaa,0 0 19px #36dbff85}
+.frost{width:108%;height:auto;top:50%;left:50%;transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 1px 3px #45cfff)}
+.iceLabel{top:-9px;padding:1px 9px;border-radius:10px;letter-spacing:1.4px;font:900 10px/14px Arial;color:#072e58;background:linear-gradient(white,#8deeff);box-shadow:0 1px 6px #0f416e}
+.clockPaused :is(.frost,.iceLabel){opacity:1}
+.clockPaused .clock::before{opacity:1}
+.clockPaused time{color:#f0ffff!important;text-shadow:0 2px #3a9edf,0 0 12px #65f0ff}
+.clockPaused #bar{background:linear-gradient(90deg,#7cbcff,#eaffff,#8cffff);box-shadow:0 0 12px #68ecff}
+@media(prefers-reduced-motion:no-preference){
+ .clockPaused .frost{animation:freeze .32s ease-out both}
+ @keyframes freeze{from{clip-path:inset(0 0 0 0 round 50%);transform:translate(-50%,-50%) scale(.88)}to{clip-path:inset(-12%);transform:translate(-50%,-50%) scale(1)}}
+}
 .banter #feedback{color:var(--gold);font-style:italic}
 #last[data-verdict="IA audio"]::before{content:"ARBITRE AUDIO";font-size:10px;letter-spacing:1px}

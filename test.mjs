@@ -184,3 +184,11 @@ test('avance micro de 150 ms conservée, sans auto-déclenchement par la fin de 
  const silent=segment(rate,()=>assert.fail('Envoi sans joueur'),()=>assert.fail('Détection sans joueur'),voice.slice(0,2400))
  silent(new Float32Array(32000))
 })
+test('C’est compte pour un mot et protège une réponse complète',()=>{
+ for(const text of ["C'est un peu trop","« C’est un peu trop ! »","C’EST vraiment ça","C’est ce que je veux dire","C ' est le moment"]){
+  assert.equal(checkTranscript({a:'Boussole'},text).retry,true,text)
+ }
+ for(const text of ["C'est bon","C’est l’heure","C'est peut-être","Là c'est un peu trop","C'est une boussole","C’est la boussole !"]){
+  assert.equal(checkTranscript({a:'Boussole'},text).text,text)
+ }
+})

@@ -1,4 +1,4 @@
-import {checkTranscript,prompts,rotation} from './reprompt.mjs'
+import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
 import {microphone,transcribe} from './microphone.mjs?ear=1'
 import {captureMode} from './audio.mjs'

@@ -24,6 +24,9 @@ const markers=[
 // A marker in the expected answer is legitimate. Never filter the keyboard.
 export function checkTranscript(row,text){
  const target=normalize(row.a),raw=normalize(text)
+ // Count contractions and hyphenated words as one word each.
+ const tokens=text.toLowerCase().normalize('NFC').replace(/[’‘ʼ]/g,"'").replace(/^([^\p{L}\d]*)c\s*'\s*est\b/u,"$1c'est").match(/[\p{L}\d]+(?:['‑-][\p{L}\d]+)*/gu)||[]
+ if(tokens[0]==="c'est"&&tokens.length>=3&&!match(row,[text])&&!sameInflection(row.a,text))return {retry:true}
  let rest=raw
  for(const pattern of markers){
   if(!target.match(pattern))rest=rest.replace(pattern,' ')

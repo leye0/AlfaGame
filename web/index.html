@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090624">
 <title>AlfaGame • Le grand alphabet</title>
-<link rel="stylesheet" href="style.css?chrono=1">
+<link rel="stylesheet" href="style.css?frost=1">
 <body>
 <div class="stage"><div class="lights"></div><div class="floor"></div></div>
 <main inert>
@@ -20,7 +20,21 @@
 <div id="checkStatus" role="status" hidden></div><small id="lexStatus" role="status"></small><small id="record"></small>
 </section>
 <section id="round" hidden>
-<div class="stats"><div>POINTS<b id="score">0</b></div><time>3:00</time><div>SÉRIE<b id="combo">0</b></div></div>
+<div class="stats"><div>POINTS<b id="score">0</b></div><span class="clock"><time>3:00</time>
+<svg class="frost" viewBox="0 0 166 78" aria-hidden="true">
+ <defs>
+  <linearGradient id="rime" x2="0" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#9ff4ff"/><stop offset="1" stop-color="#4596ff"/></linearGradient>
+  <g id="flake" fill="none" stroke="#eeffff" stroke-width="1.4" stroke-linecap="round">
+   <path id="branch" d="M0-9V9M-3-7 0-4 3-7M-3 7 0 4 3 7"/>
+   <use href="#branch" transform="rotate(60)"/><use href="#branch" transform="rotate(120)"/>
+  </g>
+ </defs>
+ <path fill="url(#rime)" d="M6 25 9 13 17 8 31 9 40 7 60 10 32 12 26 17 18 14 11 29ZM107 10 132 7 150 9 159 15 160 31 153 17 147 20 140 13Z"/>
+ <path fill="url(#rime)" d="M9 47 17 56 27 59 35 57 43 61 60 62 39 65 36 71 33 64 26 63 22 77 19 63 12 60ZM110 62 135 59 146 56 156 48 153 60 149 62 147 69 144 63 137 64 133 75 131 64Z"/>
+ <path fill="white" opacity=".88" d="M17 8 11 23 23 11 36 10ZM139 10 153 13 159 23 150 10ZM18 58 22 73 23 61ZM131 63 133 71 137 61Z"/>
+ <use href="#flake" x="9" y="37"/><use href="#flake" x="157" y="40"/>
+ <path fill="white" d="M28 3 30 10 37 12 30 14 28 21 26 14 19 12 26 10ZM145 47 147 53 152 55 147 57 145 62 143 57 138 55 143 53Z"/>
+</svg><span class="iceLabel">Ⅱ PAUSE</span></span><div>SÉRIE<b id="combo">0</b></div></div>
 <div id="playerName" hidden></div><div class="track"><div id="bar"></div></div>
 <div id="board"><div id="rail" aria-label="Alphabet et résultats"></div><div id="clue"><div id="origin"></div><div id="wheel"><div class="orb"></div><b id="letter">A</b></div>
 
@@ -49,5 +63,5 @@
 </form>
 <p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?chrono=1"></script>
+<script type="module" src="game.mjs?frost=1"></script>
 </body></html>

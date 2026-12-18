@@ -40,6 +40,8 @@ with sync_playwright() as pw:
    frozen.append(timers())
    assert frozen[0]['paused'] and frozen[0]['left']
    p.wait_for_timeout(500)
+   assert p.locator('.frost').evaluate("el=>getComputedStyle(el).opacity")=='1'
+   p.screenshot(path='docs/chrono.jpg',quality=94)
    assert timers()==frozen[0]
   request=route.request.post_data_json
   assert request['input_audio']['format']=='wav'
@@ -136,7 +138,7 @@ with sync_playwright() as pw:
  for word,letter in zip(['les actrices','allons','tiens carotte je crois','dans','une épouse'],'BCDEF'):
   p.wait_for_selector('.live')
   if letter=='C':
-   p.evaluate("say('Subtitles by Amara.org')")
+   p.evaluate("say('C’est un peu trop')")
    p.wait_for_function("document.querySelector('#feedback').textContent.includes('Pourriez-vous')")
    p.wait_for_selector('.live')
    assert p.inner_text('#combo')=='1' and p.inner_text('#score')=='1'
