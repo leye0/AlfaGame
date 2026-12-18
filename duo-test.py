@@ -14,12 +14,16 @@ with sync_playwright() as pw:
  const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,120,120)
  g.font='80px sans-serif';g.fillText('🙂',8,88);return c.toDataURL()
  })""",colors)
- calls=[]
+ calls=[];held=[]
  def mock(r):
   data=r.request.post_data_json
-  if data.get('model')!='meta/muse-image':return r.abort()
+  if not r.request.url.endswith('/images'):return r.abort()
+  assert data['model']=='black-forest-labs/flux-3-image-klein' and data['resolution']=='768'
   calls.append(data)
-  r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'data':[{'media_type':'image/png','b64_json':pics[len(calls)-1].split(',')[1]}]})
+  if len(calls)<=2:held.append(r)
+  else:complete(r,len(calls)-1)
+ def complete(r,index):
+  r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'data':[{'media_type':'image/png','b64_json':pics[index].split(',')[1]}]})
  p.route('https://openrouter.ai/**',mock)
  p.fill('#password','test-only');p.tap('#enter')
  p.tap('#duel');p.tap('#france')
@@ -27,8 +31,20 @@ with sync_playwright() as pw:
   p.fill('#nickname2' if i else '#nickname',name)
   p.set_input_files('#file'+str(i),{'name':'test.png','mimeType':'image/png','buffer':base64.b64decode(pics[i].split(',')[1])})
   p.wait_for_selector('#preview'+str(i))
- p.tap('#make')
- p.wait_for_selector('#play:enabled')
+ p.tap('#keys');p.tap('#sound')
+ p.tap('#make');p.tap('#playNow')
+ p.wait_for_selector('#round')
+ p.wait_for_selector('#face1')
+ assert len(held)==2
+ selfie=p.get_attribute('#face1','src')
+ complete(held[1],1)
+ p.wait_for_function("document.querySelector('#face2').src.startsWith('data:image/png')")
+ assert len(calls)==2 and p.get_attribute('#face1','src')==selfie
+ complete(held[0],0)
+ p.wait_for_function("document.querySelector('#photoStatus').textContent.includes('Prêt pour')")
+ assert p.get_attribute('#face1','src')!=selfie
+ p.tap('#pause');p.tap('#quit')
+ p.evaluate("localStorage.removeItem('alfaRecent');localStorage.removeItem('alfaClues')")
  assert len(calls)==6
  p.route('**/pack.json',lambda r:r.fulfill(json=[dict(l='A',a='Acajou',q='De quel bois est fait ce meuble ?',j='')]))
  p.reload();p.wait_for_selector('main:not([inert])')

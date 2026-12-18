@@ -1,9 +1,6 @@
 name: Essai des deux vagues de portraits
 on:
   workflow_dispatch:
-  push:
-    paths: ['.github/workflows/portraits.yml']
-    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -33,7 +30,7 @@ jobs:
           const send=fetch
           let cost=0
           globalThis.fetch=async(url,opts)=>{
-            const body={...JSON.parse(opts.body),model:'black-forest-labs/flux-3-image-klein',resolution:'768'}
+            const body=JSON.parse(opts.body)
             const res=await send(url,{...opts,body:JSON.stringify(body)})
             const data=await res.json()
             if(!res.ok)console.log('STATUS',res.status,data.error?.message?.slice(0,160))
@@ -42,7 +39,7 @@ jobs:
           }
           const players=['Ana','Luc'].map((name,side)=>({name,side,faces:{},photo:'data:image/jpeg;base64,'+readFileSync('/tmp/f'+side+'.jpg','base64')}))
           const t=Date.now()
-          await generate(players,(p,m)=>portrait(process.env.OPENROUTER_API_KEY,p,m,new AbortController().signal),
+          await generate(players,(p,m)=>portrait(process.env.OPENROUTER_API_KEY,p,m,new AbortController().signal,true),
             (wave,n,total)=>console.log('WAVE',wave,n,total,Date.now()-t),()=>{})
           console.log('COST',cost)
           if(players.some(p=>Object.values(p.faces).some(url=>url.length<2000)))throw Error('Image incomplète')

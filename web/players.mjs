@@ -2,7 +2,7 @@ import {profileStore} from './profile.mjs?duel=2'
 import {looks} from './looks.mjs'
 
 const colors=['bleu','rouge']
-export async function portrait(token,player,mood,signal){
+export async function portrait(token,player,mood,signal,fast=false){
  const edit=mood!=='neutral'
  const shade=colors[player.side]
  const instruction=edit?
@@ -13,7 +13,7 @@ export async function portrait(token,player,mood,signal){
  const res=await fetch('https://openrouter.ai/api/v1/images',{
   method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(150000)]),
   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-  body:JSON.stringify({model:'meta/muse-image',prompt:instruction,aspect_ratio:'1:1',input_references,response_format:'b64_json'})
+  body:JSON.stringify({...(fast?{model:'black-forest-labs/flux-3-image-klein',resolution:'768'}:{model:'meta/muse-image'}),prompt:instruction,aspect_ratio:'1:1',input_references,response_format:'b64_json'})
  })
  if(!res.ok)throw Error('Service indisponible ('+res.status+')')
  const image=(await res.json()).data?.[0]
@@ -52,9 +52,10 @@ async function square(src,size){
  canvas.getContext('2d').drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,size,size)
  return canvas.toDataURL('image/jpeg',.92)
 }
-export function setup(ui,getToken){
+export function setup(ui,getToken,redraw){
  let prefs={}
  try{prefs=JSON.parse(localStorage.alfaPlayers)||{}}catch{}
+ let fast=prefs.fast!==false
  let count=prefs.count===2?2:1,controller
  const slots=[0,1].map(side=>{
   const field=side?ui.nickname2:ui.nickname
@@ -89,15 +90,19 @@ export function setup(ui,getToken){
  const needs=p=>!!(p.photo||p.faces.neutral)&&!(p.faces.happy&&p.faces.angry)
  function refresh(){
   const work=active().some(needs)
+  ui.fast.setAttribute('aria-pressed',fast)
+  ui.muse.setAttribute('aria-pressed',!fast)
   ui.duel.setAttribute('aria-pressed',count===2)
   ui.solo.setAttribute('aria-pressed',count===1)
   ui.red.hidden=count===1
   ui.record.hidden=count===2
-  ui.play.hidden=work
-  ui.play.disabled=ui.make.disabled=active().some(p=>p.loading)||!!controller
-  ui.make.hidden=!work
+  for(const element of [ui.duel,ui.solo,ui.nickname,ui.nickname2,ui.file0,ui.file1,ui.remove0,ui.remove1])element.disabled=!!controller
+  ui.play.hidden=work&&!controller
+  ui.play.disabled=active().some(p=>p.loading)
+  ui.make.disabled=ui.play.disabled||!!controller
+  ui.make.hidden=!work||!!controller
   ui.make.textContent=count===2?'Créer les portraits':'Créer mon portrait'
-  ui.disclosure.hidden=!work
+  ui.disclosure.hidden=!work||!!controller
   ui.play.textContent=count===2?'Lancer le duel   ▶':'Jouer en solo   ▶'
   const lang=document.documentElement.lang
   ui.quebec.setAttribute('aria-pressed',lang==='fr-CA')
@@ -111,7 +116,7 @@ export function setup(ui,getToken){
    ui['remove'+p.side].hidden=!src
    ui['remove'+p.side].textContent=p.photo?'Annuler la photo':'Effacer le portrait'
   }
-  try{localStorage.alfaPlayers=JSON.stringify({count,lang,names:slots.map(p=>p.field.value.trim())})}catch{}
+  try{localStorage.alfaPlayers=JSON.stringify({count,lang,fast,names:slots.map(p=>p.field.value.trim())})}catch{}
  }
  async function load(p){
   const id=++p.revision
@@ -135,6 +140,12 @@ export function setup(ui,getToken){
   }
   return true
  }
+ ui.fast.onclick=()=>{fast=true;refresh()}
+ ui.muse.onclick=()=>{fast=false;refresh()}
+ ui.playNow.onclick=()=>{
+  ui.progress.close()
+  ui.play.click()
+ }
  ui.make.onclick=async()=>{
   if(controller||!validate())return
   controller=new AbortController()
@@ -147,12 +158,14 @@ export function setup(ui,getToken){
   ui.cancelBatch.onclick=()=>controller?.abort()
   try{
    await generate(batch,async(p,m)=>{
-    const url=await portrait(getToken(),p,m,signal)
+    const url=await portrait(getToken(),p,m,signal,fast)
     signal.throwIfAborted()
     return url
    },(m,n,total)=>{
     ui.wave.textContent=(m==='neutral'?'1 / 2 · Portraits':'2 / 2 · Expressions')+' · '+n+' sur '+total
+    ui.photoStatus.textContent=ui.wave.textContent
     ui.gauge.max=total;ui.gauge.value=n
+    redraw()
     refresh()
    },async p=>{
     // Serialize saves for a player so a late write cannot erase an expression.
@@ -184,6 +197,6 @@ export function setup(ui,getToken){
    if(!prefs.names&&oldName)ui.nickname.value=oldName
    await Promise.all(slots.map(load))
   },
-  lineup:()=>validate()?active().map(({name,faces})=>({name,faces,points:0})):null
+  lineup:()=>validate()?active().map(({name,faces,photo})=>({name,faces,preview:faces.neutral?null:photo,points:0})):null
  }
 }

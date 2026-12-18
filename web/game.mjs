@@ -1,9 +1,9 @@
-import {setup} from './players.mjs?duel=2'
+import {setup} from './players.mjs?duel=4'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?ear=1'
 import {captureMode} from './audio.mjs?duel=2'
-import {studio,voice} from './live.mjs?duel=3'
+import {studio,voice} from './live.mjs?duel=4'
 import {decode} from './audio.mjs?duel=2'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
@@ -24,7 +24,7 @@ let responseLeft=responseLimit,retried=false,speaking=false
 let direct,recent=[],misses=0,banter
 let nickname='',intro=null,greeting='',greeted=false
 let players=[],active=0
-const lobby=setup(ui,()=>token)
+const lobby=setup(ui,()=>token,()=>{if(!ui.round.hidden)standings()})
 function standings(){
  const duo=players.length===2
  ui.p2.hidden=!duo;ui.streak.hidden=duo
@@ -33,8 +33,11 @@ function standings(){
   ui[i?'score2':'score'].textContent=p.points
   ui['p'+(i+1)].classList.toggle('turn',duo&&active===i)
   const img=ui['face'+(i+1)]
-  img.hidden=!p.faces.neutral
-  if(!img.hidden)img.src=p.faces[p.mood]||p.faces.neutral
+  if(p.faces.neutral)p.preview=null
+  const url=p.faces[p.mood]||p.faces.neutral||p.preview
+  img.hidden=!url
+  if(url&&img.src!==url)img.src=url
+  if(!url)img.removeAttribute('src')
  }
  ui.playerName.hidden=!duo
  ui.playerName.textContent=duo?'À toi, '+players[active].name+' !':players[0].name
@@ -576,7 +579,11 @@ function finish(){
   return div
  }))
 }
-function home(){release();direct?.close();direct=null;cancel();change('home');screen('home');ui.studio.textContent='Nouvelle série au prochain départ'}
+function home(){
+ for(const p of players){clearTimeout(p.reset);p.preview=null}
+ players=[]
+ ui.face1.removeAttribute('src');ui.face2.removeAttribute('src')
+ release();direct?.close();direct=null;cancel();change('home');screen('home');ui.studio.textContent='Nouvelle série au prochain départ'}
 ui.homeBtn.onclick=home
 function openDialog(){
  const playing=!ui.round.hidden

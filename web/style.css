@@ -184,3 +184,5 @@ progress{accent-color:var(--mint)}
 #round:has(#p1.turn) #origin{color:#75e4ff}
 #home:has(.seat #remove0:not([hidden])) .blue:has(+[hidden]){flex-wrap:wrap;justify-content:center}
 #home .blue:has(+[hidden]) #remove0{width:100%;padding:3px}
+#playNow{margin-top:24px;font-size:16px}
+#disclosure .choice{margin:0 auto 10px;font-size:15px}
