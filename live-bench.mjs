@@ -1,18 +1,5 @@
 import {questions} from './web/live.mjs'
 import {clean} from './web/base.mjs'
-const send=globalThis.fetch
-globalThis.fetch=async (...args)=>{
- const response=await send(...args)
- response.clone().text().then(body=>{
-  let text=''
-  for(const line of body.split('\n')){
-   if(!line.startsWith('data: '))continue
-   try{text+=JSON.parse(line.slice(6)).choices?.[0]?.delta?.content||''}catch{}
-  }
-  console.log('FORMAT',JSON.stringify(text.slice(0,220)))
- }).catch(()=>{})
- return response
-}
 const seen=new Set(),clues=new Set(),signal=new AbortController().signal
 for(let round=1;round<=2;round++){
  globalThis.document={documentElement:{lang:round===1?'fr-CA':'fr-FR'}}

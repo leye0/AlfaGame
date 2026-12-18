@@ -1,4 +1,4 @@
-name: Indices croisés au Québec et en France
+name: Indices croisés et culture générale au Québec et en France
 on:
   workflow_dispatch:
   push:
