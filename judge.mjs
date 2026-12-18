@@ -1,4 +1,4 @@
-export async function judge({a,q,l},heard,model=process.env.JUDGE_MODEL||'openai/gpt-4.1-nano',timeout=720){
+export async function judge({a,q,l},heard,model=process.env.JUDGE_MODEL||'google/gemini-2.5-flash-lite',timeout=720){
  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
   method:'POST',signal:AbortSignal.timeout(timeout),
   headers:{Authorization:'Bearer '+process.env.OPENROUTER_API_KEY,'Content-Type':'application/json'},

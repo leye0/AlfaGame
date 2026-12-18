@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: rm -f web/clip-*
+
       - name: Enregistrer les questions et les répliques
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -29,7 +31,7 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add web/pack.json
+          git add web
           if test -s web/public.mp3; then git add web/public.mp3; fi
           git commit -m "Renouveler les questions et les voix"
           git pull --rebase origin main
