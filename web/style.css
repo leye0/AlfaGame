@@ -70,3 +70,15 @@ dialog p{margin:22px 0}
 #rail{overflow:hidden;padding:4px}
 #feedback{overflow-wrap:anywhere}
 @media(max-width:370px){footer button{font-size:13px}#rail{gap:6px}#rail b{width:30px}}
+#gate{position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at top,#40257a,#1b103f 58%,#130a34);padding:30px 24px 20px;width:400px;box-shadow:0 15px 70px #060319,0 0 42px #b159ff42}
+#gate::backdrop{background:#08052199;backdrop-filter:blur(12px)}
+.lockmark{display:grid;place-items:center;width:70px;height:70px;margin:0 auto 16px;border-radius:50%;color:var(--gold);background:#170b40;border:2px solid #bf83ff;box-shadow:0 0 24px #b568ff88,inset 0 0 18px #8e47ee77}
+#gate h2{margin:10px 0 25px;font-size:29px}
+#signin{display:block;width:100%}
+#signin label{text-align:left;display:block;margin:0 0 8px 3px;font-size:15px}
+.secret{position:relative}
+#password{width:100%;padding-right:92px}
+#show{position:absolute;right:5px;top:5px;color:var(--mint);font-size:14px;background:none;padding:14px 10px}
+#warning{color:#ffc2cf;font-size:14px;min-height:39px;padding:9px 0}
+#enter{width:100%}
+#gate p{font-size:13px;margin:22px 0 0}

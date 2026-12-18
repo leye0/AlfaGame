@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <body>
 <div class="stage"><div class="lights"></div><div class="floor"></div></div>
-<main>
+<main inert>
 <header><strong><i>///</i> ALFA<span>GAME</span></strong><div><button id="sound" aria-label="Couper le son">♫</button> <button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="help" aria-label="Règles">?</button></div></header>
 <section id="home">
 <div class="over">✦ &nbsp; LE GRAND ALPHABET &nbsp; ✦</div>
@@ -32,5 +32,17 @@
 <section id="end" hidden><div class="over">✦ &nbsp; FIN DU CHRONO &nbsp; ✦</div><h1 id="total"></h1><h2 id="summary"></h2><p id="detail"></p><div id="history"></div><button class="primary" id="again">Rejouer ↻</button><button id="homeBtn">Accueil</button></section>
 </main>
 <dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>La dictée peut utiliser le service vocal de ton appareil. Si l’arbitre est actif, les transcriptions ambiguës sont envoyées à OpenRouter.</p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
+<dialog id="gate" aria-labelledby="gateTitle" open>
+<div class="lockmark"><svg viewBox="0 0 24 24" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
+<div class="over">✦ &nbsp; ALFAGAME &nbsp; ✦</div>
+<h2 id="gateTitle">Accès au plateau</h2>
+<form id="signin">
+<label for="password">Mot de passe</label>
+<div class="secret"><input type="password" id="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Ton mot de passe"><button type="button" id="show">Voir</button></div>
+<div id="warning" role="status"></div>
+<button id="enter" class="primary">Entrer en studio &nbsp; ›</button>
+</form>
+<p>La clé reste en mémoire dans cet onglet.<br>Les réponses ambiguës sont envoyées à OpenRouter.</p>
+</dialog>
 <script type="module" src="game.mjs"></script>
 </body></html>

@@ -11,7 +11,17 @@ with sync_playwright() as pw:
  start(){window.rec=this;this.onstart()}
  abort(){}
  };window.say=(word)=>{let a=[{transcript:word}];a.isFinal=true;window.rec.onresult({resultIndex:0,results:[a]})}""")
+ def unlock():
+  p.fill('#password','test-only')
+  p.click('#enter')
+  p.wait_for_selector('#gate',state='hidden')
+ p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'0'}}]}))
  p.goto('http://127.0.0.1:3000')
+ p.screenshot(path='docs/acces.jpg',quality=91)
+ p.fill('#password','no')
+ p.click('#enter')
+ p.wait_for_function("document.querySelector('#warning').textContent.includes('incorrect')")
+ unlock()
  p.wait_for_selector('#mic.on')
  p.screenshot(path='docs/accueil.jpg',quality=91)
  p.click('#play')
@@ -21,7 +31,7 @@ with sync_playwright() as pw:
  p.wait_for_selector('.live')
  p.screenshot(path='docs/plateau.jpg',quality=91)
  p.evaluate("say('zoo')")
- assert '→' in p.inner_text('#feedback')
+ p.wait_for_function("document.querySelector('#feedback').textContent.includes('→')")
  p.click('#pass')
  assert p.inner_text('#letter')=='B'
  p.click('#pause');p.click('#resume')
@@ -32,17 +42,17 @@ with sync_playwright() as pw:
  assert p.inner_text('#letter')=='C'
  p.click('#pause');p.click('#quit')
  p.route('**/pack.json',lambda r:r.fulfill(json=[]))
- p.reload()
+ p.reload();unlock()
  p.click('#sound');p.click('#play')
  p.wait_for_selector('.live')
  p.evaluate("say('à vos cas')" if 'guacamole' in p.inner_text('#question') else "say('aiguille')")
  assert p.inner_text('#score')=='1'
  assert not errors,errors
  print('OK micro, clavier, pause, dictée, score')
- p.route('**/api/status',lambda r:r.fulfill(json={'active':True}))
- p.route('**/api/judge',lambda r:r.fulfill(json=True))
+
+ p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]}))
  p.clock.install()
- p.reload()
+ p.reload();unlock()
  p.click('#sound');p.click('#play')
  p.wait_for_selector('.live')
  p.evaluate("say('réponse simulée')")

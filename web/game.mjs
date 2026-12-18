@@ -1,17 +1,47 @@
+import {openBox} from './cipher.mjs'
+import {judge} from './referee.mjs'
 import {letters,base,clean,match,near} from './base.mjs'
 import {unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const input=$('input'),dialog=$('dialog')
-let mic=!!SR&&window.isSecureContext,enabled=true,online=false,pack=[]
+let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
 let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,rec,errors=0
 let record=0
 try{record=Number(localStorage.alfaRecord)||0}catch{}
 const ready=Promise.allSettled([
- fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p}),
- fetch('/api/status').then(r=>r.json()).then(x=>online=x.active)
+ fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p})
 ])
+ui.gate.close()
+ui.gate.showModal()
+ui.gate.oncancel=e=>e.preventDefault()
+ui.show.onclick=()=>{
+ const visible=ui.password.type==='text'
+ ui.password.type=visible?'password':'text'
+ ui.show.textContent=visible?'Voir':'Masquer'
+}
+ui.signin.onsubmit=async e=>{
+ e.preventDefault()
+ if(ui.enter.disabled)return
+ ui.enter.disabled=true
+ ui.warning.textContent='Déverrouillage…'
+ let box
+ try{
+  if(!crypto.subtle)throw Error()
+  const response=await fetch('vault.json',{cache:'no-store'})
+  if(!response.ok)throw Error()
+  box=await response.json()
+  token=await openBox(ui.password.value,box)
+  ui.signin.reset()
+  ui.gate.close()
+  $('main').inert=false
+  ui.play.focus({preventScroll:true})
+ }catch{
+  ui.warning.textContent=box?'Mot de passe incorrect. Réessaie.':'Accès indisponible. Vérifie la connexion HTTPS.'
+  ui.password.focus();ui.password.select()
+ }finally{ui.enter.disabled=false}
+}
 function mode(value){
  mic=value
  ui.mic.classList.toggle('on',mic);ui.keys.classList.toggle('on',!mic)
@@ -166,14 +196,11 @@ async function answer(heard,skip=false){
  skip=skip||['passe','jepasse','suivant','suivante'].includes(clean(heard[0]||''))
  let ok=!skip&&match(row,heard),via='local'
  if(!skip&&!ok){
-  if(online){
+  if(token){
    ui.feedback.textContent='« '+heard[0]+' » …'
    try{
-    const r=await fetch('/api/judge',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({q:row.q,a:row.a,heard}),signal:AbortSignal.timeout(850)})
-    const verdict=await r.json()
-    if(typeof verdict!=='boolean')throw Error()
-    via='IA';ok=verdict
+    ok=await judge(row,heard,token)
+    via='IA'
    }catch{ok=near(row,heard);via='secours'}
   }else ok=near(row,heard)
  }

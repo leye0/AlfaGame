@@ -25,7 +25,7 @@ createServer(async(req,res)=>{
   }
   const path=req.url==='/'?'index.html':req.url.slice(1)
   if(path==='pack.json')return send(200,pack)
-  if(!/^(index\.html|style\.css|(game|base|audio)\.mjs|public\.mp3|clip-\d+-(reply|audio)\.(mp3|wav))$/.test(path))return send(404,null)
+  if(!/^(index\.html|style\.css|(game|base|audio|cipher|referee)\.mjs|vault\.json|public\.mp3|clip-\d+-(reply|audio)\.(mp3|wav))$/.test(path))return send(404,null)
   const data=readFileSync('web/'+path)
   res.writeHead(200,{'Content-Type':types[path.split('.').pop()],'Cache-Control':'no-cache'})
   res.end(data)

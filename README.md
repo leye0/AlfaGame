@@ -6,15 +6,17 @@ Quiz vocal solo en français. Trouve le maximum de mots en 180 secondes de jeu. 
 
 ## Jouer
 
-Avec Node.js 22 ou plus récent, depuis la racine du dépôt privé, exécuter `node server.mjs` et ouvrir [le jeu local](http://127.0.0.1:3000). Aucune installation npm requise. Les voix sont incluses dans le dépôt après le premier passage du studio.
+Entrer le mot de passe du jeu à chaque ouverture. Le dossier web est autonome sur HTTPS. Pour jouer localement, utiliser Node.js 22 et lancer `node server.mjs` à la racine, puis ouvrir [le jeu](http://127.0.0.1:3000).
 
 Sur téléphone, utiliser une origine HTTPS privée avec accès au serveur Node, par exemple le port 3000 privé d’un Codespace. Autoriser la dictée en français. Si le navigateur ne fournit pas SpeechRecognition, choisir le clavier. Le bouton de micro interrompt la question. Dire « je passe » révèle le mot. « Suite » coupe la réplique. Le score record reste sur cet appareil.
 
 ## Arbitre
 
-La reconnaissance vocale fr-CA dépend du navigateur, qui peut transmettre l’audio à son service de dictée. AlfaGame ne stocke pas cet audio. Le jeu accepte immédiatement les réponses exactes, articles, accents et variantes préparées. Les réponses finales ambiguës sont soumises au modèle avec les transcriptions, la cible et l’indice lorsque le serveur a une clé. Le chrono est alors arrêté. Sans clé, sur erreur ou après 850 ms côté navigateur, un comparateur phonétique local prend le relais. Le bilan précise la méthode et le délai après transcription.
+La reconnaissance vocale fr-CA dépend du navigateur, qui peut transmettre l’audio à son service de dictée. AlfaGame ne stocke pas cet audio. Le jeu accepte immédiatement les réponses exactes, articles, accents et variantes préparées. Les réponses finales ambiguës sont soumises au modèle avec les transcriptions, la cible et l’indice par le navigateur. Le chrono est alors arrêté. Sans clé, sur erreur ou après 850 ms côté navigateur, un comparateur phonétique local prend le relais. Le bilan précise la méthode et le délai après transcription.
 
-Pour activer Gemini 2.5 Flash Lite, définir OPENROUTER_API_KEY dans l’environnement privé du serveur, ou dans un fichier .env ignoré par Git et lancer `node --env-file=.env server.mjs`. Le secret GitHub Actions est réservé aux workflows. Aucun secret ne doit être copié dans web/. Le serveur est conçu pour un seul joueur de confiance. Garder le port privé pour éviter qu’un tiers consomme le crédit. JUDGE_MODEL permet de changer de modèle.
+GitHub Actions génère web/vault.json avec les secrets PASSWORD et OPENROUTER_API_KEY. PBKDF2-SHA256 (600 000 itérations, sel aléatoire) dérive la clé AES-GCM. Le navigateur déchiffre en mémoire et appelle Gemini 2.5 Flash Lite directement. Le mot de passe ne quitte pas le formulaire. Toute personne qui le connaît peut extraire la clé API. Les données chiffrées permettent des essais hors ligne. Utiliser un mot de passe long et unique et une clé dédiée plafonnée. Les questions et les sons restent des fichiers statiques accessibles indépendamment.
+
+Après modification des secrets, relancer « Chiffrer la clé de jeu » puis republier. Révoquer l’ancienne clé pour invalider les copies précédentes, y compris dans Git. Ne jamais écrire les secrets dans le dépôt.
 
 ## Studio
 

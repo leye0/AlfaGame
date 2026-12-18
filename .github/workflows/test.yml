@@ -13,6 +13,7 @@ jobs:
       - run: |
           pip install playwright
           node --test test.mjs
+          PASSWORD=test-only OPENROUTER_API_KEY=dummy node seal.mjs
           node server.mjs &
           python smoke.py
       - name: Actualiser les captures
@@ -23,5 +24,6 @@ jobs:
           git add docs/*.jpg
           git diff --cached --quiet && exit 0
           git commit -m "Captures Chrome 390 × 844"
+          git restore web/vault.json
           git pull --rebase origin main
           git push origin HEAD:main
