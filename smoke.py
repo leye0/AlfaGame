@@ -30,9 +30,17 @@ with sync_playwright() as pw:
   }
   return out.stream
  }""")
+ def timers():
+  return p.evaluate("({clock:document.querySelector('time').textContent,bar:document.querySelector('#bar').style.width,left:document.querySelector('#origin').dataset.seconds,paused:document.querySelector('#round').classList.contains('clockPaused')})")
+ frozen=[]
  calls=[]
  def stt(route):
   calls.append(p.evaluate('window.mockText'))
+  if calls[-1]=='*Bruit de bruit*':
+   frozen.append(timers())
+   assert frozen[0]['paused'] and frozen[0]['left']
+   p.wait_for_timeout(500)
+   assert timers()==frozen[0]
   request=route.request.post_data_json
   assert request['input_audio']['format']=='wav'
   assert request['input_audio']['data'].startswith('UklG')
@@ -113,6 +121,10 @@ with sync_playwright() as pw:
   data=json.loads(parts[0]['text'])
   judged.append((data['cible'],data['transcriptions'][0]))
   verdict='2' if data['transcriptions'][0]=='*Bruit de bruit*' else '1'
+  if verdict=='2':
+   assert timers()==frozen[0]
+   p.wait_for_timeout(1600)
+   assert timers()==frozen[0]
   route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':verdict}}]})
  p.route('**/chat/completions',referee)
  p.unroute('**/pack.json')
@@ -132,6 +144,11 @@ with sync_playwright() as pw:
    p.evaluate("say('*Bruit de bruit*')")
    p.wait_for_function("document.querySelector('#feedback').textContent.includes('incertaine')")
    assert p.inner_text('#score')=='2' and p.inner_text('#letter')=='C'
+   assert not timers()['paused']
+   p.wait_for_timeout(150)
+   assert timers()['bar']!=frozen[0]['bar']
+   assert int(timers()['left'].split()[0])>=int(frozen[0]['left'].split()[0])-1
+   print('OK deux chronos figés pendant transcription et arbitrage puis reprise')
   p.evaluate('(word)=>say(word)',word)
   p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
  assert p.inner_text('#score')=='5' and p.inner_text('#combo')=='5'

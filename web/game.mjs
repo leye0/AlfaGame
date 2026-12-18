@@ -246,7 +246,11 @@ function change(next){
  if(['question','listen'].includes(phase))remaining-=now-stamp
  if(phase==='listen')responseLeft-=now-stamp
  phase=next;stamp=now
- if(phase!=='listen')delete ui.origin.dataset.seconds
+ const analyzing=phase==='transcribe'||phase==='judge'
+ if(analyzing&&ui.origin.dataset.seconds)ui.origin.dataset.seconds=Math.max(0,Math.ceil(responseLeft/1000))+' s'
+ else if(phase!=='listen')delete ui.origin.dataset.seconds
+ ui.round.classList.toggle('clockPaused',analyzing||phase==='banter'||phase==='retry')
+ if(analyzing)paint()
  ui.round.classList.toggle('banter',phase==='banter')
  const locked=!['banter','question','listen'].includes(phase)
  for(const el of [ui.repeat,ui.mode,ui.listen,$('form button')])el.disabled=locked
@@ -422,7 +426,6 @@ async function submitAudio(bytes,format='wav'){
   errors=0
   const checked=checkTranscript(row,text)
   if(checked.retry)return repeatRequest()
-  change('listen')
   return answer([checked.text],false,{bytes,format})
  }
  change('listen')
@@ -460,7 +463,7 @@ $('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())answer([input.va
 ui.pass.onclick=()=>answer([],true)
 async function answer(heard,skip=false,audio=null){
  const spoken=!!audio
- if(!['listen','question','banter'].includes(phase))return
+ if(spoken?phase!=='transcribe':!['listen','question','banter'].includes(phase))return
  change('judge');cancel()
  if(remaining<=0)return finish()
  const id=epoch,start=performance.now()
@@ -469,6 +472,7 @@ async function answer(heard,skip=false,audio=null){
  if(!skip&&!ok){
   const decision=spoken?oralVerdict(row,heard):'IA'
   if(decision==='IA'&&token){
+   if(spoken)ui.listen.querySelector('b').textContent='Analyse audio…'
    ui.feedback.textContent=spoken?'L’arbitre réécoute…':'L’arbitre vérifie…'
    try{
     ok=await judge(row,heard,token,audio)

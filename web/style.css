@@ -119,8 +119,8 @@ dialog p{margin:22px 0}
 #warning:empty{min-height:12px;padding:0}
 #memoryStatus{font-size:14px;color:var(--gold)}
 #origin[data-seconds]::after{content:" · " attr(data-seconds);color:var(--gold);font-variant-numeric:tabular-nums}
-.banter time{position:relative;color:var(--gold)!important;background:#402451;border-radius:14px;box-shadow:0 0 0 1px #ffdb6599,0 0 22px #ffbc3430;padding:0 9px}
-.banter time::after{content:"Ⅱ  PAUSE";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--gold);color:#341c46;font:900 10px/15px Arial;white-space:nowrap;letter-spacing:1px;border-radius:8px;padding:0 7px}
-.banter #bar{background:var(--gold)}
+.clockPaused time{position:relative;color:var(--gold)!important;background:#402451;border-radius:14px;box-shadow:0 0 0 1px #ffdb6599,0 0 22px #ffbc3430;padding:0 9px}
+.clockPaused time::after{content:"Ⅱ  PAUSE";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--gold);color:#341c46;font:900 10px/15px Arial;white-space:nowrap;letter-spacing:1px;border-radius:8px;padding:0 7px}
+.clockPaused #bar{background:var(--gold)}
 .banter #feedback{color:var(--gold);font-style:italic}
 #last[data-verdict="IA audio"]::before{content:"ARBITRE AUDIO";font-size:10px;letter-spacing:1px}
