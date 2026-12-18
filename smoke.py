@@ -94,7 +94,7 @@ with sync_playwright() as pw:
   route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]})
  p.route('**/chat/completions',referee)
  p.unroute('**/pack.json')
- fixtures=[dict(l=a[0],a=a,q='Question '+a,j='') for a in ['Acteur','Ballon','Carotte','Dent','Époux','Fou']]
+ fixtures=[dict(l=l,a=a,q='Question '+a,j='') for l,a in zip('ABCDEF',['Acteur','Ballon','Carotte','Dent','Époux','Fou'])]
  p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
  p.evaluate("localStorage.removeItem('alfaRecent')")
  p.reload();unlock()
@@ -104,6 +104,7 @@ with sync_playwright() as pw:
   p.evaluate('(word)=>say(word)',word)
   p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
  assert p.inner_text('#score')=='5' and p.inner_text('#combo')=='5'
+ assert p.locator('#rail .hit span').all_text_contents()==['Ballon','Carotte','Dent','Époux']
  assert not p.inner_text('#lexStatus')
  p.click('#mode')
  p.fill('#round input','les folles');p.press('#round input','Enter')
