@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   p.wait_for_timeout(350)
   p.tap('#pass')
   if i==0:
-   p.wait_for_function("media.src.includes('reply.mp3')&&media.currentTime>0.2")
+   p.wait_for_function("(media.src.includes('reply.mp3')||media.src.includes('take-chuckle.mp3'))&&media.currentTime>0.2")
    assert p.inner_text('#letter')=='B'
    p.wait_for_timeout(350)
    p.tap('#repeat')

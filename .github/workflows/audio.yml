@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   audio:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chrome, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -14,8 +18,6 @@ jobs:
       - run: |
           pip install playwright
           PASSWORD=test-only OPENROUTER_API_KEY=dummy node seal.mjs
+          if [ "${{ matrix.engine }}" = "webkit" ]; then python -m playwright install --with-deps webkit; fi
           node server.mjs &
-          python audio-smoke.py chrome
-      - run: |
-          python -m playwright install --with-deps webkit
-          python audio-smoke.py webkit
+          python audio-smoke.py ${{ matrix.engine }}
