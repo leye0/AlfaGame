@@ -104,3 +104,11 @@ dialog p{margin:22px 0}
 #playerName{color:var(--gold);font-weight:800;letter-spacing:1px;font-size:14px}
 #welcome{overflow-wrap:anywhere;max-width:100%}
 @media(max-height:740px){#gate{padding:14px 20px}.lockmark{width:48px;height:48px;margin-bottom:10px}#gate h2{margin:6px 0 12px}#gate p{margin-top:15px}}
+#checks{display:flex;gap:9px;align-items:center}
+#testMic{font-size:15px;border:1px solid #ffffff38;padding:11px 15px}
+#checkStatus{font-size:15px;color:var(--mint);font-weight:bold;max-width:400px}
+#home:has(#checkStatus:not([hidden])) .hero{width:min(55vw,29dvh)}
+#home:has(#checkStatus:not([hidden])) h1{font-size:min(16vw,8.5dvh)}
+#meter{display:inline-block;width:52px;height:14px;border-radius:5px;background:linear-gradient(to right,currentColor var(--level,0%),#190c4840 var(--level,0%));mask:repeating-linear-gradient(90deg,black 0 4px,transparent 4px 6px);vertical-align:middle}
+#listen.recording{background:#ffce59;color:#211138;box-shadow:none}
+#listen.recording #meter{mask:none;background:#bc1243;width:14px;border-radius:50%}

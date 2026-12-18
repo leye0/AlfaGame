@@ -95,7 +95,8 @@ function mode(value){
 }
 ui.mic.disabled=!SR||!window.isSecureContext
 ui.mode.disabled=ui.mic.disabled
-ui.keys.onclick=()=>mode(false);ui.mic.onclick=()=>mode(true)
+ui.keys.onclick=()=>{endCheck();release();mode(false)}
+ui.mic.onclick=()=>mode(true)
 mode(mic)
 function screen(name){
  for(const k of ['home','round','end'])ui[k].hidden=name!==k
@@ -127,20 +128,66 @@ function warm(){
 function closeMic(){
  transcription?.abort();transcription=null
  recorder.disarm()
- ui.listen.classList.remove('live')
+ ui.listen.classList.remove('live','recording');level(0)
 }
 function release(){
  closeMic();recorder.release();captureMode(false)
 }
-async function requestMic(){
- try{
-  const audio=captureMode(true)
-  if(!audio)throw Error()
-  await recorder.open(audio,()=>fallback('Micro déconnecté.'))
- }catch(e){
-  if(mic&&!ui.round.hidden)fallback(e.name==='NotAllowedError'?'Accès au micro refusé.':'Micro indisponible.')
- }
+let checkTimer,checking=0
+function level(n){
+ ui.meter.style.setProperty('--level',Math.min(100,Math.sqrt(n)*520)+'%')
 }
+function micProblem(e){
+ if(!SR||!window.isSecureContext||document.featurePolicy?.allowsFeature?.('microphone')===false)
+  return 'Micro bloqué dans cette vue. Ouvre le lien directement dans Safari.'
+ return ({NotAllowedError:'Micro refusé. Autorise le micro pour ce site dans Safari.',NotReadableError:'Micro occupé. Ferme les autres applis audio.',NotFoundError:'Aucun micro détecté.',TimeoutError:'Le micro ne répond pas.'})[e?.name]||'Micro indisponible.'
+}
+function endCheck(){
+ checking++;clearTimeout(checkTimer);closeMic()
+ ui.testMic.textContent='Tester le micro';ui.checkStatus.hidden=true
+}
+function disconnected(){
+ if(phase==='home'){endCheck();ui.checkStatus.hidden=false;ui.checkStatus.textContent='Micro déconnecté.';release()}
+ else fallback('Micro déconnecté.')
+}
+async function requestMic(){
+ const audio=captureMode(true)
+ await recorder.open(audio,disconnected)
+}
+async function recognize(bytes,format){
+ const request=transcription=new AbortController()
+ const timeout=setTimeout(()=>request.abort(),8000)
+ try{
+  const text=await transcribe(token,bytes,request.signal,format)
+  return {text}
+ }catch(e){
+  return {error:e.status?'Dictée refusée (HTTP '+e.status+').':e.name==='AbortError'?'Délai de transcription dépassé.':'Service de dictée injoignable.'}
+ }finally{clearTimeout(timeout);if(transcription===request)transcription=null}
+}
+ui.testMic.onclick=async()=>{
+ if(!ui.checkStatus.hidden&&recorder.live()){endCheck();release();return}
+ if(!SR){ui.checkStatus.hidden=false;ui.checkStatus.textContent=micProblem();return}
+ stop();endCheck();mode(true)
+ const id=checking
+ ui.checkStatus.hidden=false
+ ui.checkStatus.textContent='Ouverture du micro…'
+ ui.testMic.textContent='Fermer le micro'
+ try{await requestMic()}catch(e){
+  if(id===checking){release();ui.testMic.textContent='Réessayer';ui.checkStatus.textContent=micProblem(e)}
+  return
+ }
+ if(id!==checking)return
+ ui.checkStatus.textContent='Dis « bonjour » pour tester la dictée.'
+ checkTimer=setTimeout(()=>{if(id===checking){endCheck();release()}},30000)
+ recorder.arm(async(bytes,format)=>{
+  ui.checkStatus.textContent='Son reçu. Transcription…'
+  const {text,error}=await recognize(bytes,format)
+  if(id===checking)ui.checkStatus.textContent=text?'✓ Entendu « '+text+' » · Micro prêt':error||'Son reçu, aucun mot reconnu.'
+ },()=>ui.checkStatus.textContent='Je t’entends…',()=>{},()=>{
+  ui.checkStatus.textContent='Aucun signal. En partie, utilise Enregistrer.'
+ })
+}
+if(ui.mic.disabled){ui.checkStatus.hidden=false;ui.checkStatus.textContent=micProblem()}
 function cancel(){
  epoch++;closeMic();stop()
 }
@@ -175,11 +222,11 @@ setInterval(()=>{
  }
 },50)
 async function start(){
- cancel();change('start');screen('round')
+ endCheck();cancel();change('start');screen('round')
  notice=''
- const opening=mic?requestMic():Promise.resolve()
+ const opening=mic?requestMic().catch(e=>{if(mic&&phase==='start')fallback(micProblem(e))}):Promise.resolve()
  unlock();startCrowd()
- ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Tester Drama 3'
+ ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Voix'
  if(!direct)prepare()
  misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
@@ -262,43 +309,50 @@ function listen(){
  closeMic()
  const armed=recorder.arm(submitAudio,()=>{
   ui.listen.querySelector('b').textContent='Je t’entends…'
+  ui.feedback.textContent='Réponse détectée'
+ },level,reason=>{
+  ui.feedback.textContent=reason==='muted'?'Micro interrompu. Touche Enregistrer.':'Pas de signal détecté. Touche Enregistrer.'
  })
  if(!armed)return fallback('Micro interrompu.')
  ui.listen.classList.add('live')
- ui.listen.querySelector('b').textContent='Je t’écoute'
- ui.feedback.textContent='Dis ta réponse ou « je passe »'
+ ui.listen.querySelector('b').textContent='Enregistrer'
+ ui.feedback.textContent='Je t’écoute · Parle ou touche Enregistrer'
 }
-async function submitAudio(bytes){
+async function submitAudio(bytes,format='wav'){
  if(phase!=='listen'||!mic)return
  closeMic();change('transcribe')
- const request=transcription=new AbortController()
- const timeout=setTimeout(()=>request.abort(),4500)
- ui.feedback.textContent='Je vérifie ta réponse…'
+ const id=epoch
+ ui.feedback.textContent='Son reçu · Transcription…'
  ui.listen.querySelector('b').textContent='Transcription…'
- let text=''
- try{
-  text=await transcribe(token,bytes,request.signal)
-  errors=0
- }catch{if(transcription===request)errors++}
- finally{clearTimeout(timeout)}
- if(transcription!==request||phase!=='transcribe')return
- transcription=null;change('listen')
- if(text)return answer([text])
- if(errors>=2)return fallback('Dictée indisponible.')
+ const {text,error}=await recognize(bytes,format)
+ if(epoch!==id||phase!=='transcribe')return
+ change('listen')
+ if(text){errors=0;return answer([text])}
+ if(error&&++errors>=2)return fallback(error)
  listen()
- ui.feedback.textContent='Je n’ai pas compris. Répète ton mot.'
+ ui.feedback.textContent=error||'Son reçu, aucun mot reconnu. Réessaie.'
 }
 function fallback(reason){
  release();mode(false)
  notice=reason+' Réponds au clavier.'
  ui.feedback.textContent=notice
 }
-ui.listen.onclick=listen
+ui.listen.onclick=()=>{
+ recorder.resume()
+ if(phase==='question')return listen()
+ if(phase!=='listen')return
+ if(recorder.recording)return recorder.send()
+ const fail=()=>{if(phase==='listen'){listen();ui.feedback.textContent='Enregistrement impossible. Réessaie ou utilise le clavier.'}}
+ if(!recorder.record(submitAudio,fail))return fail()
+ ui.listen.classList.add('recording')
+ ui.listen.querySelector('b').textContent='Envoyer'
+ ui.feedback.textContent='Parle maintenant · Envoi automatique après 3,6 s'
+}
 ui.mode.onclick=async()=>{
  closeMic();mode(!mic);notice=''
  if(mic){
   const id=epoch
-  await requestMic()
+  try{await requestMic()}catch(e){if(id===epoch)fallback(micProblem(e));return}
   if(id===epoch&&mic)listen()
  }else{release();ui.feedback.textContent='';input.focus()}
 }
@@ -339,11 +393,12 @@ async function answer(heard,skip=false){
  ask(correction)
 }
 ui.testVoice.onclick=()=>{
+ if(!ui.checkStatus.hidden){endCheck();release()}
  if(!enabled)ui.sound.click()
  unlock()
  ui.testVoice.textContent='▶  Lecture du test…'
  speak('Bienvenue sur Alfa Game ! Trois minutes pour briller. À toi de jouer !','host-cue.mp3',()=>{
-  ui.testVoice.textContent='▶  Retester Drama 3'
+  ui.testVoice.textContent='▶ Voix'
  })
 }
 ui.retryAudio.onclick=()=>{
@@ -400,5 +455,6 @@ ui.resume.onclick=()=>{
 }
 dialog.oncancel=e=>{e.preventDefault();ui.resume.click()}
 document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&phase==='home'){endCheck();release()}
  if(document.hidden&&!ui.round.hidden&&!dialog.open)openDialog()
 })

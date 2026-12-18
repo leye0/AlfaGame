@@ -1,0 +1,29 @@
+name: Microphone Chrome et dictée
+on:
+  workflow_dispatch:
+  push:
+    paths: ['capture-test.py','.github/workflows/device.yml']
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install playwright imageio-ffmpeg
+          PASSWORD=test-only OPENROUTER_API_KEY=dummy node seal.mjs
+          node server.mjs &
+          python capture-test.py
+      - if: github.ref == 'refs/heads/main'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {transcribe} from './web/microphone.mjs'
+          import {readFileSync} from 'node:fs'
+          const t=Date.now()
+          const result=await transcribe(process.env.OPENROUTER_API_KEY,readFileSync('/tmp/from-browser.wav'),AbortSignal.timeout(8000))
+          console.log('DICTÉE',result,Date.now()-t)
+          if(!result)throw Error('Silence')
+          JS

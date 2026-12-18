@@ -77,4 +77,4 @@ with sync_playwright() as pw:
  p.wait_for_timeout(400)
  p.tap('#quit')
  assert p.evaluate('track.readyState')=='ended'
- print(engine,'MICRO 1 ouverture, 2 réponses, fermeture OK')
+ print(engine,'MICRO test v3 1 ouverture, 2 réponses, fermeture OK')

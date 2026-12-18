@@ -11,7 +11,7 @@ export function captureMode(value){
 }
 export function session(type){
  if(capturing)type='play-and-record'
- try{if(navigator.audioSession)navigator.audioSession.type=type}catch{}
+ try{if(navigator.audioSession&&navigator.audioSession.type!==type)navigator.audioSession.type=type}catch{}
 }
 function context(){
  try{
