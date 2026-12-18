@@ -1,3 +1,4 @@
+import {checkTranscript,prompts,rotation} from './reprompt.mjs'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
 import {microphone,transcribe} from './microphone.mjs?oral=2'
 import {captureMode} from './audio.mjs'
@@ -29,6 +30,9 @@ function personalize(name){
  intro=voice(token,greeting,AbortSignal.timeout(9000),'intro').then(decode).catch(()=>null)
 }
 try{recent=JSON.parse(localStorage.alfaRecent||'[]')}catch{}
+let promptIndex=0
+try{promptIndex=Number(localStorage.alfaPrompt)||0}catch{}
+const nextPrompt=rotation(promptIndex)
 function prepare(){
  direct?.close()
  ui.studio.textContent='MiMo prépare les questions…'
@@ -275,6 +279,7 @@ async function start(){
  paint();ui.score.textContent=ui.combo.textContent=0
  ui.feedback.textContent='';ui.question.textContent='Le plateau se prépare…';ui.letter.textContent='A';ui.rail.replaceChildren()
  preload('public.mp3')
+ if(mic)for(const line of prompts)preload(line.file)
  const id=epoch
  await Promise.all([opening,Promise.race([lexical,new Promise(r=>setTimeout(r,4000))]),direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
  if(epoch!==id)return
@@ -360,6 +365,19 @@ function listen(){
  ui.listen.querySelector('b').textContent='Enregistrer'
  ui.feedback.textContent='Je t’écoute · Parle ou touche Enregistrer'
 }
+function repeatRequest(){
+ change('retry')
+ const id=epoch,line=nextPrompt()
+ try{localStorage.alfaPrompt=(prompts.indexOf(line)+1)%prompts.length}catch{}
+ ui.feedback.textContent=line.text
+ ui.listen.querySelector('b').textContent='À répéter'
+ speak(line.text,line.file,()=>{
+  if(epoch!==id||phase!=='retry')return
+  change('listen')
+  listen()
+  if(phase==='listen'&&mic)ui.feedback.textContent=line.text+' · Je t’écoute'
+ })
+}
 async function submitAudio(bytes,format='wav'){
  if(phase!=='listen'||!mic)return
  closeMic();change('transcribe')
@@ -368,8 +386,14 @@ async function submitAudio(bytes,format='wav'){
  ui.listen.querySelector('b').textContent='Transcription…'
  const {text,error}=await recognize(bytes,format)
  if(epoch!==id||phase!=='transcribe')return
+ if(text){
+  errors=0
+  const checked=checkTranscript(row,text)
+  if(checked.retry)return repeatRequest()
+  change('listen')
+  return answer([checked.text],false,true)
+ }
  change('listen')
- if(text){errors=0;return answer([text],false,true)}
  if(error&&++errors>=2)return fallback(error)
  listen()
  ui.feedback.textContent=error||'Son reçu, aucun mot reconnu. Réessaie.'

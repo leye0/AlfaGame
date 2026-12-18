@@ -132,3 +132,23 @@ test('Lexique 3.83 : lecture de la projection et accords',async()=>{
  assert.ok(pairs>60000)
  assert.equal(failed.length,0)
 })
+import {checkTranscript,rotation,prompts} from './web/reprompt.mjs'
+test('dictée parasite, mots entiers et exceptions pour la cible',()=>{
+ for(const text of ['Merci.','Ah, MERCI beaucoup !','Merci d’avoir regardé cette vidéo','sous-titre','Sous–titres par X','sous titrage','Sous-titré par','subtitles','subtitle','sub-titles','Amara.org']){
+  assert.ok(checkTranscript({a:'Hibou'},text).retry,text)
+ }
+ for(const [a,text] of [['Merci','Merci !'],['Dieu merci','Dieu merci'],['Sous-titre','sous titres'],['Sous-titrage','sous-titrage'],['Hibou','mercredi'],['Hibou','remerciements'],['Hibou','je passe']]){
+  assert.equal(checkTranscript({a},text).text,text)
+ }
+ assert.equal(checkTranscript({a:'Hibou'},'Hibou, merci !').text,'hibou')
+ assert.equal(checkTranscript({a:'acteur'},'Les actrices, merci.').text,'les actrices')
+ assert.ok(checkTranscript({a:'Hibou'},'pas hibou, merci').retry)
+})
+test('neuf répliques et neuf fichiers avant de recommencer',()=>{
+ const next=rotation()
+ const cycle=Array.from({length:9},next)
+ assert.equal(new Set(cycle.map(x=>x.text)).size,9)
+ assert.equal(new Set(cycle.map(x=>x.file)).size,9)
+ for(const x of cycle)assert.ok(readFileSync('web/'+x.file).length>1000)
+ assert.equal(next(),prompts[0])
+})

@@ -56,6 +56,14 @@ with sync_playwright() as pw:
  p.click('#listen')
  p.wait_for_selector('.live')
  p.screenshot(path='docs/plateau.jpg',quality=91)
+ before=p.inner_text('#question')
+ for i,phrase in enumerate(['Merci !','Sous-titrage Société Radio-Canada'],1):
+  p.evaluate('(word)=>say(word)',phrase)
+  p.wait_for_function("i=>played.some(url=>url.includes('reprompt-'+i+'.mp3'))",arg=i)
+  p.wait_for_selector('.live')
+  assert p.inner_text('#question')==before and p.inner_text('#letter')=='A'
+  assert p.evaluate('opens')==1 and not p.inner_text('#last').strip()
+ print('OK deux relances sonores, micro unique et question conservée')
  p.evaluate("say('zoo')")
  p.wait_for_function("document.querySelector('#last').textContent.includes('→')")
  assert p.inner_text('#rail .miss span')
@@ -101,6 +109,11 @@ with sync_playwright() as pw:
  p.click('#sound');p.click('#play')
  for word,letter in zip(['les actrices','allons','tiens carotte je crois','dans','une épouse'],'BCDEF'):
   p.wait_for_selector('.live')
+  if letter=='C':
+   p.evaluate("say('Subtitles by Amara.org')")
+   p.wait_for_function("document.querySelector('#feedback').textContent.includes('mal entendu')")
+   p.wait_for_selector('.live')
+   assert p.inner_text('#combo')=='1' and p.inner_text('#score')=='1'
   p.evaluate('(word)=>say(word)',word)
   p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
  assert p.inner_text('#score')=='5' and p.inner_text('#combo')=='5'

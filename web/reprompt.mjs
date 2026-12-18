@@ -1,3 +1,6 @@
+import {match} from './base.mjs?oral=2'
+import {sameInflection} from './lexique.mjs'
+
 // Alternate families so that similar lines never follow each other.
 export const prompts=[
  'Pardon ?',
@@ -11,10 +14,24 @@ export const prompts=[
  'Je n’ai pas bien entendu. On réessaie ?'
 ].map((text,i)=>({text,file:'reprompt-'+(i+1)+'.mp3'}))
 
-export function suspectTranscript(text){
- const normalized=text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'')
-  .replace(/[^a-z0-9]+/g,' ').trim()
- return /(?:^| )(?:mercis?|sous ?titr(?:es?|ages?|ee?s?)|sub ?titl(?:es?|ed|ing)|amara org)(?: |$)/.test(normalized)
+const normalize=text=>text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'')
+ .replace(/[^a-z0-9]+/g,' ').trim()
+const markers=[
+ /\bmercis?\b/g,
+ /\b(?:sous ?titr(?:es?|ages?|ee?s?)|sub ?titl(?:es?|ed|ing))\b/g,
+ /\bamara org\b/g
+]
+// A marker in the expected answer is legitimate. Never filter the keyboard.
+export function checkTranscript(row,text){
+ const target=normalize(row.a),raw=normalize(text)
+ let rest=raw
+ for(const pattern of markers){
+  if(!target.match(pattern))rest=rest.replace(pattern,' ')
+ }
+ if(raw===rest)return {text}
+ rest=rest.trim().replace(/ +/g,' ')
+ if(rest&&(match(row,[rest])||sameInflection(row.a,rest)))return {text:rest}
+ return {retry:true}
 }
 export function rotation(start=0){
  let index=Number.isSafeInteger(start)&&start>=0?start%prompts.length:0
