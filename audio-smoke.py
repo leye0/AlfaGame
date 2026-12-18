@@ -25,7 +25,7 @@ with sync_playwright() as pw:
  print(engine,'Lecture test',p.evaluate('media.currentTime'))
  p.wait_for_function('media.ended')
  print(engine,'Lecture complète',p.evaluate('media.currentTime'))
- p.wait_for_timeout(450)
+ p.wait_for_timeout(180)
  p.tap('#closeSound');p.tap('#keys')
  p.wait_for_timeout(400)
  p.tap('#play')
@@ -40,7 +40,8 @@ with sync_playwright() as pw:
    assert p.inner_text('#letter')=='B'
    assert p.locator('#round.banter').count()==1
    frozen=p.inner_text('time'),p.locator('#bar').get_attribute('style')
-   p.wait_for_timeout(450)
+   p.wait_for_timeout(180)
+   assert p.locator('#round.banter').count()==1
    assert frozen==(p.inner_text('time'),p.locator('#bar').get_attribute('style'))
    print(engine,'OK chrono et barre figés pendant la blague')
    p.tap('#repeat')

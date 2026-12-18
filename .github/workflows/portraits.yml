@@ -12,6 +12,9 @@ jobs:
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
+      - name: Vérifier le catalogue
+        run: |
+          curl -fsSL https://openrouter.ai/api/v1/models | jq '.data[] | select(.id|contains("muse-image")) | [.id,.architecture,.pricing]'
       - name: Préparer deux visages fictifs
         run: |
           command -v convert || (sudo apt-get update -qq && sudo apt-get install -y imagemagick)
@@ -27,6 +30,12 @@ jobs:
           node --input-type=module <<'JS'
           import {portrait,generate} from './web/players.mjs'
           import {readFileSync} from 'node:fs'
+          const send=globalThis.fetch
+          globalThis.fetch=async(...args)=>{
+            const res=await send(...args)
+            if(!res.ok)console.log('Service',res.status,(await res.clone().json()).error?.message?.slice(0,250))
+            return res
+          }
           const players=['Ana','Luc'].map((name,side)=>({name,side,faces:{},photo:'data:image/jpeg;base64,'+readFileSync('/tmp/f'+side+'.jpg','base64')}))
           const t=Date.now()
           await generate(players,(p,m)=>portrait(process.env.OPENROUTER_API_KEY,p,m,new AbortController().signal),

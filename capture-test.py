@@ -23,7 +23,7 @@ with sync_playwright() as pw:
   if audio['format']=='wav' and len(data)>11500:
    open('/tmp/from-browser.wav','wb').write(data)
   clips.append(audio['format'])
-  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'avocat'})
+  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'avocat' if len(clips)==1 else 'je passe'})
  p.route('https://openrouter.ai/**',lambda r:r.abort())
  p.route('**/audio/transcriptions',stt)
  p.goto('http://127.0.0.1:3000')
