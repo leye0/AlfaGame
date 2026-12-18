@@ -1,0 +1,241 @@
+import {letters,base,clean,match,near} from './base.mjs'
+import {unlock,preload,speak,stop,fx,mute} from './audio.mjs'
+const $=selector=>document.querySelector(selector)
+const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+const input=$('input'),dialog=$('dialog')
+let mic=!!SR&&window.isSecureContext,enabled=true,online=false,pack=[]
+let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,rec,errors=0
+let record=0
+try{record=Number(localStorage.alfaRecord)||0}catch{}
+const ready=Promise.allSettled([
+ fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p}),
+ fetch('/api/status').then(r=>r.json()).then(x=>online=x.active)
+])
+function mode(value){
+ mic=value
+ ui.mic.classList.toggle('on',mic);ui.keys.classList.toggle('on',!mic)
+ ui.mode.textContent=mic?'Clavier':'Micro'
+ ui.listen.hidden=!mic;$('form').hidden=mic
+}
+ui.mic.disabled=!SR||!window.isSecureContext
+ui.mode.disabled=ui.mic.disabled
+ui.keys.onclick=()=>mode(false);ui.mic.onclick=()=>mode(true)
+mode(mic)
+function screen(name){
+ for(const k of ['home','round','end'])ui[k].hidden=name!==k
+ ui.pause.hidden=name!=='round';ui.help.hidden=name==='round'
+ ui.record.textContent=record?'★ RECORD PERSONNEL · '+record:'★  MODE SOLO  ·  180 SECONDES'
+}
+screen('home')
+function shuffle(arr){
+ for(let i=arr.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]
+ }
+ return arr
+}
+function build(){
+ const sets=[...letters].map(l=>{
+  const generated=shuffle(pack.filter(x=>x.l===l))
+  return generated.concat(shuffle(base.filter(x=>x.l===l&&!generated.some(y=>clean(y.a)===clean(x.a)))))
+ })
+ return Array.from({length:104},(_,i)=>{
+  const items=sets[i%26]
+  return items[Math.floor(i/26)%items.length]
+ })
+}
+function warm(){
+ for(const x of deck.slice(idx,idx+4)){preload(x.audio);preload(x.reply)}
+}
+function closeMic(){
+ const old=rec;rec=null
+ old?.abort()
+ ui.listen.classList.remove('live')
+}
+function cancel(){
+ epoch++;closeMic();stop()
+}
+const wait=(ms,fn)=>{const id=epoch;setTimeout(()=>{if(epoch===id)fn()},ms)}
+function change(next){
+ const now=performance.now()
+ if(['question','listen'].includes(phase))remaining-=now-stamp
+ phase=next;stamp=now
+ const locked=!['question','listen'].includes(phase)
+ for(const el of [ui.repeat,ui.mode,ui.listen,$('form button')])el.disabled=locked
+ ui.pass.disabled=locked&&phase!=='reveal'
+ ui.pass.textContent=phase==='reveal'?'Suite ›':'Passer ›'
+ input.readOnly=locked
+}
+function paint(){
+ const ms=remaining-(['question','listen'].includes(phase)?performance.now()-stamp:0)
+ const t=Math.max(0,Math.ceil(ms/1000))
+ $('time').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+ $('time').style.color=t<=10?'#ff8c9f':''
+ ui.bar.style.width=Math.max(0,ms/1800)+'%'
+ if(ms<=0&&['question','listen'].includes(phase))finish()
+}
+let lastTick=0
+setInterval(()=>{
+ if(!['question','listen'].includes(phase))return
+ paint()
+ const now=performance.now()
+ if(now-lastTick>(remaining-(now-stamp)<10000?500:1000)){
+  lastTick=now
+  if(remaining-(now-stamp)<10000)fx('tick')
+  else if(!mic)fx('beat')
+ }
+},50)
+async function start(){
+ unlock();cancel();change('start');screen('round')
+ idx=score=combo=best=errors=0;history=[];remaining=180000
+ paint();ui.score.textContent=ui.combo.textContent=0
+ ui.feedback.textContent='';ui.question.textContent='À toi de jouer !';ui.letter.textContent='A';ui.rail.replaceChildren()
+ preload('public.mp3')
+ const id=epoch
+ await Promise.race([ready,new Promise(r=>setTimeout(r,700))])
+ if(epoch!==id)return
+ deck=build();warm();fx('start')
+ wait(850,ask)
+}
+ui.play.onclick=ui.again.onclick=start
+function ask(){
+ cancel();change('question');paint()
+ if(phase==='end')return
+ row=deck[idx];warm()
+ ui.letter.textContent=row.l
+ ui.rail.replaceChildren(...Array.from({length:7},(_,i)=>{
+  const b=document.createElement('b');b.textContent=letters[(idx+i+23)%26];return b
+ }))
+ ui.question.textContent=row.q;input.value=''
+ ui.feedback.style.color='';ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':''
+ ui.listen.querySelector('b').textContent='Répondre'
+ if(!mic)input.focus({preventScroll:true})
+ speak('Lettre '+row.l+'. '+row.q,row.audio,listen)
+}
+function listen(){
+ if(!['listen','question'].includes(phase))return
+ stop();change('listen')
+ if(!mic)return
+ closeMic()
+ const r=rec=new SR()
+ r.lang='fr-CA';r.interimResults=true;r.maxAlternatives=4
+ ui.listen.querySelector('b').textContent='Ouverture du micro…'
+ r.onstart=()=>{
+  if(rec!==r)return
+  ui.listen.classList.add('live');ui.listen.querySelector('b').textContent='Je t’écoute'
+  ui.feedback.textContent='Dis ta réponse ou « je passe »'
+ }
+ r.onresult=e=>{
+  if(rec!==r)return
+  errors=0
+  const result=e.results[e.resultIndex]
+  const heard=Array.from(result,x=>x.transcript.trim().slice(0,80)).filter(Boolean).slice(0,4)
+  if(!heard.length)return
+  ui.feedback.textContent=heard[0]
+  if(result.isFinal||match(row,heard))answer(heard)
+ }
+ r.onerror=e=>{
+  if(rec!==r)return
+  if(e.error!=='no-speech'||++errors>=3)fallback()
+ }
+ r.onend=()=>{if(rec===r){rec=null;wait(160,listen)}}
+ try{r.start()}catch{fallback()}
+}
+function fallback(){
+ closeMic();mode(false)
+ ui.feedback.textContent='Micro indisponible. Réponds au clavier.'
+}
+ui.listen.onclick=listen
+ui.mode.onclick=()=>{
+ closeMic();mode(!mic)
+ if(mic)listen()
+ else{ui.feedback.textContent='';input.focus()}
+}
+ui.repeat.onclick=ask
+$('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())answer([input.value.trim()])}
+ui.pass.onclick=()=>phase==='reveal'?next():answer([],true)
+async function answer(heard,skip=false){
+ if(!['listen','question'].includes(phase))return
+ change('judge');cancel()
+ if(remaining<=0)return finish()
+ const id=epoch,start=performance.now()
+ skip=skip||['passe','jepasse','suivant','suivante'].includes(clean(heard[0]||''))
+ let ok=!skip&&match(row,heard),via='local'
+ if(!skip&&!ok){
+  if(online){
+   ui.feedback.textContent='« '+heard[0]+' » …'
+   try{
+    const r=await fetch('/api/judge',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({q:row.q,a:row.a,heard}),signal:AbortSignal.timeout(850)})
+    const verdict=await r.json()
+    if(typeof verdict!=='boolean')throw Error()
+    via='IA';ok=verdict
+   }catch{ok=near(row,heard);via='secours'}
+  }else ok=near(row,heard)
+ }
+ if(epoch!==id)return
+ history.push({...row,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
+ combo=ok?combo+1:0;best=Math.max(best,combo)
+ if(ok)score++
+ ui.score.textContent=score;ui.combo.textContent=combo
+ change('reveal');fx(ok?'good':'bad')
+ ui.feedback.style.color=ok?'var(--mint)':'var(--gold)'
+ ui.feedback.textContent=(ok?'✓  ':'→  ')+row.a+(ok?'  +1':' ! '+row.j)
+ if(ok)wait(390,next)
+ else{
+  ui.question.textContent=skip?'Tu as passé':('Tu as dit « '+heard[0]+' »')
+  speak(row.a+' ! '+row.j,row.reply,()=>wait(140,next))
+  if(!enabled){epoch++;wait(1450,next)}
+ }
+}
+function next(){
+ cancel();idx++
+ if(idx===deck.length){deck.push(...build())}
+ ask()
+}
+ui.sound.onclick=()=>{
+ enabled=mute();ui.sound.textContent=enabled?'♫':'×'
+ ui.sound.setAttribute('aria-label',enabled?'Couper le son':'Activer le son')
+}
+function finish(){
+ cancel();change('end');screen('end');fx('end')
+ ui.total.textContent=score
+ ui.summary.textContent=score>record?'Nouveau record !':'Bravo !'
+ record=Math.max(record,score)
+ try{localStorage.alfaRecord=record}catch{}
+ ui.detail.textContent=score+' / '+history.length+' • Meilleure série de '+best
+ ui.history.replaceChildren(...history.map(x=>{
+  const div=document.createElement('div')
+  div.textContent=(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard+' — '+x.via+' '+x.ms+' ms'
+  div.style.color=x.ok?'var(--mint)':'var(--gold)'
+  return div
+ }))
+}
+function home(){cancel();change('home');screen('home')}
+ui.homeBtn.onclick=home
+function openDialog(){
+ const playing=!ui.round.hidden
+ if(playing){
+  if(phase==='judge')return
+  if(phase==='reveal')idx++
+  cancel();change('paused')
+ }
+ ui.title.textContent=playing?'En pause':'Comment jouer'
+ ui.rules.hidden=playing;ui.quit.hidden=!playing
+ ui.resume.textContent=playing?'Reprendre':'Compris'
+ dialog.showModal()
+}
+ui.pause.onclick=ui.help.onclick=openDialog
+ui.quit.onclick=()=>{dialog.close();home()}
+ui.resume.onclick=()=>{
+ dialog.close()
+ if(phase==='paused'){
+  unlock()
+  if(!deck.length)start()
+  else{if(idx>=deck.length)deck.push(...build());ask()}
+ }
+}
+dialog.oncancel=e=>{e.preventDefault();ui.resume.click()}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&!ui.round.hidden&&!dialog.open)openDialog()
+})
