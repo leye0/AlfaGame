@@ -1,4 +1,4 @@
-name: Indices à double sens au Québec et en France
+name: Indices croisés au Québec et en France
 on:
   workflow_dispatch:
   push:

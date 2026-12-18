@@ -9,7 +9,7 @@ async function post(token,path,body,signal,timeout){
  return res
 }
 export function parseLine(line,group,excluded){
- const [a,q,j,v='']=line.replace(/^\s*(?:[-*•]|\d+[.)]|[A-Z]\s*[:.)–-])\s*/u,'').replaceAll('**','').split('|').map(s=>s.trim())
+ const [a,q,j,v='']=line.replace(/^\s*\|?\s*[A-Z]\s*\|\s*/u,'').replace(/^\s*\|/,'').replace(/^\s*(?:[-*•]|\d+[.)]|[A-Z]\s*[:.)–-])\s*/u,'').replaceAll('**','').split('|').map(s=>s.trim())
  const l=a?.normalize('NFD')[0]?.toUpperCase()
  if(!group.includes(l)||!/^\p{L}[\p{L} ’'-]{1,24}$/u.test(a)||excluded.has(clean(a)))return
  if(!q||q.length<12||q.length>84||q.split(/\s+/).length>15||a.length>18||!j||j.length>52||wordsInClue(q,a))return
@@ -24,7 +24,7 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
  const angles=[...group].map(l=>l+' '+pool.splice(Math.floor(Math.random()*pool.length),1)[0])
- const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Niveau soutenu pour adultes habitués aux jeux de lettres. Une ligne par lettre dans cet ordre : ${group}. Aucun titre ni numérotation.
+ const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Niveau soutenu pour adultes habitués aux jeux de lettres. Une ligne par lettre dans cet ordre : ${group}. Le premier champ est directement le mot solution commençant par la lettre imposée. N'écris jamais la lettre seule. Format brut sans tableau, sans titre ni numérotation, séparateur |.
 Mot|Indice de 6 à 12 mots|Réplique amusante de 2 à 6 mots|Homophone éventuel
 Difficulté : ${level}, finale adulte. Cherche des NOMS communs polysémiques, de vocabulaire cultivé mais courant, 18 caractères maximum. Chaque indice doit confronter DEUX SENS DIFFÉRENTS du même mot dans deux domaines éloignés. Les deux sens doivent exister réellement dans un dictionnaire, sans métaphore inventée. Chaque moitié de l'indice reste insuffisante seule. Leur réunion doit désigner précisément une seule solution. Vise cinq secondes de réflexion. Pas de définition scolaire, d'objet évident, de nom propre, de lieu ou de détail obscur. Écarte tout indice qui se résume à une simple description. Pour les initiales rares seulement, accepte un indice de culture générale combinant deux faits distinctifs.
 Écris une phrase vive et idiomatique, compréhensible à voix haute. Vérifie le genre, les deux sens et l'initiale. Ne cite ni la réponse ni sa famille. Réplique liée à la solution. Laisse le dernier champ vide sauf homophone réel.
