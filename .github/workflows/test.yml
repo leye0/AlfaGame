@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           pip install playwright
+          node --test test.mjs
           node server.mjs &
           python smoke.py
       - name: Actualiser les captures

@@ -61,13 +61,11 @@ export function clean(s){
 export function match(row,heard){
  return [row.a,...(row.variants||[])].some(a=>heard.some(x=>clean(a)===clean(x)))
 }
+function phonetic(s){
+ return clean(s).replace(/eaux?$/,'o').replace(/aux?$/,'o').replace(/ph/g,'f')
+  .replace(/qu/g,'k').replace(/c(?=[aou])/g,'k').replace(/(.)\1/g,'$1').replace(/s$/,'')
+}
 export function near(row,heard){
- const a=clean(row.a)
- return heard.some(x=>{
-  const b=clean(x)
-  if(a.length<6||b[0]!==a[0]||Math.abs(a.length-b.length)>1)return false
-  let i=0
-  while(i<a.length&&a[i]===b[i])i++
-  return a.slice(i+Number(a.length>=b.length))===b.slice(i+Number(b.length>=a.length))
- })
+ const a=phonetic(row.a)
+ return a.length>=3&&heard.some(x=>phonetic(x)===a)
 }

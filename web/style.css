@@ -66,3 +66,7 @@ dialog p{margin:22px 0}
 #total{color:var(--gold);margin:20px}
 @media(max-height:710px){section{gap:10px}.hero{width:32dvh}h1{font-size:10dvh}#wheel{width:19dvh}#letter{font-size:12dvh}header{height:52px}#question{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.orb{animation:none}}
+.floor{top:73%;opacity:.42}
+#rail{overflow:hidden;padding:4px}
+#feedback{overflow-wrap:anywhere}
+@media(max-width:370px){footer button{font-size:13px}#rail{gap:6px}#rail b{width:30px}}

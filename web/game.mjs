@@ -87,7 +87,7 @@ setInterval(()=>{
 },50)
 async function start(){
  unlock();cancel();change('start');screen('round')
- idx=score=combo=best=errors=0;history=[];remaining=180000
+ deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
  paint();ui.score.textContent=ui.combo.textContent=0
  ui.feedback.textContent='';ui.question.textContent='À toi de jouer !';ui.letter.textContent='A';ui.rail.replaceChildren()
  preload('public.mp3')
@@ -102,6 +102,10 @@ function ask(){
  cancel();change('question');paint()
  if(phase==='end')return
  row=deck[idx];warm()
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  ui.rail.animate([{transform:'translateX(42px)',opacity:.45},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'})
+  ui.letter.animate([{scale:'.78'},{scale:'1.08'},{scale:'1'}],{duration:250})
+ }
  ui.letter.textContent=row.l
  ui.rail.replaceChildren(...Array.from({length:7},(_,i)=>{
   const b=document.createElement('b');b.textContent=letters[(idx+i+23)%26];return b
@@ -181,6 +185,7 @@ async function answer(heard,skip=false){
  change('reveal');fx(ok?'good':'bad')
  ui.feedback.style.color=ok?'var(--mint)':'var(--gold)'
  ui.feedback.textContent=(ok?'✓  ':'→  ')+row.a+(ok?'  +1':' ! '+row.j)
+ if(document.hidden){openDialog();return}
  if(ok)wait(390,next)
  else{
   ui.question.textContent=skip?'Tu as passé':('Tu as dit « '+heard[0]+' »')
@@ -216,7 +221,7 @@ ui.homeBtn.onclick=home
 function openDialog(){
  const playing=!ui.round.hidden
  if(playing){
-  if(phase==='judge')return
+  if(phase==='judge'){wait(80,()=>{if(document.hidden&&!dialog.open)openDialog()});return}
   if(phase==='reveal')idx++
   cancel();change('paused')
  }

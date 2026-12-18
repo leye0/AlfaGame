@@ -39,3 +39,22 @@ with sync_playwright() as pw:
  assert p.inner_text('#score')=='1'
  assert not errors,errors
  print('OK micro, clavier, pause, dictée, score')
+ p.route('**/api/status',lambda r:r.fulfill(json={'active':True}))
+ p.route('**/api/judge',lambda r:r.fulfill(json=True))
+ p.clock.install()
+ p.reload()
+ p.click('#sound');p.click('#play')
+ p.wait_for_selector('.live')
+ p.evaluate("say('réponse simulée')")
+ p.wait_for_function("document.querySelector('#score').textContent==='1'")
+ p.wait_for_selector('.live')
+ p.click('#pause')
+ remaining=p.inner_text('time')
+ p.clock.fast_forward(12000)
+ assert remaining==p.inner_text('time')
+ p.click('#resume')
+ p.clock.fast_forward(181000)
+ p.wait_for_selector('#end')
+ assert 'IA' in p.inner_text('#history')
+ assert not errors,errors
+ print('OK arbitrage simulé, chrono et bilan')
