@@ -43,10 +43,13 @@ jobs:
               page = chrome.new_page(viewport={'width':390,'height':844})
               errors = []
               page.on('pageerror', lambda e: errors.append(str(e)))
-              response = page.goto(os.environ['GAME_URL'],wait_until='domcontentloaded')
+              url = os.environ['GAME_URL'].replace('http://','https://',1)
+              response = page.goto(url,wait_until='domcontentloaded')
               assert response.ok, response.status
               page.locator('#gate[open] #password').wait_for(state='visible')
               print('ACCÈS',page.url,page.title())
+              assert page.evaluate("window.isSecureContext && !!crypto.subtle && !!navigator.mediaDevices?.getUserMedia"), 'HTTPS ou micro indisponible'
+              print('HTTPS et API micro disponibles')
               for file in ['vault.json','pack.json','lexique383.gz','public-1.mp3','public-6.mp3','host-cue.mp3','capture.mjs']:
                   res = page.request.get(page.url.rstrip('/')+'/'+file)
                   assert res.ok and len(res.body())>100, file
