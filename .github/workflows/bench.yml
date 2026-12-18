@@ -1,0 +1,15 @@
+name: Mesurer les arbitres
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/bench.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node benchmark.mjs
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
