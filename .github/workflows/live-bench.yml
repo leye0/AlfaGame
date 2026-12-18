@@ -1,4 +1,4 @@
-name: Mesure du direct
+name: Variété des questions MiMo
 on:
   workflow_dispatch:
   push:

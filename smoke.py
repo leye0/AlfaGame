@@ -132,7 +132,7 @@ with sync_playwright() as pw:
  p.unroute('**/pack.json')
  fixtures=[dict(l=l,a=a,q='Question '+a,j='') for l,a in zip('ABCDEF',['Acteur','Ballon','Carotte','Dent','Époux','Fou'])]
  p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
- p.evaluate("localStorage.removeItem('alfaRecent')")
+ p.evaluate("localStorage.removeItem('alfaRecent');localStorage.removeItem('alfaClues')")
  p.reload();unlock()
  p.click('#sound');p.click('#play')
  for word,letter in zip(['les actrices','allons','tiens carotte je crois','dans','une épouse'],'BCDEF'):

@@ -34,7 +34,7 @@ test('dix lettres en avance, passage de Z à A et exclusion des doublons',async 
   if(url.endsWith('speech'))return new Response(new Uint8Array(1024))
   const group=JSON.parse(opts.body).messages[0].content.match(/ordre : ([A-Z]+)/)[1]
   groups.push(group)
-  const content=[...group].map(l=>l+'nom|Un indice assez long.|Une blague !|').join('\n')
+  const content=[...group].map(l=>l+'nom|Un indice assez long '+l+'.|Une blague !|').join('\n')
   return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n')
  })
  let count
@@ -43,7 +43,7 @@ test('dix lettres en avance, passage de Z à A et exclusion des doublons',async 
  assert.equal(count,10)
  for(let i=0;i<32;i++){
   const l=letters[i%26]
-  const r=feed.take(i,{a:l+'secours',l},1,0)
+  const r=feed.take(i,{a:l+'secours',q:l+' secours',l},1,0)
   assert.equal(r.l,l)
   assert.equal(!!r.live,i<26)
   await new Promise(resolve=>setImmediate(resolve))
@@ -191,4 +191,20 @@ test('C’est compte pour un mot et protège une réponse complète',()=>{
  for(const text of ["C'est bon","C’est l’heure","C'est peut-être","Là c'est un peu trop","C'est une boussole","C’est la boussole !"]){
   assert.equal(checkTranscript({a:'Boussole'},text).text,text)
  }
+})
+test('MiMo remplace les mots et indices récents sans exemples imposés',async t=>{
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  if(url.endsWith('/speech'))return new Response(new Uint8Array(1024))
+  const prompt=JSON.parse(opts.body).messages[0].content
+  calls.push(prompt)
+  const content=calls.length===1?'Arbre|On le trouve en forêt.|Bravo !|\nBallon|Indice déjà entendu ici.|Super !|\nCrayon|Sa mine disparaît sur le papier.|Bonne mine !|\nDomino|Une pièce peut faire tomber toutes les autres.|En cascade !|':'Agenda|On y note ses rendez-vous.|Bien noté !|\nBoussole|Elle garde le nord en toutes circonstances.|Bien vu !|'
+  return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n')
+ })
+ const feed=studio('test',['arbre'],async data=>data,()=>{},'',[{l:'B',q:'Indice déjà entendu ici !'}])
+ await feed.ready()
+ assert.match(calls[1],/ordre : AB\./)
+ assert.ok(calls.every(p=>!/(xylophone|maternelle|primaire|exemples|miaule|banane)/i.test(p)))
+ assert.deepEqual([0,1,2,3].map(i=>feed.take(i,{a:'réserve',q:'indice'},0,0).a),['Agenda','Boussole','Crayon','Domino'])
+ feed.close()
 })

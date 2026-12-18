@@ -9,20 +9,29 @@ async function post(token,path,body,signal,timeout){
  return res
 }
 export function parseLine(line,group,excluded){
- const [a,q,j,v='']=line.split('|').map(s=>s.trim())
+ const [a,q,j,v='']=line.replace(/^\s*(?:[-*•]|\d+[.)]|[A-Z]\s*[:.)–-])\s*/u,'').replaceAll('**','').split('|').map(s=>s.trim())
  const l=a?.normalize('NFD')[0]?.toUpperCase()
  if(!group.includes(l)||!/^\p{L}[\p{L} ’'-]{1,24}$/u.test(a)||excluded.has(clean(a)))return
- if(!q||q.length<12||q.length>60||q.split(/\s+/).length>10||a.length>12||/^(ambre|ivoire|xénon|xénophobie|isthme|équidé|ornithorynque|ytterbium)$/i.test(a)||!j||j.length>52||clean(q).includes(clean(a)))return
+ if(!q||q.length<12||q.length>84||q.split(/\s+/).length>15||a.length>18||!j||j.length>52||wordsInClue(q,a))return
  return {a,l,q,j,live:true,variants:v&&v.length<=28?[v]:[]}
 }
+function wordsInClue(q,a){
+ const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim()
+ return (' '+normalize(q)+' ').includes(' '+normalize(a)+' ')
+}
+const themes=['cuisine','voyage','sports','musique','bricolage','vie de bureau','cinéma','arts','métiers','nature','corps humain','vêtements','vie en ville','expressions françaises','météo','loisirs','sciences du quotidien','jeux','jardin','transports','objets anciens','maison']
 export async function questions(token,group,excluded,level,signal,emit,nickname=""){
- const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-60)
- const examples=['avion arbre abeille ananas','banane ballon bateau bébé','chat chien carotte chaussure','dent dauphin douche dé','école éléphant étoile eau','fleur frigo feu four','gâteau gant girafe glace','horloge hélicoptère hiver hibou','île igloo insecte image','jardin jupe jus jaune','kiwi kangourou karaté koala','lait lune livre lit','maison maman mouton main','neige nez nuit nuage','orange œuf oreille ours','pomme pain poisson piano','quatre queue Québec quille','rouge rose roue roi','soleil soupe savon souris','train table tomate téléphone','un uniforme usine ustensile','vélo vache vert voiture','wagon wifi wok','xylophone','yoga yogourt yo-yo','zèbre zoo zéro']
- const hints=[...group].map(l=>examples[letters.indexOf(l)]).join(', ')
- const prompt=`Quiz éclair familial en français du Québec, niveau primaire, réponse évidente en une seconde. Une ligne par lettre dans cet ordre : ${group}. Commence directement par le mot. Format strict, sans titre ni numérotation :
-Mot|Indice de 4 à 8 mots|Blague de 2 à 5 mots|Homophone éventuel
-La première lettre du mot doit correspondre. Niveau ${level}. Vise la facilité de ces exemples : Chat|Il miaule et ronronne. Banane|Fruit jaune qu’on épluche. Neige|Elle tombe en flocons. Choisis un mot très fréquent connu à 7 ans, comme ${hints}, ou un autre aussi simple. Privilégie animaux, aliments, maison, école, couleurs et expressions familières à compléter. Indice très direct, concret, univoque, sans la réponse. Aucune énigme, aucune référence culturelle, aucun terme scientifique ou technique, aucune définition de dictionnaire. Pour X, prends xylophone et parle des baguettes. Blague brève et bienveillante liée au mot, pas de moquerie ni mise en garde. Dernier champ vide sauf vrai homophone de dictée. Évite ces mots : ${avoid.join(', ')}. ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Adresse-lui parfois la blague par son prénom, au plus une fois par groupe. Ne le cite jamais dans un indice.':''}`
- const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,
+ const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
+ const pool=[...themes]
+ const angles=[...group].map(l=>l+' '+pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ const prompt=`Jeu télévisé de mots en français du Québec, niveau intermédiaire pour adultes. Une ligne par lettre dans cet ordre : ${group}. Aucun titre ni numérotation.
+Mot|Indice de 6 à 12 mots|Réplique amusante de 2 à 6 mots|Homophone éventuel
+Choisis un nom commun familier ou un adjectif usuel commençant par la lettre imposée, 18 caractères maximum. Pour chaque lettre, cherche plusieurs solutions en silence et choisis une réponse différente des classiques des abécédaires. Aucun nom propre, village, lieu, terme pointu ou anecdote obscure. Pour les lettres rares, les mots empruntés courants sont permis.
+Difficulté : ${level}. Il faut deux à quatre secondes de réflexion. Indice oral naturel, précis, une seule réponse évidente après réflexion. Varie double sens, expressions à compléter, situation concrète, définition indirecte et jeu de mots. Ne cite ni la réponse ni un mot de la même famille. Évite les associations enfantines et les devinettes floues. Réplique liée à la solution. Laisse le dernier champ vide sauf homophone réel.
+Pistes à varier, facultatives si elles forcent un mot rare : ${angles.join(', ')}.
+Réponses interdites (sans accents) : ${avoid.join(', ')}.
+${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Utilise-le dans une réplique au plus, jamais dans un indice.':''}`
+ const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,temperature:.95,
   reasoning:{enabled:false},provider:{sort:'latency'},max_tokens:1200,
   messages:[{role:'user',content:prompt}]},signal,20000)
  let raw='',line=''
@@ -62,20 +71,23 @@ export function scripts(x){
 }
 
 // One rolling window per round. A late result never replaces a clue already shown.
-export function studio(token,recent,decode,notify,nickname=""){
+export function studio(token,recent,decode,notify,nickname="",history=[]){
  const controller=new AbortController(),signal=controller.signal
+ const used=new Set()
+ const clues=new Set(history.map(item=>clean(item.q)))
  const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
- let cursor=0,scheduled=0,workers=0,busy=false,failures=0,level='très facile'
- const count=()=>[...slots.values()].filter(x=>x.audio&&x.reply).length
- function update(){if(!signal.aborted)notify(count(),failures)}
+ let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0,level='intermédiaire'
+ const count=()=>[...slots.values()].filter(x=>x.audio).length
+ function update(){if(!signal.aborted)notify(count(),failures,created)}
  function pump(){
   while(workers<2&&pending.length&&!signal.aborted){
    const [pos,x]=pending.shift()
    if(pos<cursor)continue
    workers++
-   Promise.all(scripts(x).map((s,i)=>voice(token,s,signal,i?'reply':'question').then(decode))).then(([audio,reply])=>{
-    if(!signal.aborted&&pos>=cursor)Object.assign(x,{audio,reply})
-   }).catch(()=>{failures++}).finally(()=>{workers--;update();pump()})
+   Promise.allSettled(scripts(x).map(async(s,i)=>{
+    const clip=await voice(token,s,signal,i?'reply':'question').then(decode)
+    if(!signal.aborted){x[i?'reply':'audio']=clip;update()}
+   })).finally(()=>{workers--;update();pump()})
   }
  }
  async function write(){
@@ -84,16 +96,30 @@ export function studio(token,recent,decode,notify,nickname=""){
   if(start+n<=cursor)return write()
   busy=true
   const group=Array.from({length:n},(_,i)=>letters[(start+i)%26]).join('')
-  let valid=0
-  try{
-   await questions(token,group,excluded,level,signal,x=>{
+  const missing=()=>[...group].filter((_,i)=>start+i>=cursor&&!slots.has(start+i)).join('')
+  const generate=async (lettersWanted,second)=>{
+   const avoid=new Set(excluded)
+   // Rare initials can run out of familiar words. Reuse an older answer
+   // only on the second pass, with a new clue, never twice in the same game.
+   if(second){
+    for(const l of 'WXYZ'){
+     const older=recent.filter(a=>a.startsWith(l.toLowerCase())).slice(0,-1)
+     for(const a of older)if(!used.has(a))avoid.delete(a)
+    }
+   }
+   await questions(token,lettersWanted,avoid,level,signal,x=>{
     const pos=start+group.indexOf(x.l)
-    if(signal.aborted||pos<cursor||excluded.has(clean(x.a)))return
-    valid++
-    excluded.add(clean(x.a));slots.set(pos,x);pending.push([pos,x]);pump()
+    if(signal.aborted||pos<cursor||slots.has(pos)||clues.has(clean(x.q))||used.has(clean(x.a)))return
+    created++
+    used.add(clean(x.a));excluded.add(clean(x.a));clues.add(clean(x.q))
+    slots.set(pos,x);pending.push([pos,x]);pump();update()
    },nickname)
-  }catch{}
-  if(!valid)failures++
+  }
+  try{
+   await generate(group,false)
+   if(missing()&&!signal.aborted)await generate(missing(),true)
+   failures=missing().length===group.length?failures+1:0
+  }catch{failures++}
   busy=false;update();write()
  }
  function fill(){
@@ -113,12 +139,13 @@ export function studio(token,recent,decode,notify,nickname=""){
     await new Promise(r=>setTimeout(r,70))
    }
   },
-  take(i,fallback,combo,misses){
+  take(i,fallback,combo,misses,sound=true){
    const x=slots.get(i)
    slots.delete(i);cursor=i+1
-   const picked=x?.audio&&x.reply?x:fallback
+   const picked=x&&(x.audio||!sound||excluded.has(clean(fallback.a))||clues.has(clean(fallback.q)))?x:fallback
+   used.add(clean(picked.a));clues.add(clean(picked.q))
    excluded.add(clean(picked.a))
-   level=misses>=2?'maternelle, indice évident en 4 mots':'très facile'
+   level=misses>=2?'intermédiaire accessible, indice concret':combo>=4?'intermédiaire soutenu, privilégie le double sens':'intermédiaire'
    fill();update()
    return picked
   },

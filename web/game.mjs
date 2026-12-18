@@ -2,7 +2,7 @@ import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
 import {microphone,transcribe} from './microphone.mjs?ear=1'
 import {captureMode} from './audio.mjs'
-import {studio,voice} from './live.mjs'
+import {studio,voice} from './live.mjs?variety=1'
 import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?ear=1'
@@ -32,19 +32,30 @@ function personalize(name){
  intro=voice(token,greeting,AbortSignal.timeout(9000),'intro').then(decode).catch(()=>null)
 }
 try{recent=JSON.parse(localStorage.alfaRecent||'[]')}catch{}
+let seenClues=[]
+try{
+ const saved=JSON.parse(localStorage.alfaClues||'[]')
+ if(Array.isArray(saved))seenClues=saved.filter(x=>typeof x?.q==='string').slice(-500)
+}catch{}
 let promptIndex=0
 try{promptIndex=Number(localStorage.alfaPrompt)||0}catch{}
 const nextPrompt=rotation(promptIndex)
 function prepare(){
  direct?.close()
  ui.studio.textContent='MiMo prépare les questions…'
- direct=studio(token,recent,decode,(n,errors)=>{
-  ui.studio.textContent=n?'En direct · '+n+' / 10 sonorisées':errors?'Réserve disponible · reprise automatique':'MiMo prépare les questions…'
- },nickname)
+ direct=studio(token,recent,decode,(n,errors,created)=>{
+  ui.studio.textContent=created?'MiMo · '+created+' question'+(created>1?'s':'')+' · '+n+' / 10 en audio':errors?'MiMo indisponible · Réserve prête':'MiMo prépare les questions…'
+  if(phase==='start'&&!deck.length)ui.question.textContent=ui.studio.textContent
+ },nickname,seenClues)
 }
-function remember(a){
+function remember({a,q,l}){
  recent=[...recent.filter(x=>x!==clean(a)),clean(a)].slice(-300)
- try{localStorage.alfaRecent=JSON.stringify(recent)}catch{}
+ seenClues.push({q,l})
+ if(seenClues.length>500)seenClues.shift()
+ try{
+  localStorage.alfaRecent=JSON.stringify(recent)
+  localStorage.alfaClues=JSON.stringify(seenClues)
+ }catch{}
 }
 function anticipate(){
  banter=null
@@ -346,13 +357,13 @@ function ask(correction=null){
  const advance=!deck[idx].chosen
  if(advance){
   responseLeft=responseLimit;retried=false
-  const picked=direct.take(idx,deck[idx],combo,misses)
+  const picked=direct.take(idx,deck[idx],combo,misses,enabled)
   deck[idx]={...picked,chosen:true}
   if(!picked.live&&picked.a==='Avocat')deck[idx].reply='take-chuckle.mp3'
-  remember(picked.a);anticipate()
+  remember(picked);anticipate()
  }
  row=deck[idx];warm()
- ui.origin.textContent=row.live?'● EN DIRECT':'● RÉSERVE'
+ ui.origin.textContent=row.live?'● EN DIRECT · MiMo':'● RÉSERVE'
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   ui.letter.animate([{scale:'.78'},{scale:'1.08'},{scale:'1'}],{duration:250})
  }
@@ -539,10 +550,11 @@ function finish(){
  if(nickname)ui.summary.textContent=ui.summary.textContent.replace(' !',', '+nickname+' !')
  record=Math.max(record,score)
  try{localStorage.alfaRecord=record}catch{}
- ui.detail.textContent=score+' / '+history.length+' • Série de '+best+' • En direct '+history.filter(x=>x.live).length
+ const fresh=history.filter(x=>x.live).length
+ ui.detail.textContent=score+' / '+history.length+' • Série de '+best+' • MiMo '+fresh+' • Réserve '+(history.length-fresh)
  ui.history.replaceChildren(...history.map(x=>{
   const div=document.createElement('div')
-  div.textContent=(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard+' — '+x.via+' '+x.ms+' ms'
+  div.textContent=(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard+' — '+(x.live?'MiMo':'Réserve')+' · '+x.via+' '+x.ms+' ms'
   div.style.color=x.ok?'var(--mint)':'var(--gold)'
   return div
  }))
