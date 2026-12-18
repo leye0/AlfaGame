@@ -1,0 +1,22 @@
+name: Lecture audio tactile
+on:
+  workflow_dispatch:
+  push:
+    paths: ['audio-smoke.py','.github/workflows/audio.yml']
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install playwright
+          PASSWORD=test-only OPENROUTER_API_KEY=dummy node seal.mjs
+          node server.mjs &
+          python audio-smoke.py chrome
+      - run: |
+          python -m playwright install --with-deps webkit
+          node server.mjs &
+          python audio-smoke.py webkit
