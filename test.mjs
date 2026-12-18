@@ -24,6 +24,7 @@ test('filtrage des questions en direct',()=>{
  assert.equal(parseLine(line,'EF',new Set()).l,'E')
  assert.equal(parseLine('Arbre|Forêt et nature|Quel arbre !','A',new Set()),undefined)
  assert.equal(parseLine('Arbre|On le trouve souvent dans une forêt.|Bravo !','A',new Set()),undefined)
+ assert.equal(parseLine('Bastille|Quel jour célèbre la prise de la prison en 1789 ?|Bravo !','B',new Set()),undefined)
  assert.equal(parseLine(line,'AB',new Set()),undefined)
  assert.equal(parseLine(line,'EF',new Set(['eclair'])),undefined)
  assert.equal(parseLine('Éclair|Un éclair dans le ciel.|Bravo !|','E',new Set()),undefined)
