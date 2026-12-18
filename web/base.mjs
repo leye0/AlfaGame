@@ -54,41 +54,13 @@ Zoo|Parc où l’on peut admirer des animaux exotiques.|Le public rugit !`.split
  const [a,q,j,...variants]=line.split('|')
  return {a,q,j,variants,l:a.normalize('NFD')[0]}
 })
+export function words(s){
+ return s.toLowerCase().normalize('NFC').replace(/[^\p{L}0-9]+/gu,' ').trim()
+  .replace(/^(?:(?:je dirais|je pense que|c est|la r[ée]ponse est|un|une|des|les|le|la|l|du|de|euh) )+/,'')
+}
 export function clean(s){
- return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim()
- .replace(/^(?:(?:je dirais|je pense que|c est|la reponse est|un|une|des|les|le|la|l|du|de|euh) )+/,'').replaceAll(' ','')
+ return words(s).normalize('NFD').replace(/\p{M}/gu,'').replaceAll(' ','')
 }
 export function match(row,heard){
  return [row.a,...(row.variants||[])].some(a=>heard.some(x=>clean(a)===clean(x)))
-}
-function phonetic(s){
- return clean(s).replace(/eaux?$/,'o').replace(/aux?$/,'o').replace(/ph/g,'f')
-  .replace(/qu/g,'k').replace(/c(?=[aou])/g,'k').replace(/(.)\1/g,'$1').replace(/s$/,'')
-}
-export function near(row,heard){
- const a=phonetic(row.a)
- return a.length>=3&&heard.some(x=>phonetic(x)===a)
-}
-
-// Décisions locales réservées au micro. Les cas ambigus restent à l'arbitre.
-const homophones=[
- ['dent','dents','dans','den'], ['mer','mers','mere','meres','maire','maires'],
- ['ver','vers','vert','verts','verre','verres','vair'],
- ['pain','pains','pin','pins','peint','peints'], ['voix','voie','voies','voit','vois'],
- ['sang','sans','cent','cents','sent'], ['seau','seaux','saut','sauts','sot','sots','sceau','sceaux'],
- ['cou','cous','coup','coups','cout','couts'], ['foi','fois','foie','foies'],
- ['chat','chats','chas'], ['nez','ne','nes'], ['lait','laid','laids']
-]
-export function oralMatch(row,heard){
- const target=clean(row.a)
- const group=homophones.find(words=>words.includes(target))
- return heard.some(text=>{
-  const word=clean(text)
-  if(group?.includes(word))return true
-  // Une attaque coupée peut laisser un mot entier (« ballon » → « allons »).
-  // Exiger toute la suite, à un s final près, sans substitution de consonne.
-  const stem=target.replace(/s$/,'')
-  return stem.length>=5 && /^[bcdfgjklmnprstvz][aeiou]/.test(stem)
-   && stem.slice(1)===word.replace(/s$/,'')
- })
 }

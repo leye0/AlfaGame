@@ -1,11 +1,12 @@
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
-import {microphone,transcribe} from './microphone.mjs'
+import {microphone,transcribe} from './microphone.mjs?oral=2'
 import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
 import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?oral=1'
-import {letters,base,clean,match,near,oralMatch} from './base.mjs?oral=1'
+import {judge} from './referee.mjs?oral=2'
+import {letters,base,clean,match} from './base.mjs?oral=2'
+import {oralVerdict} from './phonetics.mjs'
 import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
@@ -402,16 +403,17 @@ async function answer(heard,skip=false,spoken=false){
  if(remaining<=0)return finish()
  const id=epoch,start=performance.now()
  skip=skip||['passe','jepasse','suivant','suivante'].includes(clean(heard[0]||''))
- let ok=!skip&&match(row,heard),via='local'
- if(spoken&&!skip&&!ok&&oralMatch(row,heard)){ok=true;via='phonétique'}
+ let ok=!skip&&!spoken&&match(row,heard),via='local'
  if(!skip&&!ok){
-  if(token){
+  const decision=spoken?oralVerdict(row,heard):'IA'
+  if(decision==='IA'&&token){
    ui.feedback.textContent='« '+heard[0]+' » …'
-   try{
-    ok=await judge(row,heard,token)
-    via='IA'
-   }catch{ok=near(row,heard);via='secours'}
-  }else ok=near(row,heard)
+   try{ok=await judge(row,heard,token);via='IA'}
+   catch{via='indisponible'}
+  }else{
+   ok=decision==='orthographe'||decision==='phonétique'
+   via=decision==='IA'?'local':decision
+  }
  }
  if(epoch!==id)return
  history.push({a:row.a,live:row.live,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})

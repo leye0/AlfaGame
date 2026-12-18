@@ -25,7 +25,7 @@ export async function transcribe(token,bytes,signal,format='wav'){
   body:JSON.stringify({model:'openai/whisper-large-v3-turbo',language:'fr',input_audio:{format,data:btoa(binary)}})
  })
  if(!r.ok)throw Object.assign(Error('Transcription HTTP '+r.status),{status:r.status})
- return String((await r.json()).text||'').trim().slice(0,80)
+ return String((await r.json()).text||'').trim()
 }
 export function segment(rate,emit,onSpeech){
  let frames=[],voiced=0,silence=0,total=0,started=false,floor=.0006

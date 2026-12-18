@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {base,letters,match,near,oralMatch} from './web/base.mjs'
+import {base,letters,match} from './web/base.mjs'
 const edition=JSON.parse(readFileSync('edition.json'))
 test('deux questions par initiale dans chaque série',()=>{
  for(const set of [base,edition]){
@@ -16,8 +16,6 @@ test('deux questions par initiale dans chaque série',()=>{
 test('dictée et faux positifs',()=>{
  assert.ok(match(base[0],['à vos cas']))
  assert.ok(match(base[0],['le chat','un avocat']))
- assert.ok(near({a:'Marteau'},['marto']))
- assert.ok(!near({a:'Marteau'},['manteau']))
  assert.ok(!match(base[0],['avocat ou arbre']))
 })
 import {parseLine} from './web/live.mjs'
@@ -75,11 +73,22 @@ test('le silence ne déclenche pas de requête, la réponse forme un WAV mono 16
  assert.equal(new DataView(clip.buffer).getUint32(24,true),16000)
  assert.equal(new DataView(clip.buffer).getUint32(40,true),clip.length-44)
 })
-test('micro : homophones et début de mot coupé',()=>{
- for(const [a,text] of [['Ballon','Allons !'],['Ballon','allon'],['Dent','dans'],['Dent',"d’en"],['Dent','je dirais dans.'],['Verre','vert'],['Mer','maire'],['Bateau','ateau']]){
-  assert.ok(oralMatch({a},[text]),text)
+import {phonetic,similarity,oralVerdict} from './web/phonetics.mjs'
+test('micro : seuils inclusifs, Levenshtein normalisé par la plus grande longueur',()=>{
+ assert.equal(similarity('abcd','abce'),.75)
+ assert.equal(similarity('abcd','abcde'),.8)
+ assert.equal(similarity('',''),0)
+ assert.equal(oralVerdict({a:'Dent'},['vent']),'orthographe')
+ assert.equal(oralVerdict({a:'Carotte'},['garote']),'phonétique')
+ assert.equal(oralVerdict({a:'Ballon'},['allons']),'IA')
+ assert.equal(oralVerdict({a:'Dent'},['don']),'IA')
+ assert.equal(oralVerdict({a:'Arbre'},['oh du bruit arbre je crois']),'IA')
+ assert.equal(oralVerdict({a:'Avocat'},['Euh, je dirais un avocat !']),'orthographe')
+})
+test('phonétique française sans dictionnaire de réponses',()=>{
+ for(const [a,b] of [['dent','dans'],['mer','maire'],['vert','verre'],['marteau','marto'],['eau','haut'],['phare','fard'],['peint','pin'],['seau','saut'],['chant','champ'],['voix','voit']]){
+  assert.equal(phonetic(a),phonetic(b),a)
  }
- for(const [a,text] of [['Ballon','balcon'],['Ballon','salon'],['Ballon','talon'],['Ballon','allons voir'],['Dent','don'],['Dent','vent'],['Dent','an'],['Marteau','manteau']]){
-  assert.equal(oralMatch({a},[text]),false,text)
- }
+ assert.notEqual(phonetic('poisson'),phonetic('poison'))
+ assert.equal(oralVerdict({a:'Dent'},['je dirais dans.']),'phonétique')
 })
