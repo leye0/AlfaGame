@@ -1,4 +1,4 @@
-name: Révision des questions de culture générale
+name: Deux parties successives sur les mêmes initiales
 on:
   workflow_dispatch:
   push:

@@ -2,8 +2,8 @@ import {questions} from './web/live.mjs'
 import {clean} from './web/base.mjs'
 const seen=new Set(),clues=new Set(),signal=new AbortController().signal
 for(let round=1;round<=2;round++){
- globalThis.document={documentElement:{lang:round===1?'fr-CA':'fr-FR'}}
- const started=Date.now(),group=round===1?'ABCDEF':'MNOPQR',received=new Set()
+ globalThis.document={documentElement:{lang:'fr-CA'}}
+ const started=Date.now(),group='ABCDEF',received=new Set()
  for(let attempt=0;attempt<2&&received.size<group.length;attempt++){
   const missing=[...group].filter(l=>!received.has(l)).join('')
   await questions(process.env.OPENROUTER_API_KEY,missing,seen,'intermédiaire',signal,x=>{
