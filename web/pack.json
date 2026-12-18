@@ -1,574 +1,956 @@
 [
  {
-  "l": "A",
-  "a": "avoine",
+  "a": "Avoine",
   "q": "Grain servant à nourrir les chevaux, riche en fibres.",
+  "j": "Le cheval en redemande !",
+  "l": "A",
   "variants": [
    "à voine"
   ],
-  "j": "Le cheval en redemande !",
   "audio": "clip-0-audio.mp3",
   "reply": "clip-0-reply.mp3"
  },
  {
-  "l": "A",
-  "a": "ambre",
+  "a": "Ambre",
   "q": "Résine fossile orangée utilisée en joaillerie.",
-  "variants": [
-   "hombre"
-  ],
-  "j": "Elle est pépites dorées !",
+  "j": "Un moustique en prime ?",
+  "l": "A",
+  "variants": [],
   "audio": "clip-1-audio.mp3",
   "reply": "clip-1-reply.mp3"
  },
  {
-  "l": "B",
-  "a": "beurre",
+  "a": "Beurre",
   "q": "Matière grasse laitière qu'on tartine sur le pain.",
+  "j": "Il fond pour toi !",
+  "l": "B",
   "variants": [
    "beurre"
   ],
-  "j": "C'est riche et gras !",
   "audio": "clip-2-audio.mp3",
   "reply": "clip-2-reply.mp3"
  },
  {
+  "a": "Boussole",
+  "q": "Son aiguille indique le nord magnétique.",
+  "j": "On garde le cap !",
   "l": "B",
-  "a": "bloc",
-  "q": "Dessous de crépier pour couper les saucisses.",
-  "variants": [
-   "blogue"
-  ],
-  "j": "Attention aux doigts !",
+  "variants": [],
   "audio": "clip-3-audio.mp3",
   "reply": "clip-3-reply.mp3"
  },
  {
-  "l": "C",
-  "a": "crêpe",
+  "a": "Crêpe",
   "q": "Galette mince sucrée ou garnie de fromage.",
+  "j": "Ça se fête en sautant !",
+  "l": "C",
   "variants": [
    "crèpe"
   ],
-  "j": "Elle s'est retournée !",
   "audio": "clip-4-audio.mp3",
   "reply": "clip-4-reply.mp3"
  },
  {
-  "l": "C",
-  "a": "cage",
+  "a": "Cage",
   "q": "Enceinte fermée pour loger les animaux.",
+  "j": "Libérez le perroquet !",
+  "l": "C",
   "variants": [
    "cage"
   ],
-  "j": "On s'en sort pas !",
   "audio": "clip-5-audio.mp3",
   "reply": "clip-5-reply.mp3"
  },
  {
-  "l": "D",
-  "a": "domino",
+  "a": "Domino",
   "q": "Jeu de tuiles noires à points blancs.",
+  "j": "Et tout s’écroule !",
+  "l": "D",
   "variants": [
    "domino"
   ],
-  "j": "C'est la chute finale !",
   "audio": "clip-6-audio.mp3",
   "reply": "clip-6-reply.mp3"
  },
  {
+  "a": "Dé",
+  "q": "Petit cube à points qu’on lance pour jouer.",
+  "j": "Le sort en est jeté !",
   "l": "D",
-  "a": "doux",
-  "q": "Saveur agréable qui s'oppose au salé.",
-  "variants": [
-   "doux"
-  ],
-  "j": "On n'est pas amers !",
+  "variants": [],
   "audio": "clip-7-audio.mp3",
   "reply": "clip-7-reply.mp3"
  },
  {
-  "l": "E",
-  "a": "écho",
+  "a": "Écho",
   "q": "Phénomène sonore qui répète ce qu'on dit.",
+  "j": "Tu te répètes, répètes…",
+  "l": "E",
   "variants": [
    "écho"
   ],
-  "j": "Tu te répètes !",
   "audio": "clip-8-audio.mp3",
   "reply": "clip-8-reply.mp3"
  },
  {
-  "l": "E",
-  "a": "écurie",
+  "a": "Écurie",
   "q": "Bâtiment pour héberger les chevaux.",
+  "j": "Ça sent le foin !",
+  "l": "E",
   "variants": [
    "écurie"
   ],
-  "j": "Ça sent le foin !",
   "audio": "clip-9-audio.mp3",
   "reply": "clip-9-reply.mp3"
  },
  {
-  "l": "F",
-  "a": "faisan",
+  "a": "Faisan",
   "q": "Oiseau gibier à la chair recherchée.",
+  "j": "Il joue la poule !",
+  "l": "F",
   "variants": [
    "faisan"
   ],
-  "j": "Il est prêt à servir !",
   "audio": "clip-10-audio.mp3",
   "reply": "clip-10-reply.mp3"
  },
  {
-  "l": "F",
-  "a": "fromage",
+  "a": "Fromage",
   "q": "Aliment laitier solide qu'on met sur les pâtes.",
+  "j": "Un sourire pour la photo !",
+  "l": "F",
   "variants": [
    "fromage"
   ],
-  "j": "C'est tout un morceau !",
   "audio": "clip-11-audio.mp3",
   "reply": "clip-11-reply.mp3"
  },
  {
+  "a": "Gaufre",
+  "q": "Pâtisserie quadrillée cuite entre deux plaques.",
+  "j": "Des cases à remplir !",
   "l": "G",
-  "a": "gaufre",
-  "q": "Pâtisserie cuite entre deux plaques grillées.",
   "variants": [
    "gaufre"
   ],
-  "j": "C'est grillé comme il faut !",
   "audio": "clip-12-audio.mp3",
   "reply": "clip-12-reply.mp3"
  },
  {
-  "l": "G",
-  "a": "glaçon",
+  "a": "Glaçon",
   "q": "Petit cube d'eau gelée pour rafraîchir.",
+  "j": "Il fond sous la pression !",
+  "l": "G",
   "variants": [
    "glaçon"
   ],
-  "j": "Il fond sous la pression !",
   "audio": "clip-13-audio.mp3",
   "reply": "clip-13-reply.mp3"
  },
  {
-  "l": "H",
-  "a": "horloge",
+  "a": "Horloge",
   "q": "Instrument qui indique l'heure sur un mur.",
+  "j": "Elle tourne en rond !",
+  "l": "H",
   "variants": [
    "horloge"
   ],
-  "j": "Le temps presse !",
   "audio": "clip-14-audio.mp3",
   "reply": "clip-14-reply.mp3"
  },
  {
+  "a": "Humain",
+  "q": "Mammifère de l’espèce Homo sapiens.",
+  "j": "Enfin, en principe !",
   "l": "H",
-  "a": "humain",
-  "q": "Être vivant qui pense et travaille.",
   "variants": [
    "humain"
   ],
-  "j": "On n'est pas des bêtes !",
   "audio": "clip-15-audio.mp3",
   "reply": "clip-15-reply.mp3"
  },
  {
-  "l": "I",
-  "a": "ivoire",
+  "a": "Ivoire",
   "q": "Matière dure blanche des défenses d'éléphant.",
+  "j": "Défense d’y toucher !",
+  "l": "I",
   "variants": [
    "ivoire"
   ],
-  "j": "C'est du pur artiste !",
   "audio": "clip-16-audio.mp3",
   "reply": "clip-16-reply.mp3"
  },
  {
-  "l": "I",
-  "a": "île",
+  "a": "Île",
   "q": "Terre entièrement entourée d'eau.",
+  "j": "Plage de tous côtés !",
+  "l": "I",
   "variants": [
    "île"
   ],
-  "j": "On est coupés du monde !",
   "audio": "clip-17-audio.mp3",
   "reply": "clip-17-reply.mp3"
  },
  {
+  "a": "Javel",
+  "q": "Elle donne son nom à une eau désinfectante.",
+  "j": "Ça sent le ménage !",
   "l": "J",
-  "a": "javel",
-  "q": "Eau de blanchiment très forte en odeur.",
   "variants": [
    "javel"
   ],
-  "j": "Attention à la peau !",
   "audio": "clip-18-audio.mp3",
   "reply": "clip-18-reply.mp3"
  },
  {
+  "a": "Jaune",
+  "q": "Couleur du poussin et du citron mûr.",
+  "j": "Pas de rire forcé !",
   "l": "J",
-  "a": "jaune",
-  "q": "Couleur vive de l'œuf et du soleil.",
   "variants": [
    "jaune"
   ],
-  "j": "C'est éclatant de santé !",
   "audio": "clip-19-audio.mp3",
   "reply": "clip-19-reply.mp3"
  },
  {
-  "l": "K",
-  "a": "kiwi",
+  "a": "Kiwi",
   "q": "Fruit vert duveteux riche en vitamines.",
+  "j": "Un rasoir, vite !",
+  "l": "K",
   "variants": [
    "kiwi"
   ],
-  "j": "Il est tout poilu !",
   "audio": "clip-20-audio.mp3",
   "reply": "clip-20-reply.mp3"
  },
  {
-  "l": "K",
-  "a": "kiosque",
+  "a": "Kiosque",
   "q": "Petite boutique vendant journaux et bonbons.",
+  "j": "Les nouvelles sont fraîches !",
+  "l": "K",
   "variants": [
    "kiosque"
   ],
-  "j": "C'est ouvert jour et nuit !",
   "audio": "clip-21-audio.mp3",
   "reply": "clip-21-reply.mp3"
  },
  {
-  "l": "L",
-  "a": "luge",
+  "a": "Luge",
   "q": "Petit traîneau pour glisser sur la neige.",
+  "j": "Ça descend tout seul !",
+  "l": "L",
   "variants": [
    "luge"
   ],
-  "j": "On dévale la pente !",
   "audio": "clip-22-audio.mp3",
   "reply": "clip-22-reply.mp3"
  },
  {
+  "a": "Louche",
+  "q": "Grande cuillère profonde pour servir la soupe.",
+  "j": "Ça paraît suspect !",
   "l": "L",
-  "a": "louche",
-  "q": "Cuillère grande pour servir la soupe.",
   "variants": [
    "louche"
   ],
-  "j": "Ça sonne creux !",
   "audio": "clip-23-audio.mp3",
   "reply": "clip-23-reply.mp3"
  },
  {
-  "l": "M",
-  "a": "mangue",
+  "a": "Mangue",
   "q": "Fruit tropical juteux à la chair orangée.",
+  "j": "Quel noyau dur !",
+  "l": "M",
   "variants": [
    "mangue"
   ],
-  "j": "On se les suce !",
   "audio": "clip-24-audio.mp3",
   "reply": "clip-24-reply.mp3"
  },
  {
-  "l": "M",
-  "a": "miel",
+  "a": "Miel",
   "q": "Substance sucrée fabriquée par les abeilles.",
+  "j": "Les abeilles facturent quand ?",
+  "l": "M",
   "variants": [
    "miel"
   ],
-  "j": "C'est collant mais bon !",
   "audio": "clip-25-audio.mp3",
   "reply": "clip-25-reply.mp3"
  },
  {
-  "l": "N",
   "a": "Navet",
-  "q": "Légume racine parfois mauvais acteur au cinéma",
+  "q": "Légume racine ou très mauvais film.",
+  "j": "Remboursez les billets !",
+  "l": "N",
   "variants": [
    "N'avais"
   ],
-  "j": "Attention, ça repousse !",
   "audio": "clip-26-audio.mp3",
   "reply": "clip-26-reply.mp3"
  },
  {
-  "l": "N",
   "a": "Nutella",
-  "q": "Pâte à tartiner noisette et cacao du petit déjeuner",
+  "q": "Marque de pâte à tartiner au cacao et aux noisettes.",
+  "j": "Où est la cuillère ?",
+  "l": "N",
   "variants": [
    "Nous telle a"
   ],
-  "j": "Attention à la cuillère !",
   "audio": "clip-27-audio.mp3",
   "reply": "clip-27-reply.mp3"
  },
  {
-  "l": "O",
   "a": "Omelette",
   "q": "Plat d'œufs battus cuits en poêle au déjeuner",
+  "j": "Les œufs ont craqué !",
+  "l": "O",
   "variants": [
    "Omes l'ette"
   ],
-  "j": "Attention aux coquilles !",
   "audio": "clip-28-audio.mp3",
   "reply": "clip-28-reply.mp3"
  },
  {
-  "l": "O",
   "a": "Oxygène",
   "q": "Gaz indispensable pour respirer dans l'air",
+  "j": "Respire, on continue !",
+  "l": "O",
   "variants": [
    "Oxigène"
   ],
-  "j": "Inspire !",
   "audio": "clip-29-audio.mp3",
   "reply": "clip-29-reply.mp3"
  },
  {
-  "l": "P",
   "a": "Poutine",
   "q": "Plat de frites, fromage en grains et sauce brune",
+  "j": "Le fromage fait couic-couic !",
+  "l": "P",
   "variants": [
    "Poutine"
   ],
-  "j": "Attention aux calories !",
   "audio": "clip-30-audio.mp3",
   "reply": "clip-30-reply.mp3"
  },
  {
-  "l": "P",
   "a": "Patate",
-  "q": "Légume tuberculeux ou personne pas fine",
+  "q": "Nom familier de la pomme de terre.",
+  "j": "Garde la frite !",
+  "l": "P",
   "variants": [
    "Patate"
   ],
-  "j": "T'es pas épais !",
   "audio": "clip-31-audio.mp3",
   "reply": "clip-31-reply.mp3"
  },
  {
-  "l": "Q",
   "a": "Québécois",
-  "q": "Habitant ou culture de la province du Québec",
+  "q": "Habitant de la ville de Québec.",
+  "j": "Bienvenue chez nous !",
+  "l": "Q",
   "variants": [
    "Québécois"
   ],
-  "j": "Bienvenue chez nous !",
   "audio": "clip-32-audio.mp3",
   "reply": "clip-32-reply.mp3"
  },
  {
-  "l": "Q",
   "a": "Quatre",
-  "q": "Chiffre après le trois",
+  "q": "Nombre de pattes d’un chat.",
+  "j": "Compte les chaussettes !",
+  "l": "Q",
   "variants": [
-   "Quatre"
+   "4"
   ],
-  "j": "Attention aux chiffres !",
   "audio": "clip-33-audio.mp3",
   "reply": "clip-33-reply.mp3"
  },
  {
-  "l": "R",
   "a": "Raclette",
   "q": "Plat de fromage fondu sur pommes de terre",
+  "j": "Racle encore un peu !",
+  "l": "R",
   "variants": [
    "Raclette"
   ],
-  "j": "Attention aux calories !",
   "audio": "clip-34-audio.mp3",
   "reply": "clip-34-reply.mp3"
  },
  {
-  "l": "R",
   "a": "Ratatouille",
   "q": "Plat de légumes d'été provençaux",
+  "j": "Les légumes font équipe !",
+  "l": "R",
   "variants": [
    "Ratatouille"
   ],
-  "j": "Quel festin !",
   "audio": "clip-35-audio.mp3",
   "reply": "clip-35-reply.mp3"
  },
  {
-  "l": "S",
   "a": "Saucisse",
   "q": "Viande hachée dans un boyau",
+  "j": "Elle roule sur le gril !",
+  "l": "S",
   "variants": [
    "Saucisse"
   ],
-  "j": "Attention aux graisses !",
   "audio": "clip-36-audio.mp3",
   "reply": "clip-36-reply.mp3"
  },
  {
+  "a": "Sirop",
+  "q": "Celui d’érable coule sur les crêpes.",
+  "j": "Une autre cabane à sucre ?",
   "l": "S",
-  "a": "Siro",
-  "q": "Boisson fraîche sucrée",
-  "variants": [
-   "Siro"
-  ],
-  "j": "Attention au sucre !",
+  "variants": [],
   "audio": "clip-37-audio.mp3",
   "reply": "clip-37-reply.mp3"
  },
  {
-  "l": "T",
   "a": "Tourtière",
   "q": "Tarte de viande hachée québécoise",
+  "j": "Le réveillon commence tôt !",
+  "l": "T",
   "variants": [
    "Tourtière"
   ],
-  "j": "Attention aux épices !",
   "audio": "clip-38-audio.mp3",
   "reply": "clip-38-reply.mp3"
  },
  {
-  "l": "T",
   "a": "Tomate",
-  "q": "Légume rouge et juteux",
+  "q": "Fruit rouge qu’on transforme en ketchup.",
+  "j": "Elle rougit déjà !",
+  "l": "T",
   "variants": [
    "Tomate"
   ],
-  "j": "Attention aux éclaboussures !",
   "audio": "clip-39-audio.mp3",
   "reply": "clip-39-reply.mp3"
  },
  {
-  "l": "U",
   "a": "Uniforme",
   "q": "Vêtement identique pour les élèves",
+  "j": "Tout le monde pareil !",
+  "l": "U",
   "variants": [
    "Uniforme"
   ],
-  "j": "Attention aux couleurs !",
   "audio": "clip-40-audio.mp3",
   "reply": "clip-40-reply.mp3"
  },
  {
-  "l": "U",
   "a": "Unique",
   "q": "Seul de son genre ou de son espèce",
+  "j": "Même pas un jumeau !",
+  "l": "U",
   "variants": [
    "Unique"
   ],
-  "j": "Attention à la solitude !",
   "audio": "clip-41-audio.mp3",
   "reply": "clip-41-reply.mp3"
  },
  {
-  "l": "V",
   "a": "Vélo",
-  "q": "Véhicule à deux roues mus par les jambes",
+  "q": "Deux-roues qu’on fait avancer en pédalant.",
+  "j": "Gare aux côtes !",
+  "l": "V",
   "variants": [
    "Vélo"
   ],
-  "j": "Attention aux chutes !",
   "audio": "clip-42-audio.mp3",
   "reply": "clip-42-reply.mp3"
  },
  {
-  "l": "V",
   "a": "Vie",
-  "q": "Existence d'un être",
+  "q": "On la gagne en travaillant, on la perd en mourant.",
+  "j": "Quelle drôle de carrière !",
+  "l": "V",
   "variants": [
    "Vie"
   ],
-  "j": "Quelle existence !",
   "audio": "clip-43-audio.mp3",
   "reply": "clip-43-reply.mp3"
  },
  {
-  "l": "W",
   "a": "Whisky",
   "q": "Alcool fort de céréales vieilli en fût",
+  "j": "Les glaçons applaudissent !",
+  "l": "W",
   "variants": [
    "Whisky"
   ],
-  "j": "Attention à la gueule de bois !",
   "audio": "clip-44-audio.mp3",
   "reply": "clip-44-reply.mp3"
  },
  {
-  "l": "W",
   "a": "Wagon",
-  "q": "Véhicule de train pour transporter",
+  "q": "Voiture de marchandises tirée par une locomotive.",
+  "j": "Toujours à la traîne !",
+  "l": "W",
   "variants": [
    "Wagon"
   ],
-  "j": "Attention aux rails !",
   "audio": "clip-45-audio.mp3",
   "reply": "clip-45-reply.mp3"
  },
  {
-  "l": "X",
   "a": "Xénophobie",
   "q": "Peur ou rejet de l'étranger",
+  "j": "Ouvrons les frontières !",
+  "l": "X",
   "variants": [
    "Xénophobie"
   ],
-  "j": "Attention aux préjugés !",
   "audio": "clip-46-audio.mp3",
   "reply": "clip-46-reply.mp3"
  },
  {
-  "l": "X",
   "a": "Xylophone",
   "q": "Instrument de musique à lames de bois",
+  "j": "Pardon pour les voisins !",
+  "l": "X",
   "variants": [
    "Xylophone"
   ],
-  "j": "Attention aux notes !",
   "audio": "clip-47-audio.mp3",
   "reply": "clip-47-reply.mp3"
  },
  {
-  "l": "Y",
   "a": "Yoga",
   "q": "Pratique de postures et de méditation",
+  "j": "Respire, ça va aller !",
+  "l": "Y",
   "variants": [
    "Yoga"
   ],
-  "j": "Attention aux muscles !",
   "audio": "clip-48-audio.mp3",
   "reply": "clip-48-reply.mp3"
  },
  {
-  "l": "Y",
   "a": "Yaourt",
-  "q": "Produit laitier fermenté et crémeux",
+  "q": "Autre nom du yogourt, fréquent en France.",
+  "j": "Une cuillère en voyage !",
+  "l": "Y",
   "variants": [
    "Yaourt"
   ],
-  "j": "Attention aux ferments !",
   "audio": "clip-49-audio.mp3",
   "reply": "clip-49-reply.mp3"
  },
  {
-  "l": "Z",
   "a": "Zoo",
   "q": "Parc pour observer les animaux",
+  "j": "Le public rugit !",
+  "l": "Z",
   "variants": [
    "Zoo"
   ],
-  "j": "Attention aux cages !",
   "audio": "clip-50-audio.mp3",
   "reply": "clip-50-reply.mp3"
  },
  {
-  "l": "Z",
   "a": "Zéro",
   "q": "Chiffre nul ou rien",
+  "j": "Belle rondeur !",
+  "l": "Z",
   "variants": [
-   "Zéro"
+   "0"
   ],
-  "j": "Attention au score !",
   "audio": "clip-51-audio.mp3",
   "reply": "clip-51-reply.mp3"
+ },
+ {
+  "a": "Avocat",
+  "q": "Il plaide à la cour et finit en guacamole.",
+  "j": "Objection, votre honneur !",
+  "variants": [
+   "à vos cas"
+  ],
+  "l": "A",
+  "audio": "clip-52-audio.mp3",
+  "reply": "clip-52-reply.mp3"
+ },
+ {
+  "a": "Banc",
+  "q": "On s’y assoit au parc, il nage en groupe.",
+  "j": "Les poissons restent debout.",
+  "variants": [],
+  "l": "B",
+  "audio": "clip-53-audio.mp3",
+  "reply": "clip-53-reply.mp3"
+ },
+ {
+  "a": "Ciseaux",
+  "q": "Deux lames et deux anneaux pour couper le papier.",
+  "j": "Ça coupe court !",
+  "variants": [],
+  "l": "C",
+  "audio": "clip-54-audio.mp3",
+  "reply": "clip-54-reply.mp3"
+ },
+ {
+  "a": "Dent",
+  "q": "De lait ou de sagesse, elle peut avoir une carie.",
+  "j": "Même la sagesse fait mal.",
+  "variants": [],
+  "l": "D",
+  "audio": "clip-55-audio.mp3",
+  "reply": "clip-55-reply.mp3"
+ },
+ {
+  "a": "Escargot",
+  "q": "Il déménage sans quitter sa coquille.",
+  "j": "Il arrive demain !",
+  "variants": [
+   "est ce cargo"
+  ],
+  "l": "E",
+  "audio": "clip-56-audio.mp3",
+  "reply": "clip-56-reply.mp3"
+ },
+ {
+  "a": "Foudre",
+  "q": "Elle frappe pendant l’orage ou au premier regard.",
+  "j": "Quel coup de cœur !",
+  "variants": [],
+  "l": "F",
+  "audio": "clip-57-audio.mp3",
+  "reply": "clip-57-reply.mp3"
+ },
+ {
+  "a": "Guitare",
+  "q": "On gratte ses six cordes pour jouer un accord.",
+  "j": "Gare aux voisins !",
+  "variants": [],
+  "l": "G",
+  "audio": "clip-58-audio.mp3",
+  "reply": "clip-58-reply.mp3"
+ },
+ {
+  "a": "Hibou",
+  "q": "Rapace nocturne avec des aigrettes sur la tête.",
+  "j": "Lui aussi veille tard.",
+  "variants": [],
+  "l": "H",
+  "audio": "clip-59-audio.mp3",
+  "reply": "clip-59-reply.mp3"
+ },
+ {
+  "a": "Igloo",
+  "q": "Abri en blocs de neige.",
+  "j": "Chauffage déconseillé.",
+  "variants": [
+   "iglou"
+  ],
+  "l": "I",
+  "audio": "clip-60-audio.mp3",
+  "reply": "clip-60-reply.mp3"
+ },
+ {
+  "a": "Jumelles",
+  "q": "Deux sœurs identiques pour voir au loin.",
+  "j": "Je vois double !",
+  "variants": [],
+  "l": "J",
+  "audio": "clip-61-audio.mp3",
+  "reply": "clip-61-reply.mp3"
+ },
+ {
+  "a": "Kangourou",
+  "q": "Sa poche transporte un petit en Australie.",
+  "j": "Taxi avec poche !",
+  "variants": [],
+  "l": "K",
+  "audio": "clip-62-audio.mp3",
+  "reply": "clip-62-reply.mp3"
+ },
+ {
+  "a": "Lune",
+  "q": "On y marche rarement, on y est souvent dans ses pensées.",
+  "j": "On redescend sur Terre.",
+  "variants": [],
+  "l": "L",
+  "audio": "clip-63-audio.mp3",
+  "reply": "clip-63-reply.mp3"
+ },
+ {
+  "a": "Marteau",
+  "q": "Il a une tête et enfonce les clous.",
+  "j": "Ça frappe fort !",
+  "variants": [],
+  "l": "M",
+  "audio": "clip-64-audio.mp3",
+  "reply": "clip-64-reply.mp3"
+ },
+ {
+  "a": "Nuage",
+  "q": "Il cache le soleil et stocke tes photos.",
+  "j": "Mot de passe pluvieux.",
+  "variants": [],
+  "l": "N",
+  "audio": "clip-65-audio.mp3",
+  "reply": "clip-65-reply.mp3"
+ },
+ {
+  "a": "Oignon",
+  "q": "Ses couches font pleurer le cuisinier.",
+  "j": "Quelle histoire émouvante !",
+  "variants": [
+   "ognon"
+  ],
+  "l": "O",
+  "audio": "clip-66-audio.mp3",
+  "reply": "clip-66-reply.mp3"
+ },
+ {
+  "a": "Peigne",
+  "q": "Il a des dents pour démêler les cheveux.",
+  "j": "Pas besoin de dentiste.",
+  "variants": [],
+  "l": "P",
+  "audio": "clip-67-audio.mp3",
+  "reply": "clip-67-reply.mp3"
+ },
+ {
+  "a": "Quille",
+  "q": "Au bowling, la boule la fait tomber.",
+  "j": "Elle perd toujours pied.",
+  "variants": [],
+  "l": "Q",
+  "audio": "clip-68-audio.mp3",
+  "reply": "clip-68-reply.mp3"
+ },
+ {
+  "a": "Réveil",
+  "q": "Il sonne le matin et on le déteste le lundi.",
+  "j": "Encore cinq minutes !",
+  "variants": [],
+  "l": "R",
+  "audio": "clip-69-audio.mp3",
+  "reply": "clip-69-reply.mp3"
+ },
+ {
+  "a": "Soleil",
+  "q": "Étoile qui nous donne des coups de chaleur.",
+  "j": "Crème solaire, vite !",
+  "variants": [],
+  "l": "S",
+  "audio": "clip-70-audio.mp3",
+  "reply": "clip-70-reply.mp3"
+ },
+ {
+  "a": "Timbre",
+  "q": "On le colle sur une enveloppe pour l’expédier.",
+  "j": "Il voyage collé.",
+  "variants": [],
+  "l": "T",
+  "audio": "clip-71-audio.mp3",
+  "reply": "clip-71-reply.mp3"
+ },
+ {
+  "a": "Volcan",
+  "q": "Montagne qui crache de la lave.",
+  "j": "Ça chauffe en studio !",
+  "variants": [],
+  "l": "V",
+  "audio": "clip-72-audio.mp3",
+  "reply": "clip-72-reply.mp3"
+ },
+ {
+  "a": "Zèbre",
+  "q": "Équidé africain en pyjama rayé.",
+  "j": "Le code-barres sauvage !",
+  "variants": [],
+  "l": "Z",
+  "audio": "clip-73-audio.mp3",
+  "reply": "clip-73-reply.mp3"
+ },
+ {
+  "a": "Aiguille",
+  "q": "Elle traverse le tissu en entraînant le fil.",
+  "j": "Ça pique un peu !",
+  "variants": [],
+  "l": "A",
+  "audio": "clip-74-audio.mp3",
+  "reply": "clip-74-reply.mp3"
+ },
+ {
+  "a": "Château",
+  "q": "Demeure fortifiée du seigneur au Moyen Âge.",
+  "j": "Gros budget de chauffage.",
+  "variants": [
+   "chat tôt"
+  ],
+  "l": "C",
+  "audio": "clip-75-audio.mp3",
+  "reply": "clip-75-reply.mp3"
+ },
+ {
+  "a": "Éponge",
+  "q": "Elle boit l’eau puis se laisse essorer.",
+  "j": "Une vraie soif !",
+  "variants": [],
+  "l": "E",
+  "audio": "clip-76-audio.mp3",
+  "reply": "clip-76-reply.mp3"
+ },
+ {
+  "a": "Fourchette",
+  "q": "Ses dents piquent la nourriture à table.",
+  "j": "Quatre dents, quel appétit !",
+  "variants": [],
+  "l": "F",
+  "audio": "clip-77-audio.mp3",
+  "reply": "clip-77-reply.mp3"
+ },
+ {
+  "a": "Horizon",
+  "q": "Ligne où le ciel semble toucher la mer.",
+  "j": "Il recule encore !",
+  "variants": [],
+  "l": "H",
+  "audio": "clip-78-audio.mp3",
+  "reply": "clip-78-reply.mp3"
+ },
+ {
+  "a": "Joker",
+  "q": "Carte qui peut remplacer toutes les autres.",
+  "j": "Quel beau passe-droit !",
+  "variants": [],
+  "l": "J",
+  "audio": "clip-79-audio.mp3",
+  "reply": "clip-79-reply.mp3"
+ },
+ {
+  "a": "Livre",
+  "q": "Il a une couverture et des pages.",
+  "j": "Pas besoin d’oreiller.",
+  "variants": [],
+  "l": "L",
+  "audio": "clip-80-audio.mp3",
+  "reply": "clip-80-reply.mp3"
+ },
+ {
+  "a": "Miroir",
+  "q": "Il te renvoie ton reflet dans la salle de bain.",
+  "j": "Quelle belle réponse !",
+  "variants": [],
+  "l": "M",
+  "audio": "clip-81-audio.mp3",
+  "reply": "clip-81-reply.mp3"
+ },
+ {
+  "a": "Neige",
+  "q": "Elle tombe en flocons et se ramasse à la pelle.",
+  "j": "Bienvenue à Montréal !",
+  "variants": [],
+  "l": "N",
+  "audio": "clip-82-audio.mp3",
+  "reply": "clip-82-reply.mp3"
+ },
+ {
+  "a": "Oreiller",
+  "q": "On y pose la tête pour dormir.",
+  "j": "Pause sieste refusée !",
+  "variants": [],
+  "l": "O",
+  "audio": "clip-83-audio.mp3",
+  "reply": "clip-83-reply.mp3"
+ },
+ {
+  "a": "Parapluie",
+  "q": "On l’ouvre au-dessus de soi pendant une averse.",
+  "j": "Sauf par grand vent !",
+  "variants": [],
+  "l": "P",
+  "audio": "clip-84-audio.mp3",
+  "reply": "clip-84-reply.mp3"
+ },
+ {
+  "a": "Québec",
+  "q": "Province canadienne dont la capitale porte le même nom.",
+  "j": "On joue à domicile !",
+  "variants": [],
+  "l": "Q",
+  "audio": "clip-85-audio.mp3",
+  "reply": "clip-85-reply.mp3"
+ },
+ {
+  "a": "Raisin",
+  "q": "Il pousse en grappe sur la vigne.",
+  "j": "Il finit parfois sec.",
+  "variants": [],
+  "l": "R",
+  "audio": "clip-86-audio.mp3",
+  "reply": "clip-86-reply.mp3"
+ },
+ {
+  "a": "Sablier",
+  "q": "Il mesure le temps avec deux bulbes et du sable.",
+  "j": "Retourne-moi ça !",
+  "variants": [],
+  "l": "S",
+  "audio": "clip-87-audio.mp3",
+  "reply": "clip-87-reply.mp3"
+ },
+ {
+  "a": "Tortue",
+  "q": "Reptile à carapace qui bat le lièvre dans la fable.",
+  "j": "Lentement mais sûrement !",
+  "variants": [],
+  "l": "T",
+  "audio": "clip-88-audio.mp3",
+  "reply": "clip-88-reply.mp3"
+ },
+ {
+  "a": "Usine",
+  "q": "Lieu de fabrication industrielle à la chaîne.",
+  "j": "Ça roule ici !",
+  "variants": [],
+  "l": "U",
+  "audio": "clip-89-audio.mp3",
+  "reply": "clip-89-reply.mp3"
+ },
+ {
+  "a": "Violon",
+  "q": "Instrument à quatre cordes coincé sous le menton.",
+  "j": "Un petit air triste ?",
+  "variants": [],
+  "l": "V",
+  "audio": "clip-90-audio.mp3",
+  "reply": "clip-90-reply.mp3"
+ },
+ {
+  "a": "Wifi",
+  "q": "Réseau sans fil dont les invités demandent le mot de passe.",
+  "j": "Essaie un deux trois.",
+  "variants": [
+   "wi fi"
+  ],
+  "l": "W",
+  "audio": "clip-91-audio.mp3",
+  "reply": "clip-91-reply.mp3"
+ },
+ {
+  "a": "Xénon",
+  "q": "Gaz noble de symbole Xe.",
+  "j": "Très chic, ce gaz.",
+  "variants": [],
+  "l": "X",
+  "audio": "clip-92-audio.mp3",
+  "reply": "clip-92-reply.mp3"
+ },
+ {
+  "a": "Yéti",
+  "q": "Créature légendaire des neiges de l’Himalaya.",
+  "j": "Photo floue garantie !",
+  "variants": [],
+  "l": "Y",
+  "audio": "clip-93-audio.mp3",
+  "reply": "clip-93-reply.mp3"
  }
 ]
