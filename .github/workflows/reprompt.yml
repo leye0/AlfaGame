@@ -1,0 +1,24 @@
+name: Relances vocales de l’animateur
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reprompt.yml']
+permissions:
+  contents: write
+jobs:
+  takes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node reprompt-takes.mjs
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add web/reprompt-*.mp3
+          git diff --cached --quiet && exit 0
+          git commit -m "Neuf relances en français avec la voix de l’animateur"
+          git pull --rebase origin main
+          git push origin HEAD:main
