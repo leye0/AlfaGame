@@ -18,7 +18,17 @@ GitHub Actions génère web/vault.json avec les secrets PASSWORD et OPENROUTER_A
 
 Après modification des secrets, relancer « Chiffrer la clé de jeu » puis republier. Révoquer l’ancienne clé pour invalider les copies précédentes, y compris dans Git. Ne jamais écrire les secrets dans le dépôt.
 
-## Studio
+## Jeu en direct
+
+Dès le déverrouillage, MiMo V2.6 Pro commence par A à D, puis E à J. Les lignes arrivent en flux. Kokoro enregistre en parallèle l’indice et la solution avec sa blague. Le jeu vise dix lettres d’avance et commande la suite par groupes de quatre. Une partie peut commander jusqu’à 104 lettres. Ces appels utilisent le crédit OpenRouter même si la partie est abandonnée.
+
+Après un appui sur Jouer, le jeu attend A et B pendant au plus 4,5 secondes avant le jingle. Le chrono commence avec la première question. Si les deux extraits d’une lettre ne sont pas décodés à temps, la réserve prend le relais pour cette lettre. L’indicateur sur le plateau et le bilan permettent de vérifier la part de direct. Une question affichée reste inchangée lors d’une répétition ou d’une pause. Les appels de production en cours sont annulés à la sortie de partie.
+
+Le navigateur conserve les 300 dernières solutions dans alfaRecent. MiMo reçoit une sélection de mots à éviter et le niveau demandé. Les prochaines commandes deviennent plus difficiles après cinq bonnes réponses consécutives ou plus faciles après deux erreurs. Les commentaires de série et de record sont préparés avant le verdict et joués seulement si prêts. Les questions générées en direct peuvent contenir des erreurs.
+
+Le workflow « Mesure du direct » chronomètre quatre questions et huit extraits depuis GitHub Actions avec la clé du dépôt. Le test mobile utilise des réponses simulées pour garder les secrets hors du navigateur de test.
+
+## Studio de réserve
 
 La première édition relue est dans edition.json. La réserve est dans web/base.mjs. Le workflow [Studio AlfaGame](../../actions/workflows/studio.yml) lancé manuellement génère une nouvelle sélection avec MiMo Pro et enregistre questions et répliques françaises avec Kokoro. Une exécution utilise le crédit OpenRouter et remplace les clips sur main. Relire les questions générées avant de jouer avec d’autres personnes. Pour réenregistrer l’édition relue avec une clé locale, lancer `node --env-file=.env generate.mjs --edition`. Les clips manquants utilisent la synthèse vocale du navigateur.
 

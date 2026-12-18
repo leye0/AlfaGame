@@ -79,8 +79,8 @@ with sync_playwright() as pw:
   headers={'Access-Control-Allow-Origin':'*'}
   if route.request.url.endswith('/speech'):
    return route.fulfill(headers=headers,body=buf.getvalue(),content_type='audio/wav')
-  chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Fruit tropical à couronne verte.|Quel roi !|\\nBaleine|Grand mammifère qui vit en mer.|Ça souffle !|\\n'}}]})
-  route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\\n\\ndata: [DONE]\\n\\n')
+  chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Fruit tropical à couronne verte.|Quel roi !|\nBaleine|Grand mammifère qui vit en mer.|Ça souffle !|\n'}}]})
+  route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\n\ndata: [DONE]\n\n')
  p.route('https://openrouter.ai/**',direct)
  p.reload();unlock()
  p.wait_for_function("document.querySelector('#studio').textContent.includes('2 / 10')")
