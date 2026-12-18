@@ -94,21 +94,26 @@ with sync_playwright() as pw:
   route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]})
  p.route('**/chat/completions',referee)
  p.unroute('**/pack.json')
- fixtures=[dict(l=a[0],a=a,q='Question '+a,j='') for a in ['Arbre','Ballon','Carotte','Dent']]
+ fixtures=[dict(l=a[0],a=a,q='Question '+a,j='') for a in ['Acteur','Ballon','Carotte','Dent','Époux','Fou']]
  p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
  p.evaluate("localStorage.removeItem('alfaRecent')")
  p.reload();unlock()
  p.click('#sound');p.click('#play')
- for word,letter in zip(['arbre','allons','tiens carotte je crois','dans'],'BCDE'):
+ for word,letter in zip(['les actrices','allons','tiens carotte je crois','dans','une épouse'],'BCDEF'):
   p.wait_for_selector('.live')
   p.evaluate('(word)=>say(word)',word)
   p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
- assert p.inner_text('#score')=='4' and p.inner_text('#combo')=='4'
+ assert p.inner_text('#score')=='5' and p.inner_text('#combo')=='5'
+ assert not p.inner_text('#lexStatus')
+ p.click('#mode')
+ p.fill('#round input','les folles');p.press('#round input','Enter')
+ p.wait_for_function("document.querySelector('#letter').textContent==='G'")
+ assert p.inner_text('#score')=='6'
  assert p.locator('#rail .hit').count()==4
  assert not errors,errors
  assert judged==[('Ballon','allons'),('Carotte','tiens carotte je crois')],judged
  p.unroute('**/chat/completions')
- print('OK 4/4 au micro, deux appels au juge avec transcription brute')
+ print('OK 6/6 micro et clavier, flexions locales et deux appels au juge')
  p.unroute('**/pack.json')
  p.route('**/pack.json',lambda r:r.fulfill(json=[]))
 

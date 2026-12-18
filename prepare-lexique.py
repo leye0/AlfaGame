@@ -5,7 +5,8 @@ https://creativecommons.org/licenses/by-sa/4.0/
 from pathlib import Path
 import gzip, hashlib, unicodedata
 data = Path('Lexique383.tsv').read_bytes()
-print('SHA256', hashlib.sha256(data).hexdigest())
+if hashlib.sha256(data).hexdigest() != '637ba37a767a66679c48371d673ece50cbf541b49a4e40e598963d4f3fbce52b':
+    raise ValueError('Version de Lexique 3.83 inattendue')
 rows = unicodedata.normalize('NFC',data.decode('utf-8-sig')).splitlines()
 print(rows[0][:130])
 result = set()
@@ -13,8 +14,6 @@ for row in rows[1:]:
     form, phon, lemma, pos, gender, number = row.split('\t')[:6]
     if not form or not phon:
         continue
-    if form in 'cheval chevaux actrice acteur boulangère chien chienne beaux belle belles beau femme monsieur oignon dent dans allons ballon vieil vieille veuf veuve oeufs yeux travaux heureuse chanteuse lionne'.split():
-        print('LEX', form, phon, lemma, pos, gender, number)
     family = pos + ':' + lemma if lemma and pos in ('ADJ','NOM','ADJ:num','ADJ:ind') else ''
     result.add('\t'.join([form,phon,family,gender+number]))
 assert len(result)>120000

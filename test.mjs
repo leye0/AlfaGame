@@ -92,3 +92,43 @@ test('phonétique française sans dictionnaire de réponses',()=>{
  assert.notEqual(phonetic('poisson'),phonetic('poison'))
  assert.equal(oralVerdict({a:'Dent'},['je dirais dans.']),'phonétique')
 })
+import {gunzipSync} from 'node:zlib'
+import {installLexique,entries,sameInflection} from './web/lexique.mjs'
+import {pronunciations} from './web/phonetics.mjs'
+test('Lexique 3.83 : lecture de la projection et accords',async()=>{
+ const data=gunzipSync(readFileSync('web/lexique383.gz')).toString()
+ await installLexique(data)
+ assert.deepEqual(entries('actrices'),[{phon:'aktRis',family:'NOM:acteur',agreement:'fp'}])
+ assert.equal(phonetic('femme'),'fam')
+ assert.equal(phonetic('monsieur'),'məsJø')
+ assert.equal(phonetic('oignon'),'ɔɲO')
+ assert.ok(pronunciations('fils').includes('fis')&&pronunciations('fils').includes('fil'))
+ for(const [a,b] of [['acteur','les actrices'],['chanteur','chanteuses'],['boulanger','boulangere'],['chien','chiennes'],['œil','les yeux'],['œuf','œufs'],['cheval','chevaux'],['travail','travaux'],['vieux','vieilles'],['beau','belles'],['veuf','veuves'],['blanc','blanches'],['le petit chien','les petites chiennes'],['directrices','directeur'],['un animal','des animaux'],['messieurs','monsieur']]){
+  for(const [x,y] of [[a,b],[b,a]]){
+   assert.ok(sameInflection(x,y),x+' / '+y)
+   assert.notEqual(oralVerdict({a:x},[y]),'IA')
+  }
+ }
+ for(const [a,b] of [['pomme','pompe'],['cheval','chevelure'],['acteur','acte'],['chanteur','chanter'],['pomme','les pommes ou poires'],['parle','parlons']])assert.equal(sameInflection(a,b),false,a)
+ assert.equal(oralVerdict({a:'Dent'},['dans']),'phonétique')
+ assert.equal(oralVerdict({a:'Ballon'},['allons']),'IA')
+ const groups=new Map(),forms=new Set()
+ for(const line of data.split('\n')){
+  const [form,phon,family,agreement]=line.split('\t')
+  forms.add(form)
+  assert.ok(entries(form).some(x=>x.phon===phon&&x.family===family&&x.agreement===agreement),form)
+  if(!family)continue
+  if(!groups.has(family))groups.set(family,new Set())
+  groups.get(family).add(form)
+ }
+ let pairs=0,failed=[]
+ for(const group of groups.values())for(const a of group)for(const b of group){
+  if(a===b)continue
+  pairs++
+  if(!sameInflection(a,b))failed.push([a,b])
+ }
+ console.log('Lexique',forms.size,'formes,',pairs,'paires orientées, échecs',failed.length,failed.slice(0,4))
+ assert.equal(forms.size,125653)
+ assert.ok(pairs>60000)
+ assert.equal(failed.length,0)
+})

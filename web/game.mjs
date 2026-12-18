@@ -4,9 +4,10 @@ import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
 import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?oral=2'
+import {judge} from './referee.mjs?lex=383'
 import {letters,base,clean,match} from './base.mjs?oral=2'
-import {oralVerdict} from './phonetics.mjs'
+import {oralVerdict} from './phonetics.mjs?lex=383'
+import {loadLexique,sameInflection} from './lexique.mjs'
 import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
@@ -50,6 +51,9 @@ function anticipate(){
 }
 let record=0
 try{record=Number(localStorage.alfaRecord)||0}catch{}
+const lexical=loadLexique().catch(()=>{
+ ui.lexStatus.textContent='Lexique indisponible. Prononciation approximative et arbitrage IA actifs.'
+})
 const ready=Promise.allSettled([
  fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p})
 ])
@@ -272,7 +276,7 @@ async function start(){
  ui.feedback.textContent='';ui.question.textContent='Le plateau se prépare…';ui.letter.textContent='A';ui.rail.replaceChildren()
  preload('public.mp3')
  const id=epoch
- await Promise.all([opening,direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
+ await Promise.all([opening,Promise.race([lexical,new Promise(r=>setTimeout(r,4000))]),direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
  if(epoch!==id)return
  deck=build();warm();fx('start')
  if(intro&&!greeted&&enabled){
@@ -403,7 +407,7 @@ async function answer(heard,skip=false,spoken=false){
  if(remaining<=0)return finish()
  const id=epoch,start=performance.now()
  skip=skip||['passe','jepasse','suivant','suivante'].includes(clean(heard[0]||''))
- let ok=!skip&&!spoken&&match(row,heard),via='local'
+ let ok=!skip&&!spoken&&(match(row,heard)||heard.some(text=>sameInflection(row.a,text))),via='local'
  if(!skip&&!ok){
   const decision=spoken?oralVerdict(row,heard):'IA'
   if(decision==='IA'&&token){
@@ -411,7 +415,7 @@ async function answer(heard,skip=false,spoken=false){
    try{ok=await judge(row,heard,token);via='IA'}
    catch{via='indisponible'}
   }else{
-   ok=decision==='orthographe'||decision==='phonétique'
+   ok=decision==='lexique'||decision==='orthographe'||decision==='phonétique'
    via=decision==='IA'?'local':decision
   }
  }

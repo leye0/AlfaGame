@@ -1,4 +1,5 @@
 import {words,clean} from './base.mjs?oral=2'
+import {entries,sameInflection} from './lexique.mjs'
 // One symbol per sound. Uppercase vowels represent nasals, J/W are glides.
 function pronounce(word){
  let w=word.replace(/œ/g,'oe').replace(/[àâä]/g,'a').replace(/[îï]/g,'i')
@@ -34,9 +35,23 @@ function pronounce(word){
  }
  return out
 }
-export function phonetic(s){
- return words(s).split(' ').map(pronounce).join('')
+// Use the same symbols for lexical and approximate pronunciations.
+const symbols={R:'r',E:'ɛ',O:'ɔ','@':'A','§':'O','5':'I','1':'U','°':'ə',Z:'ʒ',S:'ʃ',N:'ɲ',G:'ŋ',j:'J',w:'W','8':'ɥ','2':'ø','9':'œ'}
+function known(form){
+ return [...new Set(entries(form).map(({phon})=>Array.from(phon,c=>symbols[c]??c).join('')))]
 }
+export function pronunciations(s){
+ const phrase=words(s),whole=known(phrase)
+ if(whole.length)return whole
+ let paths=['']
+ for(const part of phrase.split(' ')){
+  const variants=known(part)
+  if(!variants.length)variants.push(pronounce(part))
+  paths=paths.flatMap(prefix=>variants.map(v=>prefix+v)).slice(0,16)
+ }
+ return paths
+}
+export function phonetic(s){return pronunciations(s)[0]}
 // One insertion, deletion or substitution costs one unit in either alphabet.
 export function similarity(a,b){
  if(!a||!b)return 0
@@ -55,7 +70,8 @@ export function similarity(a,b){
 export function oralVerdict(row,heard){
  const target=clean(row.a)
  if(heard.some(text=>similarity(target,clean(text))>=.75))return 'orthographe'
- const sounds=phonetic(row.a)
- if(heard.some(text=>similarity(sounds,phonetic(text))>=.80))return 'phonétique'
+ if(heard.some(text=>sameInflection(row.a,text)))return 'lexique'
+ const sounds=pronunciations(row.a)
+ if(heard.some(text=>pronunciations(text).some(p=>sounds.some(q=>similarity(q,p)>=.80))))return 'phonétique'
  return 'IA'
 }

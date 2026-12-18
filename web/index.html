@@ -17,7 +17,7 @@
 <div class="choice"><button id="mic">Micro</button><button id="keys">Clavier</button></div>
 <button class="primary" id="play">Jouer en solo &nbsp; ▶</button>
 <div id="memoryStatus" role="status" hidden></div><div id="studio"></div><div id="checks"><button id="testMic">Tester le micro</button><button id="testVoice">▶ Voix</button></div>
-<div id="checkStatus" role="status" hidden></div><small id="record"></small>
+<div id="checkStatus" role="status" hidden></div><small id="lexStatus" role="status"></small><small id="record"></small>
 </section>
 <section id="round" hidden>
 <div class="stats"><div>POINTS<b id="score">0</b></div><time>3:00</time><div>SÉRIE<b id="combo">0</b></div></div>
@@ -32,7 +32,7 @@
 </section>
 <section id="end" hidden><div class="over">✦ &nbsp; FIN DU CHRONO &nbsp; ✦</div><h1 id="total"></h1><h2 id="summary"></h2><p id="detail"></p><div id="history"></div><button class="primary" id="again">Rejouer ↻</button><button id="homeBtn">Accueil</button></section>
 </main>
-<dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Si la jauge reste vide, touche « Enregistrer », parle, puis touche « Envoyer ». Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>Le micro reste ouvert pendant la partie. Seuls les courts extraits détectés pendant l’écoute sont envoyés à Whisper sur OpenRouter. Le clavier coupe le micro.</p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
+<dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Si la jauge reste vide, touche « Enregistrer », parle, puis touche « Envoyer ». Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>Le micro reste ouvert pendant la partie. Seuls les courts extraits détectés pendant l’écoute sont envoyés à Whisper sur OpenRouter. Le clavier coupe le micro.<br><br><small>Prononciations et accords adaptés de <a style="color:inherit" href="https://www.lexique.org/databases/Lexique383/" target="_blank" rel="noopener">Lexique 3.83</a>, B. New, C. Pallier et coll. Extrait compressé sous <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
 <dialog id="gate" aria-labelledby="gateTitle" open>
 <div class="lockmark"><svg viewBox="0 0 24 24" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
 <div class="over">✦ &nbsp; ALFAGAME &nbsp; ✦</div>
@@ -49,5 +49,5 @@
 </form>
 <p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?oral=2"></script>
+<script type="module" src="game.mjs?lex=383"></script>
 </body></html>
