@@ -208,3 +208,40 @@ test('MiMo remplace les mots et indices récents sans exemples imposés',async t
  assert.deepEqual([0,1,2,3].map(i=>feed.take(i,{a:'réserve',q:'indice'},0,0).a),['Agenda','Boussole','Crayon','Domino'])
  feed.close()
 })
+
+import {generate,portrait} from './web/players.mjs'
+test('Muse : deux portraits puis quatre retouches isolées, reprise partielle',async()=>{
+ const players=['Ana','Luc'].map((name,side)=>({name,side,faces:{},photo:'selfie'+side}))
+ const requests=[],pending=[]
+ const original=globalThis.fetch
+ try{
+  globalThis.fetch=async(url,options)=>{
+   const {messages,model}=JSON.parse(options.body)
+   assert.equal(model,'meta/muse-image')
+   const n=requests.push(messages[0].content)
+   return new Promise(resolve=>pending.push(()=>resolve({ok:n!==4,json:async()=>({choices:[{message:{images:[{image_url:{url:'data:image/jpeg;base64,'+n}}]}}]})})))
+  }
+  const run=()=>generate(players,(p,m)=>portrait('dummy',p,m,new AbortController().signal),()=>{},()=>{})
+  const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
+  const first=assert.rejects(run())
+  assert.equal(requests.length,2)
+  for(const [i,p] of players.entries()){
+   assert.equal(requests[i][1].image_url.url,p.photo)
+   assert.ok(requests[i][0].text.includes(p.name.toUpperCase()))
+   assert.ok(requests[i][2].image_url.url.startsWith('data:image/jpeg;base64,'))
+  }
+  assert.notEqual(requests[0][2].image_url.url,requests[1][2].image_url.url)
+  pending[1]();await tick();assert.equal(requests.length,2)
+  pending[0]();await tick();assert.equal(requests.length,6)
+  for(let i=2;i<6;i++){
+   assert.equal(requests[i].length,2)
+   assert.equal(requests[i][1].image_url.url,players[i<4?0:1].faces.neutral)
+   pending[i]()
+  }
+  await first
+  const retry=run()
+  assert.equal(requests.length,7)
+  pending[6]();await retry
+  assert.ok(players.every(p=>p.faces.happy&&p.faces.angry))
+ }finally{globalThis.fetch=original}
+})

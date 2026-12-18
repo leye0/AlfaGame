@@ -12,5 +12,6 @@ export function drama(input,style='cue'){
   directed='[playful] '+(pos<0?line:line.slice(0,pos+1)+' '+cue+line.slice(pos+1))
  }
  if(style==='intro')directed=directed.replace('! Trois','! [enthusiastic] Trois')
+ if(globalThis.document)directed=(document.documentElement.lang==='fr-FR'?'[Français de France, naturel] ':'[Français québécois standard, accent naturel de Montréal] ')+directed
  return {model,voice:host,response_format:'mp3',input:directed}
 }

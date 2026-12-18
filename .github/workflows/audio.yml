@@ -21,4 +21,5 @@ jobs:
           if [ "${{ matrix.engine }}" = "webkit" ]; then python -m playwright install --with-deps webkit; fi
           node server.mjs &
           python profile-test.py ${{ matrix.engine }}
+          python duo-test.py ${{ matrix.engine }}
           python audio-smoke.py ${{ matrix.engine }}

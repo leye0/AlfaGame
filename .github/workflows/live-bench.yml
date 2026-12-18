@@ -1,4 +1,4 @@
-name: Variété et précision des questions MiMo
+name: Questions soutenues au Québec et en France
 on:
   workflow_dispatch:
   push:

@@ -1,4 +1,4 @@
-import {drama} from './drama.mjs'
+import {drama} from './drama.mjs?duel=2'
 import {letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
@@ -24,12 +24,12 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
  const angles=[...group].map(l=>l+' '+pool.splice(Math.floor(Math.random()*pool.length),1)[0])
- const prompt=`Jeu télévisé de mots en français du Québec, niveau intermédiaire pour adultes. Une ligne par lettre dans cet ordre : ${group}. Aucun titre ni numérotation.
+ const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Niveau soutenu pour adultes habitués aux jeux de lettres. Une ligne par lettre dans cet ordre : ${group}. Aucun titre ni numérotation.
 Mot|Indice de 6 à 12 mots|Réplique amusante de 2 à 6 mots|Homophone éventuel
-Choisis un nom commun familier ou un adjectif usuel commençant par la lettre imposée, 18 caractères maximum. Pour chaque lettre, cherche plusieurs solutions en silence et choisis une réponse différente des classiques des abécédaires. Aucun nom propre, village, lieu, terme pointu ou anecdote obscure. Pour les lettres rares, les mots empruntés courants sont permis.
-Difficulté : ${level}. Il faut deux à quatre secondes de réflexion. Indice oral naturel, précis, une seule réponse évidente après réflexion. Combine deux propriétés vérifiables en une phrase fluide, dont un détail distinctif qui élimine les autres réponses de même initiale. Varie les mécanismes entre double sens courant, expression à compléter, fonction et situation concrète. Réserve la fantaisie à la réplique.
+Choisis un nom commun familier ou un adjectif usuel commençant par la lettre imposée, 18 caractères maximum. Pour chaque lettre, cherche plusieurs solutions en silence et choisis une réponse différente des classiques des abécédaires. Aucun nom propre, village, lieu, terme pointu ou anecdote obscure. 
+Difficulté : ${level}. Vise cinq à sept secondes de réflexion. Exige deux étapes de déduction, un sens secondaire ou un croisement de domaines. Rejette les définitions scolaires, les associations réflexes et les descriptions littérales de la fonction principale. Indice oral naturel, précis, une seule réponse évidente après réflexion. Combine deux propriétés vérifiables en une phrase fluide, dont un détail distinctif qui élimine les autres réponses de même initiale. Varie les mécanismes entre double sens courant, expression à compléter, fonction et situation concrète. Réserve la fantaisie à la réplique.
 Avant de répondre, vérifie que l’indice est vrai et assez précis pour retrouver le mot sans connaître le thème. Remplace les métaphores inventées, descriptions génériques, associations arbitraires et affirmations douteuses. Si le thème mène à un terme spécialisé, abandonne le thème et privilégie un mot usuel. Ne cite ni la réponse ni un mot de la même famille. Évite les associations enfantines et les devinettes floues. Réplique liée à la solution. Laisse le dernier champ vide sauf homophone réel.
-Catégories facultatives, sans obligation de les respecter : ${angles.join(', ')}.
+Catégories à varier : ${angles.join(', ')}.
 Réponses interdites (sans accents) : ${avoid.join(', ')}.
 ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Utilise-le dans une réplique au plus, jamais dans un indice.':''}`
  const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,temperature:.65,
@@ -77,7 +77,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
  const used=new Set()
  const clues=new Set(history.map(item=>clean(item.q)))
  const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
- let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0,level='intermédiaire'
+ let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0,level='soutenu'
  const count=()=>[...slots.values()].filter(x=>x.audio).length
  function update(){if(!signal.aborted)notify(count(),failures,created)}
  function pump(){
@@ -143,10 +143,10 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
   take(i,fallback,combo,misses,sound=true){
    const x=slots.get(i)
    slots.delete(i);cursor=i+1
-   const picked=x&&(x.audio||!sound||excluded.has(clean(fallback.a))||clues.has(clean(fallback.q)))?x:fallback
+   const picked=x||fallback
    used.add(clean(picked.a));clues.add(clean(picked.q))
    excluded.add(clean(picked.a))
-   level=misses>=2?'intermédiaire accessible, indice concret':combo>=4?'intermédiaire soutenu, privilégie le double sens':'intermédiaire'
+   level=combo>=4?'expert, double sens subtil':'soutenu'
    fill();update()
    return picked
   },

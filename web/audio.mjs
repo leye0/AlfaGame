@@ -84,9 +84,9 @@ export function speak(text,file,cb){
   clearTimeout(timer)
   if(!window.speechSynthesis)return failed()
   const line=new SpeechSynthesisUtterance(text)
-  line.lang='fr-CA';line.rate=1.15
+  line.lang=document.documentElement.lang;line.rate=1.15
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
-  line.voice=voices.find(v=>v.lang==='fr-CA')||voices[0]||null
+  line.voice=voices.find(v=>v.lang===line.lang)||voices[0]||null
   line.onend=finish;line.onerror=failed
   line.onstart=()=>clearTimeout(timer)
   timer=setTimeout(()=>{if(!speechSynthesis.speaking)failed()},5000)

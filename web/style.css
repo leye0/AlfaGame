@@ -135,3 +135,36 @@ dialog p{margin:22px 0}
 }
 .banter #feedback{color:var(--gold);font-style:italic}
 #last[data-verdict="IA audio"]::before{content:"ARBITRE AUDIO";font-size:10px;letter-spacing:1px}
+main[inert]{visibility:hidden}
+#home{gap:clamp(7px,1.4dvh,14px)}
+#home .hero{width:min(42vw,19dvh,180px);margin:1dvh auto 2dvh}
+#home h1{font-size:min(12vw,5.7dvh,54px)}
+#home .choice button{padding:9px}
+.choice [aria-pressed=true]{background:linear-gradient(#694bc2,#40287d);box-shadow:inset 0 0 0 1px #bc9bff}
+.blue{--team:#1257cb;--edge:#54dfff}
+.red{--team:#c51847;--edge:#ff8499}
+.seats{display:flex;width:min(100%,380px);gap:12px;justify-content:center}
+.seat{flex:1;min-width:0;border-radius:22px;padding:10px;background:radial-gradient(ellipse at 50% 0%,var(--team),#110c34 106%);border:1px solid var(--edge);box-shadow:0 5px 15px #07032277}
+.seat:only-child,.seat:has(+[hidden]){display:flex;align-items:center;gap:12px}
+.snap{display:grid;place-items:center;position:relative;cursor:pointer}
+.snap input{position:absolute;inset:0;opacity:0;width:100%;height:100%;z-index:1}
+.snap:focus-within{outline:2px solid white}
+.snap span,.snap img{grid-area:1/1;height:clamp(62px,10dvh,102px);aspect-ratio:1;object-fit:cover;border-radius:22%;border:2px solid var(--edge);background:#12083277;display:grid;place-items:center;font-size:32px}
+.snap b{font-size:11px;margin:4px 0 7px}
+.seat input:not([type=file]),.seat #nickname{width:100%;min-width:0;text-align:center;margin:0;padding:10px 4px;background:#09092d99;border-radius:12px;font-size:16px}
+.seat input::placeholder{color:#eeeaff}
+.link{font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:12px 8px;background:none;color:#dad3ff}
+#photoStatus:empty,#lexStatus:empty{display:none}
+#photoStatus,#disclosure{font-size:13px;max-width:365px}
+#checks{margin:18px auto}
+#progress p{margin:15px}
+progress{accent-color:var(--mint)}
+#round{gap:clamp(7px,1.45dvh,16px)}
+.stats .podium{width:25%;color:white;letter-spacing:.3px;position:relative;padding:4px;border-radius:15px;background:linear-gradient(160deg,var(--team),#100b34);border:1px solid var(--edge)}
+.podium span{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.podium img{width:min(100%,9.4dvh);aspect-ratio:1;display:block;margin:auto;border-radius:10px}
+.podium.turn{box-shadow:0 0 0 2px var(--gold),0 0 22px var(--team)}
+#playerName{max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#round:has(.podium img:not([hidden])) #wheel{width:min(32vw,16dvh)}
+#round:has(.podium img:not([hidden])) #letter{font-size:min(18vw,10dvh)}
+@media(max-height:740px){#round{gap:6px}#home .hero{width:14dvh}#home h1{font-size:4.1dvh}.stats b{font-size:22px}.podium img{width:7dvh}}

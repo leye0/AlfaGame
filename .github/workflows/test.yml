@@ -15,6 +15,7 @@ jobs:
           node --test test.mjs
           PASSWORD=test-only OPENROUTER_API_KEY=dummy node seal.mjs
           node server.mjs &
+          python duo-test.py chrome
           python smoke.py
       - name: Actualiser les captures
         if: always()

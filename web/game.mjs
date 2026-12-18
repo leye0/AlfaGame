@@ -1,15 +1,16 @@
+import {setup} from './players.mjs?duel=2'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
-import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
+import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?ear=1'
-import {captureMode} from './audio.mjs'
-import {studio,voice} from './live.mjs?variety=1'
-import {decode} from './audio.mjs'
+import {captureMode} from './audio.mjs?duel=2'
+import {studio,voice} from './live.mjs?duel=2'
+import {decode} from './audio.mjs?duel=2'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?ear=1'
+import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
+import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?duel=2'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
@@ -22,13 +23,36 @@ const responseLimit=8000
 let responseLeft=responseLimit,retried=false,speaking=false
 let direct,recent=[],misses=0,banter
 let nickname='',intro=null,greeting='',greeted=false
+let players=[],active=0
+const lobby=setup(ui,()=>token)
+function standings(){
+ const duo=players.length===2
+ ui.p2.hidden=!duo;ui.streak.hidden=duo
+ for(const [i,p] of players.entries()){
+  ui['name'+(i+1)].textContent=p.name||'POINTS'
+  ui[i?'score2':'score'].textContent=p.points
+  ui['p'+(i+1)].classList.toggle('turn',duo&&active===i)
+  const img=ui['face'+(i+1)]
+  img.hidden=!p.faces.neutral
+  if(!img.hidden)img.src=p.faces[p.mood]||p.faces.neutral
+ }
+ ui.playerName.hidden=!duo
+ ui.playerName.textContent=duo?'À toi, '+players[active].name+' !':players[0].name
+}
+function result(ok){
+ const p=players[active]
+ if(ok){score++;p.points++}
+ else active=(active+1)%players.length
+ p.mood=ok?'happy':'angry'
+ clearTimeout(p.reset)
+ p.reset=setTimeout(()=>{if(players.includes(p)){p.mood='neutral';standings()}},1900)
+ standings()
+}
 function personalize(name){
- nickname=name
- if(!name)return
- ui.welcome.textContent='Bienvenue, '+name+' !'
- ui.playerName.textContent=name
- ui.playerName.hidden=false
- greeting='Bienvenue, '+name+' ! Trois minutes pour briller. À toi de jouer !'
+ nickname=players.length===1?name:''
+ greeted=false;intro=null
+ if(!name||!enabled)return
+ greeting='Bienvenue, '+name+' ! Trois minutes pour briller. '+(nickname?'À toi de jouer !':players[0].name+' commence !')
  intro=voice(token,greeting,AbortSignal.timeout(9000),'intro').then(decode).catch(()=>null)
 }
 try{recent=JSON.parse(localStorage.alfaRecent||'[]')}catch{}
@@ -42,9 +66,9 @@ try{promptIndex=Number(localStorage.alfaPrompt)||0}catch{}
 const nextPrompt=rotation(promptIndex)
 function prepare(){
  direct?.close()
- ui.studio.textContent='MiMo prépare les questions…'
+ ui.studio.textContent='Préparation des questions…'
  direct=studio(token,recent,decode,(n,errors,created)=>{
-  ui.studio.textContent=created?'MiMo · '+created+' question'+(created>1?'s':'')+' · '+n+' / 10 en audio':errors?'MiMo indisponible · Réserve prête':'MiMo prépare les questions…'
+  ui.studio.textContent=created?created+' question'+(created>1?'s':'')+' · '+n+' / 10 en audio':errors?'Série prête':'Préparation des questions…'
   if(phase==='start'&&!deck.length)ui.question.textContent=ui.studio.textContent
  },nickname,seenClues)
 }
@@ -60,9 +84,9 @@ function remember({a,q,l}){
 function anticipate(){
  banter=null
  if(!enabled)return
- const phrase=combo===4?'Cinq de suite ! Quelle forme !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':score===record&&record>0?'Nouveau record personnel !':''
+ const phrase=combo===4?'Cinq de suite ! Quelle forme !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':players.length===1&&score===record&&record>0?'Nouveau record personnel !':''
  if(!phrase)return
- const text=nickname?nickname+', '+phrase:phrase
+ const text=players[active].name?[players[active].name,phrase].join(', '):phrase
  const item=banter={text,positive:misses!==2}
  voice(token,text,AbortSignal.timeout(6000)).then(decode).then(buf=>item.buf=buf).catch(()=>{})
 }
@@ -74,77 +98,60 @@ const lexical=loadLexique().catch(()=>{
 const ready=Promise.allSettled([
  fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p})
 ])
-ui.gate.close()
-ui.gate.showModal()
+
 ui.gate.oncancel=e=>e.preventDefault()
 ui.show.onclick=()=>{
  const visible=ui.password.type==='text'
  ui.password.type=visible?'password':'text'
  ui.show.textContent=visible?'Voir':'Masquer'
 }
-let edited=false
-ui.signin.addEventListener('input',()=>{edited=true})
-const restore=loadProfile().then(saved=>{
- if(!saved)return
- ui.forget.hidden=false
- if(edited)return
- ui.nickname.value=saved.nickname
- ui.password.value=saved.password
- ui.enter.focus({preventScroll:true})
-}).catch(()=>{
- ui.warning.textContent='Lecture du profil impossible sur cet appareil.'
- ui.forget.hidden=false
-})
-ui.forget.onclick=async()=>{
- edited=true
- ui.forget.disabled=ui.enter.disabled=true
- try{
-  await forgetProfile()
-  ui.nickname.value=ui.password.value=''
-  ui.remember.checked=false
-  ui.password.type='password';ui.show.textContent='Voir'
-  ui.forget.hidden=true
-  ui.warning.textContent='Profil oublié dans ce navigateur.'
- }catch{ui.warning.textContent='Impossible de supprimer le profil.'}
- finally{ui.forget.disabled=ui.enter.disabled=false}
-}
-ui.signin.onsubmit=async e=>{
- e.preventDefault()
- if(ui.enter.disabled)return
- edited=true
- ui.enter.disabled=ui.forget.disabled=true
+async function login(password,remember,automatic=false){
+ ui.enter.disabled=true
  ui.warning.textContent='Déverrouillage…'
- const name=ui.nickname.value.trim().normalize('NFC').replace(/\s+/g,' ')
- if(name&&!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]{0,23}$/u.test(name)){
-  ui.warning.textContent='Lettres, chiffres, espaces, apostrophes ou traits d’union.'
-  ui.enter.disabled=ui.forget.disabled=false;ui.nickname.focus();return
- }
- const password=ui.password.value,remember=ui.remember.checked
  let box
  try{
-  if(!crypto.subtle)throw Error()
   const response=await fetch('vault.json',{cache:'no-store'})
   if(!response.ok)throw Error()
   box=await response.json()
   token=await openBox(password,box)
-  await restore
-  try{
-   if(remember)await saveProfile(name,password)
+  if(!automatic)try{
+   if(remember)await saveProfile('',password)
    else await forgetProfile()
   }catch{
    ui.memoryStatus.hidden=false
-   ui.memoryStatus.textContent=remember?'Profil non enregistré sur cet appareil.':'Suppression du profil impossible.'
+   ui.memoryStatus.textContent='Sauvegarde du mot de passe indisponible.'
   }
-  personalize(name)
   ui.signin.reset()
   ui.gate.close()
   $('main').inert=false
-  prepare()
   ui.play.focus({preventScroll:true})
  }catch{
   ui.warning.textContent=box?'Mot de passe incorrect. Réessaie.':'Accès indisponible. Vérifie la connexion HTTPS.'
+  if(!ui.gate.open)ui.gate.showModal()
   ui.password.focus();ui.password.select()
- }finally{ui.enter.disabled=ui.forget.disabled=false}
+ }finally{ui.enter.disabled=false}
+}
+ui.forget.onclick=ui.logout.onclick=async()=>{
+ try{await forgetProfile();location.reload()}
+ catch{const el=ui.gate.open?ui.warning:ui.memoryStatus;el.hidden=false;el.textContent='Suppression impossible.'}
+}
+ui.signin.onsubmit=e=>{
+ e.preventDefault()
+ if(!ui.enter.disabled)login(ui.password.value,ui.remember.checked)
+}
+loadProfile().catch(()=>{ui.forget.hidden=false}).then(async saved=>{
+ await lobby.init(saved?.nickname)
+ if(saved?.password){
+  ui.forget.hidden=false
+  await login(saved.password,true,true)
+ }else ui.gate.showModal()
+})
+ui.testSound.onclick=()=>ui.soundCheck.showModal()
+ui.closeSound.onclick=()=>ui.soundCheck.close()
+ui.soundCheck.onclose=()=>{
+ if(phase!=='home')return
+ stop();endCheck();ui.testVoice.textContent='▶ Voix'
+ if(recorder.live())checkTimer=setTimeout(()=>{if(phase==='home')release()},15000)
 }
 function mode(value){
  mic=value
@@ -301,6 +308,11 @@ setInterval(()=>{
  }
 },50)
 async function start(){
+ const lineup=lobby.lineup()
+ if(!lineup)return
+ players=lineup;active=0;standings()
+ const names=players.map(p=>p.name).join(' et ')
+ personalize(names)
  endCheck();cancel();change('start');screen('round')
  notice=''
  const opening=mic?requestMic().catch(e=>{if(mic&&phase==='start')fallback(micProblem(e))}):Promise.resolve()
@@ -318,7 +330,7 @@ async function start(){
  if(epoch!==id)return
  deck=build();warm();fx('start')
  if(intro&&!greeted&&enabled){
-  ui.question.textContent='Bienvenue, '+nickname+' !'
+  ui.question.textContent='Bienvenue, '+names+' !'
   const buf=await Promise.race([intro,new Promise(r=>setTimeout(r,2000))])
   if(epoch!==id)return
   greeted=true
@@ -363,7 +375,7 @@ function ask(correction=null){
   remember(picked);anticipate()
  }
  row=deck[idx];warm()
- ui.origin.textContent=row.live?'● EN DIRECT · MiMo':'● RÉSERVE'
+ ui.origin.textContent=players.length===2?(active?'● ROUGE':'● BLEU'):'● EN JEU'
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   ui.letter.animate([{scale:'.78'},{scale:'1.08'},{scale:'1'}],{duration:250})
  }
@@ -504,11 +516,11 @@ async function answer(heard,skip=false,audio=null){
   }
  }
  if(epoch!==id)return
- history.push({a:row.a,live:row.live,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
+ history.push({player:players[active].name,a:row.a,live:row.live,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
  combo=ok?combo+1:0;best=Math.max(best,combo)
  misses=ok?0:misses+1
- if(ok)score++
- ui.score.textContent=score;ui.combo.textContent=combo
+ result(ok)
+ ui.combo.textContent=combo
  session('playback');fx(ok?'good':'bad')
  ui.last.dataset.verdict=via
  ui.last.className=ok?'hit':'miss'
@@ -545,16 +557,21 @@ ui.sound.onclick=()=>{
 function finish(){
  release()
  direct?.close();direct=null;cancel();change('end');screen('end');fx('end')
- ui.total.textContent=score
- ui.summary.textContent=score>record?'Nouveau record !':'Bravo !'
- if(nickname)ui.summary.textContent=ui.summary.textContent.replace(' !',', '+nickname+' !')
- record=Math.max(record,score)
- try{localStorage.alfaRecord=record}catch{}
- const fresh=history.filter(x=>x.live).length
- ui.detail.textContent=score+' / '+history.length+' • Série de '+best+' • MiMo '+fresh+' • Réserve '+(history.length-fresh)
+ if(players.length===2){
+  const [a,b]=players
+  ui.total.textContent=a.points+' – '+b.points
+  ui.summary.textContent=a.points===b.points?'Égalité !':(a.points>b.points?a:b).name+' remporte le duel !'
+  ui.detail.textContent=players.map(p=>p.name+' · '+p.points).join('  /  ')
+ }else{
+  ui.total.textContent=score
+  ui.summary.textContent=(score>record?'Nouveau record':'Bravo')+(nickname?', '+nickname:'')+' !'
+  record=Math.max(record,score)
+  try{localStorage.alfaRecord=record}catch{}
+  ui.detail.textContent=score+' / '+history.length+' • Série de '+best
+ }
  ui.history.replaceChildren(...history.map(x=>{
   const div=document.createElement('div')
-  div.textContent=(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard+' — '+(x.live?'MiMo':'Réserve')+' · '+x.via+' '+x.ms+' ms'
+  div.textContent=(players.length===2?x.player+' · ':'')+(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard
   div.style.color=x.ok?'var(--mint)':'var(--gold)'
   return div
  }))

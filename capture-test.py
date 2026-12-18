@@ -28,9 +28,9 @@ with sync_playwright() as pw:
  p.route('**/audio/transcriptions',stt)
  p.goto('http://127.0.0.1:3000')
  p.fill('#password','test-only');p.tap('#enter')
- p.tap('#testMic')
+ p.tap('#testSound');p.tap('#testMic')
  p.wait_for_function("document.querySelector('#checkStatus').innerText.includes('Entendu')")
- p.tap('#play')
+ p.tap('#closeSound');p.tap('#play')
  p.wait_for_function("document.querySelector('#letter').textContent==='B'")
  assert p.evaluate('opens')==1
  p.tap('#listen')

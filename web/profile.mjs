@@ -1,5 +1,5 @@
 // Keep one encrypted profile on this browser. The OpenRouter token stays in memory.
-function profileStore(mode,operation){
+export function profileStore(mode,operation){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open('alfa-profile',1)
   let expired=false,db,tx

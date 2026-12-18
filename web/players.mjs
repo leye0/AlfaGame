@@ -1,0 +1,186 @@
+import {profileStore} from './profile.mjs?duel=2'
+import {looks} from './looks.mjs'
+
+const colors=['bleu','rouge']
+export async function portrait(token,player,mood,signal){
+ const edit=mood!=='neutral'
+ const shade=colors[player.side]
+ const instruction=edit?
+  'Modifie exclusivement mon expression sur ce portrait. Garde exactement le même personnage, le même cadrage, la même pose, les vêtements, la lumière, le fond et le badge avec son texte intact. Change seulement mes sourcils, mes yeux et ma bouche. Je suis '+(mood==='happy'?'très content de ma réussite, grand sourire rayonnant et yeux pétillants.':'fâché d’avoir raté ma réponse, sourcils froncés et moue de dépit comique.'):
+  'Image 1 : mon autoportrait, unique référence de mon identité. Image 2 : échantillons de décor en haut et de costume en bas. Dessine-moi en candidat chic de jeu télévisé en reprenant ce fond lumineux '+shade+' plein cadre et cette tenue de soirée avec veston et nœud papillon. Un seul portrait carré de face, du sommet des cheveux à mi-poitrine. Style illustration légèrement cartoon, volumes doux, traits très ressemblants, garde mon âge, mes cheveux et mes accessoires. Expression neutre, bouche fermée. Sur le revers du veston, épingle un grand badge rectangulaire '+shade+' lisible avec exactement '+JSON.stringify(player.name.toUpperCase())+' en lettres blanches. Aucun autre texte. Ni collage ni cadre.'
+ const images=edit?[player.faces.neutral]:[player.photo,looks[player.side]]
+ const content=[{type:'text',text:instruction},...images.map(url=>({type:'image_url',image_url:{url}}))]
+ const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+  method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(150000)]),
+  headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+  body:JSON.stringify({model:'meta/muse-image',modalities:['image'],image_config:{aspect_ratio:'1:1'},messages:[{role:'user',content}]})
+ })
+ if(!res.ok)throw Error('Service indisponible ('+res.status+')')
+ const url=(await res.json()).choices?.[0]?.message?.images?.[0]?.image_url?.url
+ if(!/^data:image\/(png|jpeg|webp);base64,/.test(url))throw Error('Portrait manquant')
+ return url
+}
+
+// Barrier between identities and expressions. Keep partial successes for retries.
+export async function generate(players,render,progress,save){
+ for(const moods of [['neutral'],['happy','angry']]){
+  const jobs=players.flatMap(p=>moods.filter(m=>!p.faces[m]).map(m=>[p,m]))
+  if(!jobs.length)continue
+  let done=0
+  const update=()=>progress(moods[0],done,jobs.length)
+  update()
+  const results=await Promise.allSettled(jobs.map(async ([p,m])=>{
+   p.faces[m]=await render(p,m)
+   done++;update()
+   save(p)
+  }))
+  const failure=results.find(r=>r.status==='rejected')
+  if(failure)throw failure.reason
+ }
+}
+
+async function square(src,size){
+ const img=new Image()
+ img.src=src
+ await img.decode()
+ const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h)
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=size
+ canvas.getContext('2d').drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,size,size)
+ return canvas.toDataURL('image/jpeg',.92)
+}
+export function setup(ui,getToken){
+ let prefs={}
+ try{prefs=JSON.parse(localStorage.alfaPlayers)||{}}catch{}
+ let count=prefs.count===2?2:1,controller
+ const slots=[0,1].map(side=>{
+  const field=side?ui.nickname2:ui.nickname
+  field.value=prefs.names?.[side]||''
+  const player={side,field,faces:{},photo:null,key:'',revision:0}
+  field.oninput=()=>load(player)
+  ui['file'+side].onchange=async e=>{
+   const file=e.target.files[0]
+   if(!file)return
+   e.target.value=''
+   const src=URL.createObjectURL(file),id=++player.revision
+   player.loading=true;refresh()
+   try{
+    const photo=await square(src,768)
+    if(id===player.revision){player.photo=photo;player.faces={};ui.photoStatus.textContent=''}
+   }catch{ui.photoStatus.textContent='Photo illisible. Essaie une autre image.'}
+   finally{URL.revokeObjectURL(src);if(id===player.revision)player.loading=false;refresh()}
+  }
+  ui['remove'+side].onclick=async()=>{
+   const key=player.key
+   player.revision++;player.loading=false
+   if(player.photo){player.photo=null;return load(player)}
+   try{
+    await profileStore('readwrite',s=>s.delete(key))
+    if(player.key===key)player.faces={}
+    refresh()
+   }catch{ui.photoStatus.textContent='Suppression impossible sur cet appareil.'}
+  }
+  return player
+ })
+ const active=()=>slots.slice(0,count)
+ const needs=p=>!!(p.photo||p.faces.neutral)&&!(p.faces.happy&&p.faces.angry)
+ function refresh(){
+  const work=active().some(needs)
+  ui.duel.setAttribute('aria-pressed',count===2)
+  ui.solo.setAttribute('aria-pressed',count===1)
+  ui.red.hidden=count===1
+  ui.record.hidden=count===2
+  ui.play.hidden=work
+  ui.play.disabled=ui.make.disabled=active().some(p=>p.loading)||!!controller
+  ui.make.hidden=!work
+  ui.make.textContent=count===2?'Créer les portraits':'Créer mon portrait'
+  ui.disclosure.hidden=!work
+  ui.play.textContent=count===2?'Lancer le duel   ▶':'Jouer en solo   ▶'
+  const lang=document.documentElement.lang
+  ui.quebec.setAttribute('aria-pressed',lang==='fr-CA')
+  ui.france.setAttribute('aria-pressed',lang==='fr-FR')
+  for(const p of slots){
+   const pic=ui['preview'+p.side]
+   const src=p.faces.neutral||p.photo
+   if(src)pic.src=src
+   else pic.removeAttribute('src')
+   pic.hidden=!src
+   ui['remove'+p.side].hidden=!src
+   ui['remove'+p.side].textContent=p.photo?'Annuler la photo':'Effacer le portrait'
+  }
+  try{localStorage.alfaPlayers=JSON.stringify({count,lang,names:slots.map(p=>p.field.value.trim())})}catch{}
+ }
+ async function load(p){
+  const id=++p.revision
+  p.name=p.field.value.trim().normalize('NFC').replace(/\s+/g,' ')
+  p.key='portrait:'+p.side+':'+p.name.toLowerCase()
+  p.faces={};p.loading=true;refresh()
+  try{
+   if(!p.photo&&p.name){
+    const faces=await profileStore('readonly',s=>s.get(p.key))
+    if(p.revision===id)p.faces=faces||{}
+   }
+  }catch{ui.photoStatus.textContent='Portraits locaux indisponibles.'}
+  finally{if(id===p.revision)p.loading=false;refresh()}
+ }
+ function validate(){
+  for(const p of active()){
+   if((count===2||needs(p)||p.name)&&!(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]{0,23}$/u.test(p.name))){
+    ui.photoStatus.textContent='Indique le prénom du côté '+colors[p.side]+'.'
+    p.field.focus();return false
+   }
+  }
+  return true
+ }
+ ui.make.onclick=async()=>{
+  if(controller||!validate())return
+  controller=new AbortController()
+  const {signal}=controller
+  const batch=active().filter(needs)
+  let storageError=false
+  navigator.storage?.persist?.().catch(()=>{})
+  ui.progress.showModal()
+  ui.progress.oncancel=e=>{e.preventDefault();controller?.abort()}
+  ui.cancelBatch.onclick=()=>controller?.abort()
+  try{
+   await generate(batch,async(p,m)=>{
+    const url=await portrait(getToken(),p,m,signal)
+    signal.throwIfAborted()
+    return url
+   },(m,n,total)=>{
+    ui.wave.textContent=(m==='neutral'?'1 / 2 · Portraits':'2 / 2 · Expressions')+' · '+n+' sur '+total
+    ui.gauge.max=total;ui.gauge.value=n
+    refresh()
+   },async p=>{
+    // Serialize saves for a player so a late write cannot erase an expression.
+    p.saving=(p.saving||Promise.resolve()).then(async()=>{
+     try{
+      const faces={}
+      for(const [key,url] of Object.entries(p.faces))faces[key]=await square(url,448)
+      await profileStore('readwrite',s=>s.put(faces,p.key))
+     }catch{storageError=true}
+    })
+    await p.saving
+   })
+   await Promise.all(batch.map(p=>p.saving))
+   ui.photoStatus.textContent=storageError?'Portraits prêts, mais sauvegarde impossible.':'Prêt pour le plateau !'
+  }catch(e){ui.photoStatus.textContent=signal.aborted?'Création interrompue.':(e.message||'Création impossible')+'. Réessaie pour compléter les portraits.'}
+  finally{
+   await Promise.all(batch.map(p=>p.saving))
+   for(const p of batch)if(p.faces.neutral)p.photo=null
+   controller=null;ui.progress.close();refresh()
+  }
+ }
+ ui.duel.onclick=()=>{count=2;refresh()}
+ ui.solo.onclick=()=>{count=1;refresh()}
+ ui.quebec.onclick=()=>{document.documentElement.lang='fr-CA';refresh()}
+ ui.france.onclick=()=>{document.documentElement.lang='fr-FR';refresh()}
+ return {
+  async init(oldName){
+   document.documentElement.lang=prefs.lang==='fr-FR'?'fr-FR':'fr-CA'
+   if(!prefs.names&&oldName)ui.nickname.value=oldName
+   await Promise.all(slots.map(load))
+  },
+  lineup:()=>validate()?active().map(({name,faces})=>({name,faces,points:0})):null
+ }
+}
