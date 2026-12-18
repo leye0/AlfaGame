@@ -302,3 +302,56 @@ test('Public : une rotation complète, aucune répétition entre les cycles',asy
   for(let i=1;i<=6;i++)assert.ok(readFileSync('web/public-'+i+'.mp3').length>10000)
  }finally{globalThis.Audio=old}
 })
+
+import {needsMedia} from './web/live.mjs'
+import {hostBank,milestone,lines} from './web/host.mjs'
+test('Jeu à voix haute, même après révision',async t=>{
+ for(const q of ['Quel pays montre cette carte ?', 'Quel est cet animal ?', 'Quel monument apparaît sur l’image ?', 'Quelle ville voyez-vous à l’écran ?', 'Identifie le portrait ci-dessous.', 'Quel artiste chante dans cet extrait ?'])assert.ok(needsMedia(q),q)
+ for(const q of ['Quel peintre a réalisé la Joconde ?', 'Quelle est cette ville où se trouve la tour Eiffel ?', 'Il cache le soleil et stocke tes photos.'])assert.ok(!needsMedia(q),q)
+ t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'A|OK\nB|Berlin|Quelle ville se trouve sur cette photo ?|Bravo !\nC|OK'}}]}))
+ const output=[]
+ await review('test',[{l:'A',q:'Qui est sur cette photo ?'},{l:'B'},{l:'C',q:'Quelle est la capitale de l’Égypte ?'}],new Set(),new AbortController().signal,x=>output.push(x.l))
+ assert.deepEqual(output,['C'])
+})
+test('Félicitations adaptées au score et rotation après écoute',async()=>{
+ const event=(points,combo=0,misses=0,record=0,other)=>milestone({players:other===undefined?[{points}]:[{points},{points:other}],active:0,score:points,combo,misses,record})
+ assert.deepEqual([event(0),event(2,0,0,0,2),event(2,2),event(4,4),event(10,9),event(8,0,0,8),event(1,0,2),event(1)],['first','lead','three','five','streak','record','comeback',null])
+ assert.equal(new Set(Object.values(lines).flat()).size,42)
+ const bank=hostBank(pool=>{let i=0;return ()=>pool[i++%pool.length]})
+ const prep=(name='Léon',lang='fr-CA')=>bank('first',name,lang,async text=>text)
+ const first=prep()
+ await Promise.resolve()
+ assert.equal(first.buf,first.text)
+ assert.equal(first,prep())
+ assert.notEqual(first,prep('Julie'))
+ assert.notEqual(first,prep('Léon','fr-FR'))
+ first.played()
+ assert.notEqual(first.text,prep().text)
+})
+test('Le public attend la voix, monte en douceur et respecte une interruption',async t=>{
+ const prev=[globalThis.Audio,globalThis.window]
+ try{
+  const ramps=[]
+  globalThis.Audio=class {setAttribute(){} pause(){}}
+  globalThis.window={AudioContext:class {
+   currentTime=0
+   async resume(){}
+   async decodeAudioData(){return {}}
+   createBufferSource(){return {connect:g=>g,start(){}}}
+   createGain(){return {connect(){},gain:{setValueAtTime:(...args)=>ramps.push(args),linearRampToValueAtTime:(...args)=>ramps.push(args)}}}
+  }}
+  t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array(128)))
+  const audio=await import('./web/audio.mjs?timing')
+  audio.unlock()
+  await audio.warmCrowd()
+  t.mock.timers.enable({apis:['setTimeout']})
+  audio.cheerAfterSpeech()
+  audio.stop()
+  t.mock.timers.tick(500)
+  audio.cheerAfterSpeech()
+  t.mock.timers.tick(449)
+  assert.deepEqual(ramps,[])
+  t.mock.timers.tick(1)
+  assert.deepEqual(ramps,[[0,0],[.32,.6]])
+ }finally{[globalThis.Audio,globalThis.window]=prev}
+})

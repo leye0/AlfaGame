@@ -1,16 +1,17 @@
+import {hostBank,milestone} from './host.mjs'
 import {setup} from './players.mjs?duel=4'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?salle=1'
-import {captureMode} from './audio.mjs?salle=1'
-import {studio,voice} from './live.mjs?tempo=1'
-import {decode} from './audio.mjs?salle=1'
+import {captureMode} from './audio.mjs?radio=1'
+import {studio,voice,needsMedia} from './live.mjs?radio=1'
+import {decode} from './audio.mjs?radio=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {applause,hush,warmCrowd,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?salle=1'
+import {cycle,applause,cheerAfterSpeech,hush,warmCrowd,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?radio=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
@@ -92,14 +93,11 @@ function remember({a,q,l}){
   localStorage.alfaClues=JSON.stringify(seenClues)
  }catch{}
 }
+const prepareLine=hostBank(cycle)
 function anticipate(){
- banter=null
- if(!enabled)return
- const phrase=combo===4?'Cinq de suite ! Quelle forme !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':players.length===1&&score===record&&record>0?'Nouveau record personnel !':''
- if(!phrase)return
- const text=players[active].name?[players[active].name,phrase].join(', '):phrase
- const item=banter={text,positive:misses!==2}
- voice(token,text,AbortSignal.timeout(6000)).then(decode).then(buf=>item.buf=buf).catch(()=>{})
+ const event=enabled?milestone({players,active,score,record,combo,misses}):null
+ banter=prepareLine(event,players[active].name,document.documentElement.lang,
+  text=>voice(token,text,AbortSignal.timeout(8000)).then(decode))
 }
 let record=0
 try{record=Number(localStorage.alfaRecord)||0}catch{}
@@ -107,7 +105,7 @@ const lexical=loadLexique().catch(()=>{
  ui.lexStatus.textContent='Lexique indisponible. Prononciation approximative et arbitrage IA actifs.'
 })
 const ready=Promise.allSettled([
- fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p})
+ fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p.filter(x=>!needsMedia(x.q))})
 ])
 
 ui.gate.oncancel=e=>e.preventDefault()
@@ -203,7 +201,7 @@ function build(){
  const sets=[...letters].map(l=>{
   const avoid=new Set(['Ambre','Avoine','Faisan','Ivoire','Xénon','Xénophobie','Horizon','Whisky','Humain','Unique','Vie','Javel','Raclette','Ratatouille','Yéti','Écurie'])
   const generated=shuffle(pack.filter(x=>x.l===l&&!avoid.has(x.a)))
-  const choices=generated.concat(shuffle(base.filter(x=>x.l===l&&!avoid.has(x.a)&&!generated.some(y=>clean(y.a)===clean(x.a)))))
+  const choices=generated.concat(shuffle(base.filter(x=>!needsMedia(x.q)&&x.l===l&&!avoid.has(x.a)&&!generated.some(y=>clean(y.a)===clean(x.a)))))
   return choices.sort((a,b)=>recent.indexOf(clean(a.a))-recent.indexOf(clean(b.a)))
  })
  return Array.from({length:104},(_,i)=>{
@@ -344,6 +342,7 @@ async function start(){
  if(!direct)prepare()
  misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
+ anticipate()
  paint();ui.score.textContent=ui.combo.textContent=0
  ui.feedback.textContent='';ui.question.textContent='Le plateau se prépare…';ui.letter.textContent='A';ui.rail.replaceChildren()
  preload('public.mp3')
@@ -395,7 +394,7 @@ function ask(correction=null){
   const picked=direct.take(idx,deck[idx],combo,misses,enabled)
   deck[idx]={...picked,chosen:true}
   if(!picked.live&&picked.a==='Avocat')deck[idx].reply='take-chuckle.mp3'
-  remember(picked);anticipate()
+  remember(picked);if(idx>0)anticipate()
  }
  row=deck[idx];warm()
  ui.origin.textContent=players.length===2?(active?'● ROUGE':'● BLEU'):'● EN JEU'
@@ -417,7 +416,12 @@ function ask(correction=null){
  }
  if(correction&&enabled){
   ui.feedback.textContent=correction.caption
-  speak(correction.text,correction.file,read)
+  speak(correction.text,correction.file,read,()=>{
+   if(correction.praise){
+    correction.praise.played()
+    cheerAfterSpeech()
+   }
+  })
  }else read()
 }
 function listen(){
@@ -555,18 +559,15 @@ async function answer(heard,skip=false,audio=null){
  history.push({player:players[active].name,a:row.a,live:row.live,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
  combo=ok?combo+1:0;best=Math.max(best,combo)
  misses=ok?0:misses+1
- const firstPoint=ok&&players[active].points===0
- const takesLead=ok&&players.length===2&&players[active].points===players[1-active].points&&score>0
  result(ok)
  ui.combo.textContent=combo
  session('playback')
  fx(ok?'good':skip&&heard[0]!=='Temps écoulé'?'pass':'bad')
- if(ok&&(firstPoint||takesLead||combo===3||combo%5===0||players.length===1&&record>0&&score===record+1))applause()
  ui.last.dataset.verdict=via
  ui.last.className=ok?'hit':'miss'
  ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?(heard[0]==='Temps écoulé'?'Temps écoulé':'Passé'):'✕  '+heard[0].slice(0,24))+'  →  '+row.a
- const quip=banter?.buf&&banter.positive===ok&&enabled?banter:null
- const correction=ok?(quip?{text:quip.text,caption:quip.text,file:quip.buf}:null):
+ const quip=enabled&&banter?.buf?banter:null
+ const correction=ok?(quip?{text:quip.text,caption:quip.text,file:quip.buf,praise:quip}:null):
   {text:row.a+' ! '+row.j,caption:row.j,file:row.reply}
  idx++
  if(idx===deck.length)deck.push(...build())

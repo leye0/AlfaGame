@@ -37,19 +37,37 @@ export function cycle(files,random=Math.random){
 const short=[1,2,3,4].map(n=>'public-'+n+'.mp3')
 const long=['public-5.mp3','public-6.mp3','public.mp3']
 const cheer=cycle(short),ovation=cycle(long)
-let crowd,crowdGain
+let crowd,crowdGain,cheerTimer
+// The timer belongs to this playback only, including when the player interrupts.
+export function cheerAfterSpeech(){
+ clearTimeout(cheerTimer)
+ const id=serial
+ cheerTimer=setTimeout(()=>{
+  if(id===serial&&enabled)applause(false,true)
+ },450)
+}
+function fadeCrowd(target,duration){
+ const t=ctx.currentTime,gain=crowdGain.gain
+ if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(t)
+ else{
+  const current=gain.value
+  gain.cancelScheduledValues(t)
+  gain.setValueAtTime(current,t)
+ }
+ gain.linearRampToValueAtTime(target,t+duration)
+}
 export function warmCrowd(){
  return Promise.all([...short,...long].map(preload))
 }
 export function hush(){
+ clearTimeout(cheerTimer)
  if(!crowd)return
  const t=ctx.currentTime
- crowdGain.gain.cancelScheduledValues(t)
- crowdGain.gain.setTargetAtTime(0,t,.018)
+ fadeCrowd(0,.07)
  crowd.stop(t+.09)
  crowd=crowdGain=null
 }
-export function applause(final=false){
+export function applause(final=false,underVoice=false){
  if(!enabled)return
  unlock();hush()
  const file=final?ovation():cheer()
@@ -57,7 +75,9 @@ export function applause(final=false){
  if(!clip||!ctx)return
  const node=crowd=ctx.createBufferSource()
  crowdGain=ctx.createGain()
- crowdGain.gain.value=final ? .85 : .46
+ const t=ctx.currentTime
+ crowdGain.gain.setValueAtTime(0,t)
+ crowdGain.gain.linearRampToValueAtTime(final ? .85 : underVoice ? .32 : .46,t+.6)
  node.buffer=clip
  node.connect(crowdGain).connect(ctx.destination)
  node.onended=()=>{if(node===crowd)crowd=crowdGain=null}
@@ -102,6 +122,7 @@ function detach(){
  if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
 }
 export function stop(){
+ clearTimeout(cheerTimer)
  serial++;done=null;detach()
  if(source){source.onended=null;source.stop();source=null}
  window.speechSynthesis?.cancel()
@@ -115,7 +136,7 @@ export function speak(text,file,cb,onStart){
  function begin(){
   if(serial!==id||started)return
   started=true
-  if(crowdGain)crowdGain.gain.setTargetAtTime(.18,ctx.currentTime,.035)
+  if(crowdGain)fadeCrowd(.14,.14)
   onStart?.()
  }
  const retry=document.getElementById('retryAudio')
