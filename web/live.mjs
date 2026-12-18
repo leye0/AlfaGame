@@ -15,11 +15,11 @@ export function parseLine(line,group,excluded){
  if(!q||q.length<12||q.length>95||!j||j.length>52||clean(q).includes(clean(a)))return
  return {a,l,q,j,live:true,variants:v&&v.length<=28?[v]:[]}
 }
-export async function questions(token,group,excluded,level,signal,emit){
+export async function questions(token,group,excluded,level,signal,emit,nickname=""){
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-60)
  const prompt=`Quiz oral québécois familial. Une ligne par lettre dans cet ordre : ${group}. Commence directement par le mot. Format strict, sans titre ni numérotation :
 Mot|Indice unique de 5 à 10 mots|Blague de 2 à 5 mots|Homophone éventuel
-La première lettre du mot doit correspondre. Nom courant ou lieu connu. Niveau ${level}. Varie les thèmes. Indice exact et naturel, sans la réponse. Blague brève et bienveillante liée au mot, pas de moquerie ni mise en garde. Dernier champ vide sauf vrai homophone de dictée. Évite ces mots : ${avoid.join(', ')}.`
+La première lettre du mot doit correspondre. Nom courant ou lieu connu. Niveau ${level}. Varie les thèmes. Indice exact et naturel, sans la réponse. Blague brève et bienveillante liée au mot, pas de moquerie ni mise en garde. Dernier champ vide sauf vrai homophone de dictée. Évite ces mots : ${avoid.join(', ')}. ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Adresse-lui parfois la blague par son prénom, au plus une fois par groupe. Ne le cite jamais dans un indice.':''}`
  const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,
   reasoning:{enabled:false},provider:{sort:'latency'},max_tokens:1200,
   messages:[{role:'user',content:prompt}]},signal,20000)
@@ -60,7 +60,7 @@ export function scripts(x){
 }
 
 // One rolling window per round. A late result never replaces a clue already shown.
-export function studio(token,recent,decode,notify){
+export function studio(token,recent,decode,notify,nickname=""){
  const controller=new AbortController(),signal=controller.signal
  const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
  let cursor=0,scheduled=0,workers=0,busy=false,failures=0,level='intermédiaire'
@@ -89,7 +89,7 @@ export function studio(token,recent,decode,notify){
     if(signal.aborted||pos<cursor||excluded.has(clean(x.a)))return
     valid++
     excluded.add(clean(x.a));slots.set(pos,x);pending.push([pos,x]);pump()
-   })
+   },nickname)
   }catch{}
   if(!valid)failures++
   busy=false;update();write()

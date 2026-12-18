@@ -7,17 +7,27 @@ import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
-const input=$('input'),dialog=$('dialog')
+const input=$('#round input'),dialog=$('dialog')
 let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
 let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,rec,errors=0
 let direct,recent=[],misses=0,banter
+let nickname='',intro=null,greeting='',greeted=false
+function personalize(name){
+ nickname=name
+ if(!name)return
+ ui.welcome.textContent='Bienvenue, '+name+' !'
+ ui.playerName.textContent=name
+ ui.playerName.hidden=false
+ greeting='Bienvenue, '+name+' ! Trois minutes pour briller. À toi de jouer !'
+ intro=voice(token,greeting,AbortSignal.timeout(9000),'intro').then(decode).catch(()=>null)
+}
 try{recent=JSON.parse(localStorage.alfaRecent||'[]')}catch{}
 function prepare(){
  direct?.close()
  ui.studio.textContent='MiMo prépare les questions…'
  direct=studio(token,recent,decode,(n,errors)=>{
   ui.studio.textContent=n?'En direct · '+n+' / 10 sonorisées':errors?'Réserve disponible · reprise automatique':'MiMo prépare les questions…'
- })
+ },nickname)
 }
 function remember(a){
  recent=[...recent.filter(x=>x!==clean(a)),clean(a)].slice(-300)
@@ -26,8 +36,9 @@ function remember(a){
 function anticipate(){
  banter=null
  if(!enabled)return
- const text=combo===4?'Cinq de suite ! On monte la difficulté !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':score===record&&record>0?'Nouveau record personnel !':''
- if(!text)return
+ const phrase=combo===4?'Cinq de suite ! On monte la difficulté !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':score===record&&record>0?'Nouveau record personnel !':''
+ if(!phrase)return
+ const text=nickname?nickname+', '+phrase:phrase
  const item=banter={text,positive:misses!==2}
  voice(token,text,AbortSignal.timeout(6000)).then(decode).then(buf=>item.buf=buf).catch(()=>{})
 }
@@ -49,6 +60,11 @@ ui.signin.onsubmit=async e=>{
  if(ui.enter.disabled)return
  ui.enter.disabled=true
  ui.warning.textContent='Déverrouillage…'
+ const name=ui.nickname.value.trim().normalize('NFC').replace(/\s+/g,' ')
+ if(name&&!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]{0,23}$/u.test(name)){
+  ui.warning.textContent='Lettres, chiffres, espaces, apostrophes ou traits d’union.'
+  ui.enter.disabled=false;ui.nickname.focus();return
+ }
  let box
  try{
   if(!crypto.subtle)throw Error()
@@ -56,6 +72,7 @@ ui.signin.onsubmit=async e=>{
   if(!response.ok)throw Error()
   box=await response.json()
   token=await openBox(ui.password.value,box)
+  personalize(name)
   ui.signin.reset()
   ui.gate.close()
   $('main').inert=false
@@ -153,6 +170,16 @@ async function start(){
  await Promise.all([direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
  if(epoch!==id)return
  deck=build();warm();fx('start')
+ if(intro&&!greeted&&enabled){
+  ui.question.textContent='Bienvenue, '+nickname+' !'
+  const buf=await Promise.race([intro,new Promise(r=>setTimeout(r,2000))])
+  if(epoch!==id)return
+  greeted=true
+  if(buf){
+   wait(320,()=>speak(greeting,buf,()=>wait(60,ask)))
+   return
+  }
+ }
  wait(850,ask)
 }
 ui.play.onclick=ui.again.onclick=start
@@ -184,6 +211,7 @@ function ask(correction=null){
  if(advance){
   const picked=direct.take(idx,deck[idx],combo,misses)
   deck[idx]={...picked,chosen:true}
+  if(!picked.live&&picked.a==='Avocat')deck[idx].reply='take-chuckle.mp3'
   remember(picked.a);anticipate()
  }
  row=deck[idx];warm()
@@ -307,6 +335,7 @@ function finish(){
  direct?.close();direct=null;cancel();change('end');screen('end');fx('end')
  ui.total.textContent=score
  ui.summary.textContent=score>record?'Nouveau record !':'Bravo !'
+ if(nickname)ui.summary.textContent=ui.summary.textContent.replace(' !',', '+nickname+' !')
  record=Math.max(record,score)
  try{localStorage.alfaRecord=record}catch{}
  ui.detail.textContent=score+' / '+history.length+' • Série de '+best+' • En direct '+history.filter(x=>x.live).length

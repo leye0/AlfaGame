@@ -100,3 +100,7 @@ dialog p{margin:22px 0}
 #letter{font-size:min(24vw,11dvh,120px)}
 #feedback{font-size:15px;min-height:1.5em}
 @media(max-height:710px){#rail{--step:39px}#round{gap:6px}#wheel{width:14dvh}#letter{font-size:8dvh}#clue{gap:12px}#last{min-height:34px}#listen{padding:13px}}
+#nickname{width:100%;margin-bottom:14px}
+#playerName{color:var(--gold);font-weight:800;letter-spacing:1px;font-size:14px}
+#welcome{overflow-wrap:anywhere;max-width:100%}
+@media(max-height:740px){#gate{padding:14px 20px}.lockmark{width:48px;height:48px;margin-bottom:10px}#gate h2{margin:6px 0 12px}#gate p{margin-top:15px}}

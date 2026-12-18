@@ -53,3 +53,10 @@ test('dix lettres en avance, passage de Z à A et exclusion des doublons',async 
  feed.close()
  assert.ok(groups.join('').includes('YZAB'))
 })
+
+import {drama} from './web/drama.mjs'
+test('la direction artistique est placée entre le mot et la chute',()=>{
+ const body=drama('Avocat ! Objection, votre honneur !','reply')
+ assert.equal(body.input,'[playful] Avocat ! [chuckling] Objection, votre honneur !')
+ assert.match(drama('Bienvenue, Léon ! Trois minutes pour briller.','intro').input,/Léon ! \[enthusiastic\] Trois/)
+})

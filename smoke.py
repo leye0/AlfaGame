@@ -46,7 +46,7 @@ with sync_playwright() as pw:
  p.click('#pause');p.click('#resume')
  p.click('#sound')
  p.click('#mode')
- p.fill('input','je passe');p.press('input','Enter')
+ p.fill('#round input','je passe');p.press('#round input','Enter')
  assert p.locator('#rail .miss').count()==2
  assert p.inner_text('#letter')=='C'
  p.click('#pause');p.click('#quit')
@@ -91,10 +91,14 @@ with sync_playwright() as pw:
   chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Fruit tropical à couronne verte.|Quel roi !|\nBaleine|Grand mammifère qui vit en mer.|Ça souffle !|\n'}}]})
   route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\n\ndata: [DONE]\n\n')
  p.route('https://openrouter.ai/**',direct)
- p.reload();unlock()
+ p.reload()
+ p.fill('#nickname','Éloïse')
+ unlock()
+ assert 'Éloïse' in p.inner_text('#welcome')
  p.wait_for_function("document.querySelector('#studio').textContent.includes('2 / 10')")
  p.click('#play')
  p.wait_for_selector('.live')
+ assert p.inner_text('#playerName')=='Éloïse'
  assert 'EN DIRECT' in p.inner_text('#origin')
  assert 'couronne' in p.inner_text('#question')
  p.evaluate("say('ananas')")
