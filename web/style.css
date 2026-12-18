@@ -81,8 +81,6 @@ dialog p{margin:22px 0}
 #origin{font-size:11px;letter-spacing:2px}
 #round{gap:clamp(9px,1.7dvh,19px)}
 #home{gap:clamp(8px,1.55dvh,18px)}
-#retryAudio,#testVoice{border:1px solid #ffffff38;padding:11px 18px;font-size:15px}
-#retryAudio{background:#fab741;color:#230e45}
 #board{display:grid;grid-template-columns:clamp(88px,26vw,146px) minmax(0,1fr);width:min(100%,640px);gap:12px;align-items:center}
 #clue{display:grid;gap:clamp(14px,3dvh,32px);align-content:center;min-width:0}
 #rail{--step:clamp(40px,6.1dvh,64px);display:flex;flex-direction:column;justify-content:center;align-items:stretch;overflow:hidden;height:calc(7 * var(--step));border-radius:20px;background:#0a062877;padding:0 4px}
@@ -104,11 +102,6 @@ dialog p{margin:22px 0}
 #playerName{color:var(--gold);font-weight:800;letter-spacing:1px;font-size:14px}
 #welcome{overflow-wrap:anywhere;max-width:100%}
 @media(max-height:740px){#gate{padding:14px 20px}.lockmark{width:48px;height:48px;margin-bottom:10px}#gate h2{margin:6px 0 12px}#gate p{margin-top:15px}}
-#checks{display:flex;gap:9px;align-items:center}
-#testMic{font-size:15px;border:1px solid #ffffff38;padding:11px 15px}
-#checkStatus{font-size:15px;color:var(--mint);font-weight:bold;max-width:400px}
-#home:has(#checkStatus:not([hidden])) .hero{width:min(55vw,29dvh)}
-#home:has(#checkStatus:not([hidden])) h1{font-size:min(16vw,8.5dvh)}
 #meter{display:inline-block;width:52px;height:14px;border-radius:5px;background:linear-gradient(to right,currentColor var(--level,0%),#190c4840 var(--level,0%));mask:repeating-linear-gradient(90deg,black 0 4px,transparent 4px 6px);vertical-align:middle}
 #listen.recording{background:#ffce59;color:#211138;box-shadow:none}
 #listen.recording #meter{mask:none;background:#bc1243;width:14px;border-radius:50%}
@@ -156,7 +149,6 @@ main[inert]{visibility:hidden}
 .link{font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:12px 8px;background:none;color:#dad3ff}
 #photoStatus:empty,#lexStatus:empty{display:none}
 #photoStatus,#disclosure{font-size:13px;max-width:365px}
-#checks{margin:18px auto}
 #progress p{margin:15px}
 progress{accent-color:var(--mint)}
 #round{gap:clamp(7px,1.45dvh,16px)}
@@ -186,10 +178,6 @@ progress{accent-color:var(--mint)}
 #home .blue:has(+[hidden]) #remove0{width:100%;padding:3px}
 #playNow{margin-top:24px;font-size:16px}
 #origin[data-bonus]::before{content:attr(data-bonus);display:inline-block;padding:3px 6px;margin-right:6px;border-radius:8px;color:#08263d;background:var(--mint);letter-spacing:0}
-#soundCheck #checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#checks button{height:100%;font-size:14px;padding:13px 8px;min-width:0}
-#testCrowd{background:#15597a}
-#testBuzz{background:#912148}
 #round[data-side=blue]{--side:#1056bf;--rim:#63eaff}
 #round[data-side=red]{--side:#be1245;--rim:#ff91a5}
 #round:not([data-side=solo]) #playerName{
@@ -208,3 +196,15 @@ progress{accent-color:var(--mint)}
 #round .podium.turn{box-shadow:0 0 0 3px var(--gold),0 0 28px var(--team)}
 #round:not([data-side=solo]) .orb:after{background:radial-gradient(ellipse at 50% 36%,var(--side),#210f56 77%)}
 @media(max-height:760px){#round:not([data-side=solo]) #playerName{padding-block:3px}#round:not([data-side=solo]) #rail{--step:clamp(32px,5.45dvh,42px)}}
+
+.flags{display:flex;gap:4px;align-items:center;justify-content:center}
+.flags button{width:48px;height:44px;padding:8px;border-radius:12px;background:transparent}
+.flags svg{display:block;width:100%;border-radius:3px;box-shadow:0 0 0 1px #ffffff45}
+.flags [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold);background:#ffffff14}
+.flags [aria-pressed=false]{opacity:.74}
+#sound svg{vertical-align:middle}
+#sound .silent,#sound.muted .waves{display:none}
+#sound.muted .silent{display:block}
+#audioGate{width:min(88vw,354px);background:radial-gradient(ellipse at top,#53278f,#170f39);box-shadow:0 16px 70px #07021dbb}
+#audioGate h2{color:var(--gold);margin:0}
+#audioBack{margin-top:12px}

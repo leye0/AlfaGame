@@ -12,28 +12,27 @@ with sync_playwright() as pw:
   window.media=new AudioCtor()
   for(const k of ['play','playing','error','pause','ended','stalled'])media.addEventListener(k,()=>console.log(k,media.src,media.currentTime))
   const play=media.play.bind(media)
-  media.play=()=>play().catch(e=>{console.log('FAIL',String(e));throw e})
+  window.blockFirst=localStorage.alfaInput==='keyboard'
+  media.play=()=>window.blockFirst?Promise.reject(new DOMException('Blocked','NotAllowedError')):play().catch(e=>{console.log('FAIL',String(e));throw e})
   return media
  }
  document.addEventListener('click',e=>console.log('click',e.target.id),true)""")
  p.route('https://openrouter.ai/**',lambda r:r.abort())
+ p.add_init_script("if(!localStorage.alfaPlayers)localStorage.alfaInput='keyboard'")
  p.goto('http://127.0.0.1:3000')
  p.fill('#password','test-only')
  p.tap('#enter')
- p.tap('#testSound')
- p.tap('#testBuzz')
- p.tap('#testCrowd')
- p.tap('#testVoice')
- p.wait_for_function('media.currentTime>0.3 && !media.muted && media.volume>0')
- print(engine,'Lecture test',p.evaluate('media.currentTime'))
- p.wait_for_function('media.ended')
- print(engine,'Lecture complète',p.evaluate('media.currentTime'))
- p.wait_for_timeout(450)
- p.tap('#closeSound');p.tap('#keys')
- p.wait_for_timeout(400)
+ assert p.locator('#testSound,#soundCheck,#keys,#mic').count()==0
+ assert p.locator('.flags button svg').count()==2
  p.tap('#play')
- p.wait_for_timeout(1550)
- print('STATE',p.inner_text('body')[:400])
+ p.wait_for_selector('#audioGate[open]')
+ assert p.inner_text('time')=='3:00'
+ p.tap('#activate')
+ p.wait_for_function("document.querySelector('#audioHint').textContent.includes('bloquée')")
+ p.evaluate('window.blockFirst=false')
+ p.tap('#activate')
+ p.wait_for_selector('#audioGate',state='hidden')
+ print(engine,'OK activation audio après blocage')
  p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2&&document.querySelector('#rail .current')")
  # Sample inside playback, independent of WebKit automation latency.
  p.evaluate("""()=>{
@@ -81,10 +80,9 @@ with sync_playwright() as pw:
    return dest.stream
  }}})""")
  p.route('**/audio/transcriptions',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'je passe'}))
+ p.evaluate("localStorage.alfaInput='microphone'")
  p.reload();p.wait_for_selector('main:not([inert])')
- p.tap('#sound')
- p.wait_for_timeout(400)
- p.tap('#play')
+ p.tap('#play');p.tap('#sound')
  p.wait_for_timeout(1800)
  print('MICRO',p.evaluate("[opens, window.fakeCtx?.state, window.track?.readyState,document.body.innerText.slice(-230)]"))
  for letter in ['B','C']:

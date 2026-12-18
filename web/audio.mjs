@@ -83,11 +83,19 @@ export function applause(final=false,underVoice=false){
  node.onended=()=>{if(node===crowd)crowd=crowdGain=null}
  node.start()
 }
-export function startCrowd(){
+export async function startCrowd(){
  if(!enabled)return
  unlock();hush();warmCrowd()
  player.src=ovation()
- player.play().catch(()=>{})
+ let timeout
+ try{
+  await Promise.race([player.play(),new Promise((_,reject)=>{
+   timeout=setTimeout(()=>reject(new DOMException('Audio','TimeoutError')),5000)
+  })])
+ }catch(error){
+  if(error.name==='NotAllowedError'||error.name==='TimeoutError')throw error
+  // An unavailable audience clip must not suppress the host.
+ }finally{clearTimeout(timeout)}
 }
 export async function decode(data){
  const type=new Uint8Array(data)[0]===82?'audio/wav':'audio/mpeg'
@@ -139,7 +147,7 @@ export function speak(text,file,cb,onStart){
   if(crowdGain)fadeCrowd(.14,.14)
   onStart?.()
  }
- const retry=document.getElementById('retryAudio')
+ function blocked(){if(id===serial){clearTimeout(timer);window.dispatchEvent(new Event('audio-blocked'))}}
  done=cb
  function finish(){
   if(serial!==id)return
@@ -147,7 +155,7 @@ export function speak(text,file,cb,onStart){
  }
  function failed(){
   if(serial!==id)return
-  retry.hidden=false;finish()
+  finish()
  }
  function synthetic(){
   if(serial!==id)return
@@ -157,7 +165,7 @@ export function speak(text,file,cb,onStart){
   line.lang=document.documentElement.lang;line.rate=1.15
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang===line.lang)||voices[0]||null
-  line.onend=finish;line.onerror=failed
+  line.onend=finish;line.onerror=e=>e.error==='not-allowed'?blocked():failed()
   line.onstart=()=>{clearTimeout(timer);begin()}
   timer=setTimeout(()=>{if(!speechSynthesis.speaking)failed()},5000)
   speechSynthesis.speak(line)
@@ -187,12 +195,11 @@ export function speak(text,file,cb,onStart){
  player.onplaying=()=>{
   if(id!==serial)return
   begin()
-  retry.hidden=true
   clearTimeout(timer)
   lastTime=-1;watch()
  }
  timer=setTimeout(watch,3000)
- player.play().catch(fallback)
+ player.play().catch(e=>e.name==='NotAllowedError'?blocked():fallback())
 }
 function note(hz,delay,duration,vol=.06,type='sine',to=hz){
  const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay

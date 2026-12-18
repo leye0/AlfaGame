@@ -23,14 +23,12 @@ with sync_playwright() as pw:
   if audio['format']=='wav' and len(data)>11500:
    open('/tmp/from-browser.wav','wb').write(data)
   clips.append(audio['format'])
-  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'avocat' if len(clips)==1 else 'je passe'})
+  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'je passe'})
  p.route('https://openrouter.ai/**',lambda r:r.abort())
  p.route('**/audio/transcriptions',stt)
  p.goto('http://127.0.0.1:3000')
  p.fill('#password','test-only');p.tap('#enter')
- p.tap('#testSound');p.tap('#testMic')
- p.wait_for_function("document.querySelector('#checkStatus').innerText.includes('Entendu')")
- p.tap('#closeSound');p.tap('#play')
+ p.tap('#play')
  p.wait_for_function("document.querySelector('#letter').textContent==='B'")
  assert p.evaluate('opens')==1
  p.tap('#listen')
@@ -40,7 +38,7 @@ with sync_playwright() as pw:
  p.wait_for_timeout(1250)
  p.tap('#listen')
  p.wait_for_function("document.querySelector('#letter').textContent==='C'")
- assert clips[:2]==['wav','wav'] and clips[2] in ['webm','m4a','ogg'],clips
+ assert clips[0]=='wav' and clips[1] in ['webm','m4a','ogg'],clips
  p.tap('#pause');p.tap('#quit')
  assert p.evaluate("opens===1 && track.readyState==='ended'")
  assert os.path.exists('/tmp/from-browser.wav')

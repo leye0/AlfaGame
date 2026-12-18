@@ -63,11 +63,11 @@ with sync_playwright() as pw:
  p.click('#enter')
  p.wait_for_function("document.querySelector('#warning').textContent.includes('incorrect')")
  unlock()
- p.wait_for_selector('#mic.on')
+ p.wait_for_selector('main:not([inert])')
  p.screenshot(path='docs/accueil.jpg',quality=91)
- p.click('#testSound');p.click('#testVoice')
- p.wait_for_function("window.played.some(x=>x.includes('host-cue'))")
- p.click('#closeSound');p.click('#play')
+ assert p.locator('#mic,#keys,#testSound,#soundCheck').count()==0
+ assert p.get_attribute('#quebec','aria-pressed')=='true'
+ p.click('#play')
  p.wait_for_selector('#letter')
  p.wait_for_timeout(1200)
  p.click('#listen')
@@ -110,8 +110,11 @@ with sync_playwright() as pw:
  p.click('#pause');p.click('#quit')
  p.route('**/pack.json',lambda r:r.fulfill(json=[]))
  p.reload();p.wait_for_selector('main:not([inert])')
- p.click('#sound');p.click('#play')
+ p.click('#play');p.click('#sound')
+ assert p.is_visible('#round input') and p.evaluate('opens')==0
+ p.click('#mode')
  p.wait_for_selector('.live')
+ assert p.evaluate("localStorage.alfaInput==='microphone'")
  p.evaluate("say('à vos cas')" if 'guacamole' in p.inner_text('#question') else "say('aiguille')")
  p.wait_for_function("document.querySelector('#score').textContent==='1'")
  assert not errors,errors
@@ -140,7 +143,7 @@ with sync_playwright() as pw:
  p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
  p.evaluate("localStorage.removeItem('alfaRecent');localStorage.removeItem('alfaClues')")
  p.reload();p.wait_for_selector('main:not([inert])')
- p.click('#sound');p.click('#play')
+ p.click('#play');p.click('#sound')
  for word,letter in zip(['les actrices','allons','tiens carotte je crois','dans','une épouse'],'BCDEF'):
   p.wait_for_selector('.live')
   if letter=='C':
@@ -178,8 +181,11 @@ with sync_playwright() as pw:
  routes()
  p.clock.install()
  p.reload();p.wait_for_selector('main:not([inert])')
- p.click('#sound');p.click('#play')
+ p.click('#play');p.click('#sound')
+ assert p.is_visible('#round input') and p.evaluate('opens')==0
+ p.click('#mode')
  p.wait_for_selector('.live')
+ assert p.evaluate("localStorage.alfaInput==='microphone'")
  p.evaluate("say('réponse simulée')")
  p.wait_for_function("document.querySelector('#score').textContent==='1'")
  p.wait_for_selector('.live')

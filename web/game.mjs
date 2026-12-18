@@ -3,22 +3,25 @@ import {setup} from './players.mjs?portraits=5'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?salle=1'
-import {captureMode} from './audio.mjs?radio=1'
+import {captureMode} from './audio.mjs?light=1'
 import {studio,voice,needsMedia} from './live.mjs?radio=1'
-import {decode} from './audio.mjs?radio=1'
+import {decode} from './audio.mjs?light=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {cycle,applause,cheerAfterSpeech,hush,warmCrowd,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?radio=1'
+import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?light=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
 const recorder=microphone()
 let transcription=null,notice=''
 const input=$('#round input'),dialog=$('dialog')
-let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
+const canRecord=!!SR&&window.isSecureContext
+let preferredMic=true
+try{preferredMic=localStorage.alfaInput!=='keyboard'}catch{}
+let mic=canRecord&&preferredMic,enabled=true,token=null,pack=[]
 let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,errors=0
 const responseLimit=8000
 let responseLeft=responseLimit,retried=false,credited=false,speaking=false
@@ -155,39 +158,15 @@ loadProfile().catch(()=>{ui.forget.hidden=false}).then(async saved=>{
   await login(saved.password,true,true)
  }else ui.gate.showModal()
 })
-ui.testSound.onclick=()=>{
- unlock()
- ui.testCrowd.disabled=true
- warmCrowd().then(()=>{ui.testCrowd.disabled=false})
- ui.soundCheck.showModal()
-}
-function tryEffect(effect){
- endCheck();release();stop();hush()
- if(!enabled)ui.sound.click()
- unlock();effect()
-}
-ui.testCrowd.onclick=()=>tryEffect(()=>applause())
-ui.testBuzz.onclick=()=>tryEffect(()=>fx('bad'))
-ui.closeSound.onclick=()=>ui.soundCheck.close()
-ui.soundCheck.onclose=()=>{
- if(phase!=='home')return
- stop();hush();endCheck();ui.testVoice.textContent='▶ Voix'
- if(recorder.live())checkTimer=setTimeout(()=>{if(phase==='home')release()},15000)
-}
 function mode(value){
  mic=value
- ui.mic.classList.toggle('on',mic);ui.keys.classList.toggle('on',!mic)
  ui.mode.textContent=mic?'Clavier':'Micro'
  ui.listen.hidden=!mic;$('form').hidden=mic
 }
-ui.mic.disabled=!SR||!window.isSecureContext
-ui.mode.disabled=ui.mic.disabled
-ui.keys.onclick=()=>{endCheck();release();mode(false)}
-ui.mic.onclick=()=>mode(true)
 mode(mic)
 function screen(name){
  for(const k of ['home','round','end'])ui[k].hidden=name!==k
- ui.pause.hidden=name!=='round';ui.help.hidden=name==='round'
+ ui.sound.hidden=name!=='round';ui.pause.hidden=name!=='round';ui.help.hidden=name==='round'
  ui.record.textContent=record?'★ RECORD PERSONNEL · '+record:'★  MODE SOLO  ·  180 SECONDES'
 }
 screen('home')
@@ -221,7 +200,7 @@ function closeMic(){
 function release(){
  closeMic();recorder.release();captureMode(false)
 }
-let checkTimer,checking=0
+
 function level(n){
  ui.meter.style.setProperty('--level',Math.min(100,Math.sqrt(n)*520)+'%')
 }
@@ -230,12 +209,8 @@ function micProblem(e){
   return 'Micro bloqué dans cette vue. Ouvre le lien directement dans Safari.'
  return ({NotAllowedError:'Micro refusé. Autorise le micro pour ce site dans Safari.',NotReadableError:'Micro occupé. Ferme les autres applis audio.',NotFoundError:'Aucun micro détecté.',TimeoutError:'Le micro ne répond pas.'})[e?.name]||'Micro indisponible.'
 }
-function endCheck(){
- checking++;clearTimeout(checkTimer);closeMic()
- ui.testMic.textContent='Tester le micro';ui.checkStatus.hidden=true
-}
 function disconnected(){
- if(phase==='home'){endCheck();ui.checkStatus.hidden=false;ui.checkStatus.textContent='Micro déconnecté.';release()}
+ if(phase==='home')release()
  else fallback('Micro déconnecté.')
 }
 async function requestMic(){
@@ -252,30 +227,6 @@ async function recognize(bytes,format){
   return {error:e.status?'Dictée refusée (HTTP '+e.status+').':e.name==='AbortError'?'Délai de transcription dépassé.':'Service de dictée injoignable.'}
  }finally{clearTimeout(timeout);if(transcription===request)transcription=null}
 }
-ui.testMic.onclick=async()=>{
- if(!ui.checkStatus.hidden&&recorder.live()){endCheck();release();return}
- if(!SR){ui.checkStatus.hidden=false;ui.checkStatus.textContent=micProblem();return}
- stop();hush();endCheck();mode(true)
- const id=checking
- ui.checkStatus.hidden=false
- ui.checkStatus.textContent='Ouverture du micro…'
- ui.testMic.textContent='Fermer le micro'
- try{await requestMic()}catch(e){
-  if(id===checking){release();ui.testMic.textContent='Réessayer';ui.checkStatus.textContent=micProblem(e)}
-  return
- }
- if(id!==checking)return
- ui.checkStatus.textContent='Dis « bonjour » pour tester la dictée.'
- checkTimer=setTimeout(()=>{if(id===checking){endCheck();release()}},30000)
- recorder.arm(async(bytes,format)=>{
-  ui.checkStatus.textContent='Son reçu. Transcription…'
-  const {text,error}=await recognize(bytes,format)
-  if(id===checking)ui.checkStatus.textContent=text?'✓ Entendu « '+text+' » · Micro prêt':error||'Son reçu, aucun mot reconnu.'
- },()=>ui.checkStatus.textContent='Je t’entends…',()=>{},()=>{
-  ui.checkStatus.textContent='Aucun signal. En partie, utilise Enregistrer.'
- })
-}
-if(ui.mic.disabled){ui.checkStatus.hidden=false;ui.checkStatus.textContent=micProblem()}
 function cancel(){
  epoch++;closeMic();stop()
 }
@@ -292,7 +243,9 @@ function change(next){
  if(analyzing)paint()
  ui.round.classList.toggle('banter',phase==='banter')
  const locked=!['banter','question','listen'].includes(phase)
- for(const el of [ui.repeat,ui.mode,ui.listen,$('form button')])el.disabled=locked
+ for(const el of [ui.repeat,ui.listen,$('form button')])el.disabled=locked
+ ui.mode.disabled=locked||!canRecord
+ ui.sound.disabled=phase==='start'
  ui.pass.disabled=locked
  ui.pass.textContent='Passer ›'
  input.readOnly=locked
@@ -331,14 +284,16 @@ setInterval(()=>{
 async function start(){
  const lineup=lobby.lineup()
  if(!lineup)return
+ if(!enabled)setSound()
  players=lineup;active=0;standings()
  const names=players.map(p=>p.name).join(' et ')
  personalize(names)
- endCheck();cancel();change('start');screen('round')
+ mode(canRecord&&preferredMic)
+ cancel();change('start');screen('round')
  notice=''
  const opening=mic?requestMic().catch(e=>{if(mic&&phase==='start')fallback(micProblem(e))}):Promise.resolve()
- unlock();startCrowd()
- delete ui.last.dataset.verdict;ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Voix'
+ const audible=requireAudio()
+ delete ui.last.dataset.verdict;ui.last.className='';ui.last.textContent='';ui.origin.textContent=''
  if(!direct)prepare()
  misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
@@ -348,7 +303,7 @@ async function start(){
  preload('public.mp3')
  if(mic)for(const line of prompts)preload(line.file)
  const id=epoch
- await Promise.all([opening,Promise.race([lexical,new Promise(r=>setTimeout(r,4000))]),direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
+ await Promise.all([audible,opening,Promise.race([lexical,new Promise(r=>setTimeout(r,4000))]),direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
  if(epoch!==id)return
  deck=build();warm();fx('start')
  if(intro&&!greeted&&enabled){
@@ -514,6 +469,8 @@ ui.listen.onclick=()=>{
 }
 ui.mode.onclick=async()=>{
  closeMic();mode(!mic);notice=''
+ preferredMic=mic
+ try{localStorage.alfaInput=mic?'microphone':'keyboard'}catch{}
  if(mic){
   const id=epoch
   try{await requestMic()}catch(e){if(id===epoch)fallback(micProblem(e));return}
@@ -574,28 +531,48 @@ async function answer(heard,skip=false,audio=null){
  if(document.hidden){change('start');openDialog();return}
  ask(correction)
 }
-ui.testVoice.onclick=()=>{
- hush()
- if(!ui.checkStatus.hidden){endCheck();release()}
- if(!enabled)ui.sound.click()
- unlock()
- ui.testVoice.textContent='▶  Lecture du test…'
- speak('Bienvenue sur Alfa Game ! Trois minutes pour briller. À toi de jouer !','host-cue.mp3',()=>{
-  ui.testVoice.textContent='▶ Voix'
- })
-}
-ui.retryAudio.onclick=()=>{
- ui.retryAudio.hidden=true
- if(!enabled)ui.sound.click()
- unlock()
- if(['banter','question','listen'].includes(phase))ask()
- else if(phase==='home')ui.testVoice.click()
-}
-ui.sound.onclick=()=>{
- enabled=mute();ui.sound.textContent=enabled?'♫':'×'
- if(enabled&&['question','listen'].includes(phase))ask()
+function setSound(){
+ enabled=mute()
+ ui.sound.classList.toggle('muted',!enabled)
  ui.sound.setAttribute('aria-label',enabled?'Couper le son':'Activer le son')
 }
+ui.sound.onclick=()=>{
+ setSound()
+ if(enabled&&['question','listen'].includes(phase))ask()
+}
+let audioReady
+function showAudioGate(){
+ ui.audioHint.textContent='Active le son pour entendre l’animateur.'
+ if(!ui.audioGate.open)ui.audioGate.showModal()
+}
+async function requireAudio(){
+ const id=epoch
+ try{await startCrowd()}catch{
+  if(id!==epoch)return
+  await new Promise(resolve=>{audioReady=resolve;showAudioGate()})
+ }
+}
+window.addEventListener('audio-blocked',()=>{
+ if(!['question','banter','listen','retry','start'].includes(phase))return
+ cancel();change('paused');showAudioGate()
+})
+ui.activate.onclick=async()=>{
+ ui.activate.disabled=true
+ const id=epoch
+ try{
+  await startCrowd()
+  if(id!==epoch)return
+  ui.audioGate.close()
+  if(audioReady){audioReady();audioReady=null}
+  else ask()
+ }catch{ui.audioHint.textContent='Lecture bloquée. Autorise le son dans le navigateur et réessaie.'}
+ finally{ui.activate.disabled=false}
+}
+ui.audioBack.onclick=()=>{
+ ui.audioGate.close();home()
+ audioReady?.();audioReady=null
+}
+ui.audioGate.oncancel=e=>{e.preventDefault();ui.audioBack.click()}
 function finish(){
  release()
  direct?.close();direct=null;cancel();change('end');screen('end');fx('end')
@@ -628,7 +605,7 @@ ui.homeBtn.onclick=home
 function openDialog(){
  const playing=!ui.round.hidden
  if(playing){
-  if(phase==='judge'){wait(80,()=>{if(document.hidden&&!dialog.open)openDialog()});return}
+  if(phase==='judge'){wait(80,()=>{if(document.hidden&&!dialog.open&&!ui.audioGate.open)openDialog()});return}
  
   hush();recorder.pause(true);cancel();change('paused')
  }
@@ -649,6 +626,6 @@ ui.resume.onclick=()=>{
 }
 dialog.oncancel=e=>{e.preventDefault();ui.resume.click()}
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&phase==='home'){endCheck();release()}
- if(document.hidden&&!ui.round.hidden&&!dialog.open)openDialog()
+ if(document.hidden&&phase==='home')release()
+ if(document.hidden&&!ui.round.hidden&&!dialog.open&&!ui.audioGate.open)openDialog()
 })
