@@ -1,3 +1,5 @@
+import {microphone,transcribe} from './microphone.mjs'
+import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
 import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
@@ -6,10 +8,12 @@ import {letters,base,clean,match,near} from './base.mjs'
 import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+const SR=navigator.mediaDevices?.getUserMedia
+const recorder=microphone()
+let transcription=null,notice=''
 const input=$('#round input'),dialog=$('dialog')
 let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
-let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,rec,errors=0
+let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,errors=0
 let direct,recent=[],misses=0,banter
 let nickname='',intro=null,greeting='',greeted=false
 function personalize(name){
@@ -36,7 +40,7 @@ function remember(a){
 function anticipate(){
  banter=null
  if(!enabled)return
- const phrase=combo===4?'Cinq de suite ! On monte la difficulté !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':score===record&&record>0?'Nouveau record personnel !':''
+ const phrase=combo===4?'Cinq de suite ! Quelle forme !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':score===record&&record>0?'Nouveau record personnel !':''
  if(!phrase)return
  const text=nickname?nickname+', '+phrase:phrase
  const item=banter={text,positive:misses!==2}
@@ -107,8 +111,9 @@ function shuffle(arr){
 }
 function build(){
  const sets=[...letters].map(l=>{
-  const generated=shuffle(pack.filter(x=>x.l===l))
-  const choices=generated.concat(shuffle(base.filter(x=>x.l===l&&!generated.some(y=>clean(y.a)===clean(x.a)))))
+  const avoid=new Set(['Ambre','Avoine','Faisan','Ivoire','Xénon','Xénophobie','Horizon','Whisky','Humain','Unique','Vie','Javel','Raclette','Ratatouille','Yéti','Écurie'])
+  const generated=shuffle(pack.filter(x=>x.l===l&&!avoid.has(x.a)))
+  const choices=generated.concat(shuffle(base.filter(x=>x.l===l&&!avoid.has(x.a)&&!generated.some(y=>clean(y.a)===clean(x.a)))))
   return choices.sort((a,b)=>recent.indexOf(clean(a.a))-recent.indexOf(clean(b.a)))
  })
  return Array.from({length:104},(_,i)=>{
@@ -120,9 +125,21 @@ function warm(){
  for(const x of deck.slice(idx,idx+4)){preload(x.audio);preload(x.reply)}
 }
 function closeMic(){
- const old=rec;rec=null
- old?.abort()
+ transcription?.abort();transcription=null
+ recorder.disarm()
  ui.listen.classList.remove('live')
+}
+function release(){
+ closeMic();recorder.release();captureMode(false)
+}
+async function requestMic(){
+ try{
+  const audio=captureMode(true)
+  if(!audio)throw Error()
+  await recorder.open(audio,()=>fallback('Micro déconnecté.'))
+ }catch(e){
+  if(mic&&!ui.round.hidden)fallback(e.name==='NotAllowedError'?'Accès au micro refusé.':'Micro indisponible.')
+ }
 }
 function cancel(){
  epoch++;closeMic();stop()
@@ -158,7 +175,10 @@ setInterval(()=>{
  }
 },50)
 async function start(){
- cancel();unlock();startCrowd();change('start');screen('round')
+ cancel();change('start');screen('round')
+ notice=''
+ const opening=mic?requestMic():Promise.resolve()
+ unlock();startCrowd()
  ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Tester Drama 3'
  if(!direct)prepare()
  misses=0
@@ -167,7 +187,7 @@ async function start(){
  ui.feedback.textContent='';ui.question.textContent='Le plateau se prépare…';ui.letter.textContent='A';ui.rail.replaceChildren()
  preload('public.mp3')
  const id=epoch
- await Promise.all([direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
+ await Promise.all([opening,direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
  if(epoch!==id)return
  deck=build();warm();fx('start')
  if(intro&&!greeted&&enabled){
@@ -222,12 +242,12 @@ function ask(correction=null){
  ui.letter.textContent=row.l
  drawRail(advance)
  ui.question.textContent=row.q;input.value=''
- ui.feedback.style.color='';ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':''
+ ui.feedback.style.color='';ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
  ui.listen.querySelector('b').textContent='Répondre'
  if(!mic)input.focus({preventScroll:true})
  const read=()=>{
   if(phase!=='question')return
-  ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':''
+  ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
   speak('Lettre '+row.l+'. '+row.q,row.audio,listen)
  }
  if(correction&&enabled){
@@ -240,40 +260,47 @@ function listen(){
  stop();change('listen')
  if(!mic)return
  closeMic()
- session('auto')
- const r=rec=new SR()
- r.lang='fr-CA';r.interimResults=true;r.maxAlternatives=4
- ui.listen.querySelector('b').textContent='Ouverture du micro…'
- r.onstart=()=>{
-  if(rec!==r)return
-  ui.listen.classList.add('live');ui.listen.querySelector('b').textContent='Je t’écoute'
-  ui.feedback.textContent='Dis ta réponse ou « je passe »'
- }
- r.onresult=e=>{
-  if(rec!==r)return
-  errors=0
-  const result=e.results[e.resultIndex]
-  const heard=Array.from(result,x=>x.transcript.trim().slice(0,80)).filter(Boolean).slice(0,4)
-  if(!heard.length)return
-  ui.feedback.textContent=heard[0]
-  if(result.isFinal||match(row,heard))answer(heard)
- }
- r.onerror=e=>{
-  if(rec!==r)return
-  if(e.error!=='no-speech'||++errors>=3)fallback()
- }
- r.onend=()=>{if(rec===r){rec=null;wait(160,listen)}}
- try{r.start()}catch{fallback()}
+ const armed=recorder.arm(submitAudio,()=>{
+  ui.listen.querySelector('b').textContent='Je t’entends…'
+ })
+ if(!armed)return fallback('Micro interrompu.')
+ ui.listen.classList.add('live')
+ ui.listen.querySelector('b').textContent='Je t’écoute'
+ ui.feedback.textContent='Dis ta réponse ou « je passe »'
 }
-function fallback(){
- closeMic();mode(false)
- ui.feedback.textContent='Micro indisponible. Réponds au clavier.'
+async function submitAudio(bytes){
+ if(phase!=='listen'||!mic)return
+ closeMic();change('transcribe')
+ const request=transcription=new AbortController()
+ const timeout=setTimeout(()=>request.abort(),4500)
+ ui.feedback.textContent='Je vérifie ta réponse…'
+ ui.listen.querySelector('b').textContent='Transcription…'
+ let text=''
+ try{
+  text=await transcribe(token,bytes,request.signal)
+  errors=0
+ }catch{if(transcription===request)errors++}
+ finally{clearTimeout(timeout)}
+ if(transcription!==request||phase!=='transcribe')return
+ transcription=null;change('listen')
+ if(text)return answer([text])
+ if(errors>=2)return fallback('Dictée indisponible.')
+ listen()
+ ui.feedback.textContent='Je n’ai pas compris. Répète ton mot.'
+}
+function fallback(reason){
+ release();mode(false)
+ notice=reason+' Réponds au clavier.'
+ ui.feedback.textContent=notice
 }
 ui.listen.onclick=listen
-ui.mode.onclick=()=>{
- closeMic();mode(!mic)
- if(mic)listen()
- else{ui.feedback.textContent='';input.focus()}
+ui.mode.onclick=async()=>{
+ closeMic();mode(!mic);notice=''
+ if(mic){
+  const id=epoch
+  await requestMic()
+  if(id===epoch&&mic)listen()
+ }else{release();ui.feedback.textContent='';input.focus()}
 }
 ui.repeat.onclick=()=>{unlock();ask()}
 $('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())answer([input.value.trim()])}
@@ -332,6 +359,7 @@ ui.sound.onclick=()=>{
  ui.sound.setAttribute('aria-label',enabled?'Couper le son':'Activer le son')
 }
 function finish(){
+ release()
  direct?.close();direct=null;cancel();change('end');screen('end');fx('end')
  ui.total.textContent=score
  ui.summary.textContent=score>record?'Nouveau record !':'Bravo !'
@@ -346,14 +374,14 @@ function finish(){
   return div
  }))
 }
-function home(){direct?.close();direct=null;cancel();change('home');screen('home');ui.studio.textContent='Nouvelle série au prochain départ'}
+function home(){release();direct?.close();direct=null;cancel();change('home');screen('home');ui.studio.textContent='Nouvelle série au prochain départ'}
 ui.homeBtn.onclick=home
 function openDialog(){
  const playing=!ui.round.hidden
  if(playing){
   if(phase==='judge'){wait(80,()=>{if(document.hidden&&!dialog.open)openDialog()});return}
  
-  cancel();change('paused')
+  recorder.pause(true);cancel();change('paused')
  }
  ui.title.textContent=playing?'En pause':'Comment jouer'
  ui.rules.hidden=playing;ui.quit.hidden=!playing
@@ -365,7 +393,7 @@ ui.quit.onclick=()=>{dialog.close();home()}
 ui.resume.onclick=()=>{
  dialog.close()
  if(phase==='paused'){
-  unlock()
+  recorder.pause(false);unlock()
   if(!deck.length)start()
   else{if(idx>=deck.length)deck.push(...build());ask()}
  }

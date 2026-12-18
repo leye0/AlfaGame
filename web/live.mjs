@@ -12,14 +12,16 @@ export function parseLine(line,group,excluded){
  const [a,q,j,v='']=line.split('|').map(s=>s.trim())
  const l=a?.normalize('NFD')[0]?.toUpperCase()
  if(!group.includes(l)||!/^\p{L}[\p{L} ’'-]{1,24}$/u.test(a)||excluded.has(clean(a)))return
- if(!q||q.length<12||q.length>95||!j||j.length>52||clean(q).includes(clean(a)))return
+ if(!q||q.length<12||q.length>60||q.split(/\s+/).length>10||a.length>12||/^(ambre|ivoire|xénon|xénophobie|isthme|équidé|ornithorynque|ytterbium)$/i.test(a)||!j||j.length>52||clean(q).includes(clean(a)))return
  return {a,l,q,j,live:true,variants:v&&v.length<=28?[v]:[]}
 }
 export async function questions(token,group,excluded,level,signal,emit,nickname=""){
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-60)
- const prompt=`Quiz oral québécois familial. Une ligne par lettre dans cet ordre : ${group}. Commence directement par le mot. Format strict, sans titre ni numérotation :
-Mot|Indice unique de 5 à 10 mots|Blague de 2 à 5 mots|Homophone éventuel
-La première lettre du mot doit correspondre. Nom courant ou lieu connu. Niveau ${level}. Varie les thèmes. Indice exact et naturel, sans la réponse. Blague brève et bienveillante liée au mot, pas de moquerie ni mise en garde. Dernier champ vide sauf vrai homophone de dictée. Évite ces mots : ${avoid.join(', ')}. ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Adresse-lui parfois la blague par son prénom, au plus une fois par groupe. Ne le cite jamais dans un indice.':''}`
+ const examples=['avion arbre abeille ananas','banane ballon bateau bébé','chat chien carotte chaussure','dent dauphin douche dé','école éléphant étoile eau','fleur frigo feu four','gâteau gant girafe glace','horloge hélicoptère hiver hibou','île igloo insecte image','jardin jupe jus jaune','kiwi kangourou karaté koala','lait lune livre lit','maison maman mouton main','neige nez nuit nuage','orange œuf oreille ours','pomme pain poisson piano','quatre queue Québec quille','rouge rose roue roi','soleil soupe savon souris','train table tomate téléphone','un uniforme usine ustensile','vélo vache vert voiture','wagon wifi wok','xylophone','yoga yogourt yo-yo','zèbre zoo zéro']
+ const hints=[...group].map(l=>examples[letters.indexOf(l)]).join(', ')
+ const prompt=`Quiz éclair familial en français du Québec, niveau primaire, réponse évidente en une seconde. Une ligne par lettre dans cet ordre : ${group}. Commence directement par le mot. Format strict, sans titre ni numérotation :
+Mot|Indice de 4 à 8 mots|Blague de 2 à 5 mots|Homophone éventuel
+La première lettre du mot doit correspondre. Niveau ${level}. Vise la facilité de ces exemples : Chat|Il miaule et ronronne. Banane|Fruit jaune qu’on épluche. Neige|Elle tombe en flocons. Choisis un mot très fréquent connu à 7 ans, comme ${hints}, ou un autre aussi simple. Privilégie animaux, aliments, maison, école, couleurs et expressions familières à compléter. Indice très direct, concret, univoque, sans la réponse. Aucune énigme, aucune référence culturelle, aucun terme scientifique ou technique, aucune définition de dictionnaire. Pour X, prends xylophone et parle des baguettes. Blague brève et bienveillante liée au mot, pas de moquerie ni mise en garde. Dernier champ vide sauf vrai homophone de dictée. Évite ces mots : ${avoid.join(', ')}. ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Adresse-lui parfois la blague par son prénom, au plus une fois par groupe. Ne le cite jamais dans un indice.':''}`
  const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,
   reasoning:{enabled:false},provider:{sort:'latency'},max_tokens:1200,
   messages:[{role:'user',content:prompt}]},signal,20000)
@@ -63,7 +65,7 @@ export function scripts(x){
 export function studio(token,recent,decode,notify,nickname=""){
  const controller=new AbortController(),signal=controller.signal
  const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
- let cursor=0,scheduled=0,workers=0,busy=false,failures=0,level='intermédiaire'
+ let cursor=0,scheduled=0,workers=0,busy=false,failures=0,level='très facile'
  const count=()=>[...slots.values()].filter(x=>x.audio&&x.reply).length
  function update(){if(!signal.aborted)notify(count(),failures)}
  function pump(){
@@ -116,7 +118,7 @@ export function studio(token,recent,decode,notify,nickname=""){
    slots.delete(i);cursor=i+1
    const picked=x?.audio&&x.reply?x:fallback
    excluded.add(clean(picked.a))
-   level=combo>=5?'difficile mais juste':misses>=2?'facile':'intermédiaire'
+   level=misses>=2?'maternelle, indice évident en 4 mots':'très facile'
    fill();update()
    return picked
   },

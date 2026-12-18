@@ -3,7 +3,14 @@ const player=new Audio()
 player.setAttribute('playsinline','')
 player.preload='auto'
 const buffers=new Map()
+let capturing=false
+export function captureMode(value){
+ capturing=value
+ session(value?'play-and-record':'playback')
+ return context()
+}
 export function session(type){
+ if(capturing)type='play-and-record'
  try{if(navigator.audioSession)navigator.audioSession.type=type}catch{}
 }
 function context(){

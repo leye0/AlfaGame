@@ -13,7 +13,7 @@
 <div class="over" id="welcome">✦ &nbsp; LE GRAND ALPHABET &nbsp; ✦</div>
 <div class="hero"><div class="orb"></div><h1>ALFA<br><em>GAME</em></h1></div>
 <h2>3 minutes pour briller</h2>
-<p>Une lettre, une définition. À toi de trouver le mot !</p>
+<p>Des mots de tous les jours à trouver en quelques secondes.</p>
 <div class="choice"><button id="mic">Micro</button><button id="keys">Clavier</button></div>
 <button class="primary" id="play">Jouer en solo &nbsp; ▶</button>
 <div id="studio"></div><button id="testVoice">▶ &nbsp; Tester Drama 3</button><small id="record"></small>
@@ -31,7 +31,7 @@
 </section>
 <section id="end" hidden><div class="over">✦ &nbsp; FIN DU CHRONO &nbsp; ✦</div><h1 id="total"></h1><h2 id="summary"></h2><p id="detail"></p><div id="history"></div><button class="primary" id="again">Rejouer ↻</button><button id="homeBtn">Accueil</button></section>
 </main>
-<dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>La dictée peut utiliser le service vocal de ton appareil. Si l’arbitre est actif, les transcriptions ambiguës sont envoyées à OpenRouter.</p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
+<dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>Le micro reste ouvert pendant la partie. Seuls les courts extraits détectés pendant l’écoute sont envoyés à Whisper sur OpenRouter. Le clavier coupe le micro.</p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
 <dialog id="gate" aria-labelledby="gateTitle" open>
 <div class="lockmark"><svg viewBox="0 0 24 24" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
 <div class="over">✦ &nbsp; ALFAGAME &nbsp; ✦</div>
@@ -44,7 +44,7 @@
 <div id="warning" role="status"></div>
 <button id="enter" class="primary">Entrer en studio &nbsp; ›</button>
 </form>
-<p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>Ton pseudo et les réponses ambiguës sont transmis à OpenRouter.</p>
+<p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
 <script type="module" src="game.mjs"></script>
 </body></html>

@@ -13,15 +13,33 @@ with sync_playwright() as pw:
  window.Audio=class extends window.NativeAudio {
   constructor(){super();this.addEventListener('playing',()=>window.played.push(this.src))}
  }
- window.SpeechRecognition=class {
- start(){window.rec=this;this.onstart()}
- abort(){}
- };window.say=(word)=>{let a=[{transcript:word}];a.isFinal=true;window.rec.onresult({resultIndex:0,results:[a]})}""")
+ window.opens=0
+ navigator.mediaDevices.getUserMedia=async ()=>{
+  window.opens++
+  const ctx=new AudioContext()
+  await ctx.resume()
+  const out=ctx.createMediaStreamDestination()
+  window.track=out.stream.getAudioTracks()[0]
+  window.say=(word)=>{
+   window.mockText=word
+   const tone=ctx.createOscillator()
+   tone.connect(out);tone.start();tone.stop(ctx.currentTime+.24)
+  }
+  return out.stream
+ }""")
+ def stt(route):
+  request=route.request.post_data_json
+  assert request['input_audio']['format']=='wav'
+  assert request['input_audio']['data'].startswith('UklG')
+  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':p.evaluate('window.mockText')})
+ def routes():
+  p.route('**/audio/transcriptions',stt)
  def unlock():
   p.fill('#password','test-only')
   p.click('#enter')
   p.wait_for_selector('#gate',state='hidden')
  p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'0'}}]}))
+ routes()
  p.goto('http://127.0.0.1:3000')
  p.screenshot(path='docs/acces.jpg',quality=91)
  p.fill('#password','no')
@@ -45,21 +63,27 @@ with sync_playwright() as pw:
  assert p.inner_text('#letter')=='B'
  p.click('#pause');p.click('#resume')
  p.click('#sound')
+ p.wait_for_selector('.live')
+ p.evaluate("say('je passe')")
+ p.wait_for_function("document.querySelector('#letter').textContent==='C'")
+ assert p.evaluate('opens')==1
  p.click('#mode')
+ assert p.evaluate('track.readyState')=='ended'
  p.fill('#round input','je passe');p.press('#round input','Enter')
- assert p.locator('#rail .miss').count()==2
- assert p.inner_text('#letter')=='C'
+ assert p.locator('#rail .miss').count()==3
+ assert p.inner_text('#letter')=='D'
  p.click('#pause');p.click('#quit')
  p.route('**/pack.json',lambda r:r.fulfill(json=[]))
  p.reload();unlock()
  p.click('#sound');p.click('#play')
  p.wait_for_selector('.live')
  p.evaluate("say('à vos cas')" if 'guacamole' in p.inner_text('#question') else "say('aiguille')")
- assert p.inner_text('#score')=='1'
+ p.wait_for_function("document.querySelector('#score').textContent==='1'")
  assert not errors,errors
  print('OK micro, clavier, pause, dictée, score')
 
  p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]}))
+ routes()
  p.clock.install()
  p.reload();unlock()
  p.click('#sound');p.click('#play')
@@ -75,6 +99,7 @@ with sync_playwright() as pw:
  p.clock.fast_forward(181000)
  p.wait_for_selector('#end')
  assert 'IA' in p.inner_text('#history')
+ assert p.evaluate('opens')==1 and p.evaluate('track.readyState')=='ended'
  assert not errors,errors
  print('OK arbitrage simulé, chrono et bilan')
  # Exercise streaming, both audio clips, and the exact letter order without spending credit.
@@ -91,6 +116,7 @@ with sync_playwright() as pw:
   chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Fruit tropical à couronne verte.|Quel roi !|\nBaleine|Grand mammifère qui vit en mer.|Ça souffle !|\n'}}]})
   route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\n\ndata: [DONE]\n\n')
  p.route('https://openrouter.ai/**',direct)
+ routes()
  p.reload()
  p.fill('#nickname','Éloïse')
  unlock()
