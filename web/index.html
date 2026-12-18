@@ -16,7 +16,7 @@
 <p>Des mots de tous les jours à trouver en quelques secondes.</p>
 <div class="choice"><button id="mic">Micro</button><button id="keys">Clavier</button></div>
 <button class="primary" id="play">Jouer en solo &nbsp; ▶</button>
-<div id="studio"></div><div id="checks"><button id="testMic">Tester le micro</button><button id="testVoice">▶ Voix</button></div>
+<div id="memoryStatus" role="status" hidden></div><div id="studio"></div><div id="checks"><button id="testMic">Tester le micro</button><button id="testVoice">▶ Voix</button></div>
 <div id="checkStatus" role="status" hidden></div><small id="record"></small>
 </section>
 <section id="round" hidden>
@@ -42,10 +42,12 @@
 <input id="nickname" maxlength="24" autocomplete="nickname" placeholder="Comment t’appeler ?" spellcheck="false">
 <label for="password">Mot de passe</label>
 <div class="secret"><input type="password" id="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Ton mot de passe"><button type="button" id="show">Voir</button></div>
+<div class="memory"><label for="remember"><input type="checkbox" id="remember" checked> Se souvenir de moi</label>
+<button id="forget" type="button" hidden>Oublier</button></div>
 <div id="warning" role="status"></div>
 <button id="enter" class="primary">Entrer en studio &nbsp; ›</button>
 </form>
 <p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?mic=3"></script>
+<script type="module" src="game.mjs?profile=1"></script>
 </body></html>

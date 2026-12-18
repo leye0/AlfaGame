@@ -6,7 +6,7 @@ Quiz vocal solo en français. Trouve le maximum de mots en 180 secondes de jeu. 
 
 ## Jouer
 
-Entrer le mot de passe du jeu à chaque ouverture. Le dossier web est autonome sur HTTPS. Pour jouer localement, utiliser Node.js 22 et lancer `node server.mjs` à la racine, puis ouvrir [le jeu](http://127.0.0.1:3000).
+Après une connexion réussie, « Se souvenir de moi » préremplit le prénom et le mot de passe dans ce navigateur. Les données sont chiffrées dans IndexedDB et la clé locale reste utilisable depuis ce profil. Toute personne ayant accès à ce navigateur peut donc réutiliser le mot de passe. Choisir « Oublier » à la connexion pour supprimer les données mémorisées par le jeu. Le score et les mots récents restent disponibles. Le dossier web est autonome sur HTTPS. Pour jouer localement, utiliser Node.js 22 et lancer `node server.mjs` à la racine, puis ouvrir [le jeu](http://127.0.0.1:3000).
 
 Sur téléphone, ouvrir le jeu en HTTPS. En mode micro, une seule demande d’accès au démarrage suffit pour toute la partie. Le bouton de micro interrompt la question. Dire « je passe » révèle le mot. Les résultats précédents restent visibles pendant que la lettre suivante s’affiche.
 

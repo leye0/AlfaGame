@@ -1,3 +1,4 @@
+import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
 import {microphone,transcribe} from './microphone.mjs'
 import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
@@ -59,23 +60,59 @@ ui.show.onclick=()=>{
  ui.password.type=visible?'password':'text'
  ui.show.textContent=visible?'Voir':'Masquer'
 }
+let edited=false
+ui.signin.addEventListener('input',()=>{edited=true})
+const restore=loadProfile().then(saved=>{
+ if(!saved)return
+ ui.forget.hidden=false
+ if(edited)return
+ ui.nickname.value=saved.nickname
+ ui.password.value=saved.password
+ ui.enter.focus({preventScroll:true})
+}).catch(()=>{
+ ui.warning.textContent='Lecture du profil impossible sur cet appareil.'
+ ui.forget.hidden=false
+})
+ui.forget.onclick=async()=>{
+ edited=true
+ ui.forget.disabled=ui.enter.disabled=true
+ try{
+  await forgetProfile()
+  ui.nickname.value=ui.password.value=''
+  ui.remember.checked=false
+  ui.password.type='password';ui.show.textContent='Voir'
+  ui.forget.hidden=true
+  ui.warning.textContent='Profil oublié dans ce navigateur.'
+ }catch{ui.warning.textContent='Impossible de supprimer le profil.'}
+ finally{ui.forget.disabled=ui.enter.disabled=false}
+}
 ui.signin.onsubmit=async e=>{
  e.preventDefault()
  if(ui.enter.disabled)return
- ui.enter.disabled=true
+ edited=true
+ ui.enter.disabled=ui.forget.disabled=true
  ui.warning.textContent='Déverrouillage…'
  const name=ui.nickname.value.trim().normalize('NFC').replace(/\s+/g,' ')
  if(name&&!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]{0,23}$/u.test(name)){
   ui.warning.textContent='Lettres, chiffres, espaces, apostrophes ou traits d’union.'
-  ui.enter.disabled=false;ui.nickname.focus();return
+  ui.enter.disabled=ui.forget.disabled=false;ui.nickname.focus();return
  }
+ const password=ui.password.value,remember=ui.remember.checked
  let box
  try{
   if(!crypto.subtle)throw Error()
   const response=await fetch('vault.json',{cache:'no-store'})
   if(!response.ok)throw Error()
   box=await response.json()
-  token=await openBox(ui.password.value,box)
+  token=await openBox(password,box)
+  await restore
+  try{
+   if(remember)await saveProfile(name,password)
+   else await forgetProfile()
+  }catch{
+   ui.memoryStatus.hidden=false
+   ui.memoryStatus.textContent=remember?'Profil non enregistré sur cet appareil.':'Suppression du profil impossible.'
+  }
   personalize(name)
   ui.signin.reset()
   ui.gate.close()
@@ -85,7 +122,7 @@ ui.signin.onsubmit=async e=>{
  }catch{
   ui.warning.textContent=box?'Mot de passe incorrect. Réessaie.':'Accès indisponible. Vérifie la connexion HTTPS.'
   ui.password.focus();ui.password.select()
- }finally{ui.enter.disabled=false}
+ }finally{ui.enter.disabled=ui.forget.disabled=false}
 }
 function mode(value){
  mic=value
