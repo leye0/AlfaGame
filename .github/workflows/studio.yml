@@ -17,7 +17,7 @@ jobs:
           node-version: 22
       - run: rm -f web/clip-*
 
-      - name: Enregistrer les questions et les répliques
+      - name: Produire les voix du jeu
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: node generate.mjs

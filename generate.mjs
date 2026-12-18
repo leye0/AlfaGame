@@ -24,7 +24,9 @@ for(const group of ['ABCDEFGHIJKLM','NOPQRSTUVWXYZ']){
   messages:[{role:'user',content:`Auteur de quiz radio francophone québécois. Invente deux devinettes originales par initiale de ${group}, faciles à moyennes. Réponse unique évidente et connue au Québec, nom commun au singulier, verbe ou nom propre. Pour les lettres rares accepte un lieu. Varie sciences, cuisine, double sens, sport, culture, vie courante. Français naturel, vif, 5 à 11 mots, sans donner la réponse, sans abréviation. Vérifie faits et initiales (É = E). Renvoie uniquement un tableau JSON de 26 listes ["réponse","définition","chute","variante STT"]. Variante STT = homophone plausible ou découpage phonétique de la réponse, sinon chaîne vide. La chute est une mini blague orale de 2 à 5 mots liée au mot révélé, bienveillante, sans répéter la réponse, humoristique même si on a passé. Exemple pour escargot : "Il arrive demain !".`}]
  })
  const s=(await r.json()).choices[0].message.content
- for(const pair of JSON.parse(s.slice(s.indexOf('['),s.lastIndexOf(']')+1))){
+ for(const [raw] of (s||'').matchAll(/\[[^\[\]]*\]/g)){
+  let pair
+  try{pair=JSON.parse(raw)}catch{continue}
   if(!Array.isArray(pair)||pair.length<3||pair.some(x=>typeof x!=='string'))continue
   const [a,q,j,v]=pair.map(x=>x.trim())
   const l=a.normalize('NFD')[0]?.toUpperCase()
@@ -33,9 +35,9 @@ for(const group of ['ABCDEFGHIJKLM','NOPQRSTUVWXYZ']){
   rows.push({l,a,q,variants:v&&v.length<36?[v]:[],j:j.length<=45?j:""})
  }
 }
-if(rows.length<26)throw Error('Trop peu de définitions valides')
+console.log('Définitions MiMo',rows.length)
 const {base}=await import('./web/base.mjs')
-for(const x of base)if(!rows.some(y=>y.l===x.l))rows.push(x)
+for(const x of base)if(rows.filter(y=>y.l===x.l).length<2&&!rows.some(y=>y.a===x.a))rows.push(x)
 const names='a bé cé dé e effe gé ache i ji ka elle aime enne o pé ku erre esse té u vé double-vé ix i-grec zède'.split(' ')
 async function voice(row,format,reply=false){
  const r=await api('audio/speech',{model:'hexgrad/kokoro-82m',voice:'ff_siwis',
