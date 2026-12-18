@@ -1,0 +1,26 @@
+name: Essai Drama 3
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/audition.yml']
+permissions:
+  contents: write
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node audition.mjs
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add web/host-*.mp3
+          git commit -m "Enregistrer la voix de présentation et une paire de démonstration"
+          git pull --rebase origin main
+          git push origin HEAD:main
