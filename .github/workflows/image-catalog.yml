@@ -1,0 +1,19 @@
+name: Catalogue des modèles acceptant plusieurs références
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/image-catalog.yml']
+permissions: {}
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const {data}=await (await fetch('https://openrouter.ai/api/v1/images/models')).json()
+          for(const x of data){
+            const refs=x.supported_parameters?.input_references
+            if(!refs?.max)continue
+            console.log('MODEL',x.id,refs.max,JSON.stringify(x.pricing)?.slice(0,115),JSON.stringify(x.supported_parameters?.resolution)?.slice(0,80))
+          }
+          JS

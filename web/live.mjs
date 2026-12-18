@@ -12,7 +12,7 @@ export function parseLine(line,group,excluded){
  const [a,q,j,v='']=line.replace(/^\s*\|?\s*[A-Z]\s*\|\s*/u,'').replace(/^\s*\|/,'').replace(/^\s*(?:[-*•]|\d+[.)]|[A-Z]\s*[:.)–-])\s*/u,'').replaceAll('**','').split('|').map(s=>s.trim())
  const l=a?.normalize('NFD')[0]?.toUpperCase()
  if(!group.includes(l)||!/^\p{L}[\p{L} ’'-]{1,24}$/u.test(a)||excluded.has(clean(a)))return
- if(!q||q.length<12||q.length>84||q.split(/\s+/).length>15||a.length>18||!j||j.length>52||wordsInClue(q,a))return
+ if(!q||q.split(/\s+/).length<6||q.length>84||q.split(/\s+/).length>15||a.length>18||!j||j.length>52||wordsInClue(q,a))return
  return {a,l,q,j,live:true,variants:v&&v.length<=28?[v]:[]}
 }
 function wordsInClue(q,a){
@@ -24,15 +24,15 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
  const angles=[...group].map(l=>l+' '+pool.splice(Math.floor(Math.random()*pool.length),1)[0])
- const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Niveau soutenu pour adultes habitués aux jeux de lettres. Une ligne par lettre dans cet ordre : ${group}. Le premier champ est directement le mot solution commençant par la lettre imposée. N'écris jamais la lettre seule. Format brut sans tableau, sans titre ni numérotation, séparateur |.
+ const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Niveau soutenu pour adultes habitués aux jeux de lettres. Rédige une devinette élégante par lettre. Une ligne par lettre dans cet ordre : ${group}. Le premier champ est directement le mot solution commençant par la lettre imposée. N'écris jamais la lettre seule. Format brut sans tableau, sans titre ni numérotation, séparateur |.
 Mot|Indice de 6 à 12 mots|Réplique amusante de 2 à 6 mots
-Difficulté : ${level}, finale adulte. Cherche des NOMS communs polysémiques, de vocabulaire cultivé mais courant, 18 caractères maximum. Privilégie un indice qui croise deux sens différents du même mot dans deux domaines éloignés. Les deux sens doivent exister réellement dans un dictionnaire, sans métaphore inventée. Chaque moitié de l'indice reste insuffisante seule. Leur réunion doit désigner précisément une seule solution. Vise cinq secondes de réflexion. Pas de définition scolaire, d'objet évident, de nom propre, de lieu ou de détail obscur. Écarte tout indice qui se résume à une simple description. Lorsqu’un sens est incertain ou approximatif, préfère un indice indirect de culture générale combinant deux faits distinctifs.
-Écris une phrase vive et idiomatique, compréhensible à voix haute. Vérifie le genre, les deux sens et l'initiale. Ne cite ni la réponse ni sa famille. Varie les constructions, évite les amorces répétitives. Réplique liée à la solution. Exactement trois champs par ligne, la dernière colonne contient toujours la réplique.
+Difficulté : ${level}, finale adulte. Cherche des noms communs, de vocabulaire cultivé mais courant, 18 caractères maximum. Privilégie un indice qui croise deux sens différents du même mot dans deux domaines éloignés. Les deux sens doivent exister réellement dans un dictionnaire, sans métaphore inventée. Chaque moitié de l'indice reste insuffisante seule. Leur réunion doit désigner précisément une seule solution. Vise cinq secondes de réflexion. Pas de définition scolaire, d'objet évident, de nom propre, de lieu ou de détail obscur. Écarte tout indice qui se résume à une simple description. Lorsqu’un sens est incertain ou approximatif, préfère un indice indirect de culture générale combinant deux faits distinctifs.
+Écris une phrase vive et idiomatique, compréhensible à voix haute. Vérifie le genre, les deux sens et l'initiale. Ne cite ni la réponse ni sa famille. Varie les constructions, évite les amorces répétitives. Ne fournis jamais une liste de mots-clés. Chaque indice doit contenir un verbe conjugué et au moins six mots. Réplique liée à la solution. Exactement trois champs par ligne, la dernière colonne contient toujours la réplique.
 Domaines possibles pour un des sens : ${angles.join(', ')}.
 Réponses interdites (sans accents) : ${avoid.join(', ')}.
 ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Utilise-le dans une réplique au plus, jamais dans un indice.':''}`
  const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,temperature:.65,
-  reasoning:{enabled:false},provider:{sort:'latency'},max_tokens:1200,
+  reasoning:{effort:'low',exclude:true},max_tokens:3200,
   messages:[{role:'user',content:prompt}]},signal,20000)
  let raw='',line=''
  const decoder=new TextDecoder(),seen=new Set()
