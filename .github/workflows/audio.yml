@@ -2,7 +2,7 @@ name: Lecture audio tactile
 on:
   workflow_dispatch:
   push:
-    paths: ['audio-smoke.py','.github/workflows/audio.yml']
+    paths: ['audio-smoke.py','profile-test.py','web/profile.mjs','.github/workflows/audio.yml']
 permissions:
   contents: read
 jobs:
@@ -20,4 +20,5 @@ jobs:
           PASSWORD=test-only OPENROUTER_API_KEY=dummy node seal.mjs
           if [ "${{ matrix.engine }}" = "webkit" ]; then python -m playwright install --with-deps webkit; fi
           node server.mjs &
+          python profile-test.py ${{ matrix.engine }}
           python audio-smoke.py ${{ matrix.engine }}
