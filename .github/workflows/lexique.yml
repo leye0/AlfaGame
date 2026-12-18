@@ -1,0 +1,22 @@
+name: Préparer le lexique français
+on:
+  workflow_dispatch:
+  push:
+    paths: ['prepare-lexique.py', '.github/workflows/lexique.yml']
+permissions:
+  contents: write
+jobs:
+  lexique:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL --retry 3 --max-time 90 https://www.lexique.org/databases/Lexique383/Lexique383.tsv -o Lexique383.tsv
+          python prepare-lexique.py
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add web/lexique383.gz
+          git diff --cached --quiet && exit 0
+          git commit -m "Données de prononciation et flexions de Lexique 3.83 (CC BY-SA 4.0)"
+          git pull --rebase origin main
+          git push origin HEAD:main
