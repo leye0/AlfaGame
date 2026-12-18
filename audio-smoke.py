@@ -47,18 +47,18 @@ with sync_playwright() as pw:
  print(engine,'Lecture question, correction et défilement vertical OK')
  # Feed two synthetic spoken bursts into one stream and count permission requests.
  p.add_init_script("""window.opens=0
- Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{
    window.opens++
-   const ctx=new AudioContext()
+   const ctx=window.fakeCtx=new AudioContext()
    const dest=ctx.createMediaStreamDestination()
    window.track=dest.stream.getAudioTracks()[0]
    window.burst=()=>{
     const osc=ctx.createOscillator()
     osc.connect(dest);osc.start();osc.stop(ctx.currentTime+.26)
    }
-   await ctx.resume()
+   ctx.resume()
    return dest.stream
- }})""")
+ }}})""")
  p.route('**/audio/transcriptions',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'je passe'}))
  p.reload()
  p.fill('#password','test-only')
@@ -66,6 +66,8 @@ with sync_playwright() as pw:
  p.tap('#sound')
  p.wait_for_timeout(400)
  p.tap('#play')
+ p.wait_for_timeout(1800)
+ print('MICRO',p.evaluate("[opens, window.fakeCtx?.state, window.track?.readyState,document.body.innerText.slice(-230)]"))
  for letter in ['B','C']:
   p.wait_for_selector('.live')
   p.evaluate('burst()')
