@@ -7,8 +7,8 @@
   "variants": [
    "à voine"
   ],
-  "audio": "clip-0-audio.mp3",
-  "reply": "clip-0-reply.mp3"
+  "reply": "clip-0-reply.mp3",
+  "audio": "clip-0-audio.mp3"
  },
  {
   "a": "Ambre",
@@ -16,8 +16,8 @@
   "j": "Un moustique en prime ?",
   "l": "A",
   "variants": [],
-  "audio": "clip-1-audio.mp3",
-  "reply": "clip-1-reply.mp3"
+  "reply": "clip-1-reply.mp3",
+  "audio": "clip-1-audio.mp3"
  },
  {
   "a": "Beurre",
@@ -27,8 +27,8 @@
   "variants": [
    "beurre"
   ],
-  "audio": "clip-2-audio.mp3",
-  "reply": "clip-2-reply.mp3"
+  "reply": "clip-2-reply.mp3",
+  "audio": "clip-2-audio.mp3"
  },
  {
   "a": "Boussole",
@@ -36,8 +36,8 @@
   "j": "On garde le cap !",
   "l": "B",
   "variants": [],
-  "audio": "clip-3-audio.mp3",
-  "reply": "clip-3-reply.mp3"
+  "reply": "clip-3-reply.mp3",
+  "audio": "clip-3-audio.mp3"
  },
  {
   "a": "Crêpe",
@@ -47,8 +47,8 @@
   "variants": [
    "crèpe"
   ],
-  "audio": "clip-4-audio.mp3",
-  "reply": "clip-4-reply.mp3"
+  "reply": "clip-4-reply.mp3",
+  "audio": "clip-4-audio.mp3"
  },
  {
   "a": "Cage",
@@ -58,8 +58,8 @@
   "variants": [
    "cage"
   ],
-  "audio": "clip-5-audio.mp3",
-  "reply": "clip-5-reply.mp3"
+  "reply": "clip-5-reply.mp3",
+  "audio": "clip-5-audio.mp3"
  },
  {
   "a": "Domino",
@@ -69,8 +69,8 @@
   "variants": [
    "domino"
   ],
-  "audio": "clip-6-audio.mp3",
-  "reply": "clip-6-reply.mp3"
+  "reply": "clip-6-reply.mp3",
+  "audio": "clip-6-audio.mp3"
  },
  {
   "a": "Dé",
@@ -78,8 +78,8 @@
   "j": "Le sort en est jeté !",
   "l": "D",
   "variants": [],
-  "audio": "clip-7-audio.mp3",
-  "reply": "clip-7-reply.mp3"
+  "reply": "clip-7-reply.mp3",
+  "audio": "clip-7-audio.mp3"
  },
  {
   "a": "Écho",
@@ -89,8 +89,8 @@
   "variants": [
    "écho"
   ],
-  "audio": "clip-8-audio.mp3",
-  "reply": "clip-8-reply.mp3"
+  "reply": "clip-8-reply.mp3",
+  "audio": "clip-8-audio.mp3"
  },
  {
   "a": "Écurie",
@@ -111,8 +111,8 @@
   "variants": [
    "faisan"
   ],
-  "audio": "clip-10-audio.mp3",
-  "reply": "clip-10-reply.mp3"
+  "reply": "clip-10-reply.mp3",
+  "audio": "clip-10-audio.mp3"
  },
  {
   "a": "Fromage",
@@ -122,8 +122,8 @@
   "variants": [
    "fromage"
   ],
-  "audio": "clip-11-audio.mp3",
-  "reply": "clip-11-reply.mp3"
+  "reply": "clip-11-reply.mp3",
+  "audio": "clip-11-audio.mp3"
  },
  {
   "a": "Gaufre",
@@ -133,8 +133,8 @@
   "variants": [
    "gaufre"
   ],
-  "audio": "clip-12-audio.mp3",
-  "reply": "clip-12-reply.mp3"
+  "reply": "clip-12-reply.mp3",
+  "audio": "clip-12-audio.mp3"
  },
  {
   "a": "Glaçon",
@@ -155,8 +155,8 @@
   "variants": [
    "horloge"
   ],
-  "audio": "clip-14-audio.mp3",
-  "reply": "clip-14-reply.mp3"
+  "reply": "clip-14-reply.mp3",
+  "audio": "clip-14-audio.mp3"
  },
  {
   "a": "Humain",
@@ -166,8 +166,8 @@
   "variants": [
    "humain"
   ],
-  "audio": "clip-15-audio.mp3",
-  "reply": "clip-15-reply.mp3"
+  "reply": "clip-15-reply.mp3",
+  "audio": "clip-15-audio.mp3"
  },
  {
   "a": "Ivoire",
@@ -177,8 +177,8 @@
   "variants": [
    "ivoire"
   ],
-  "audio": "clip-16-audio.mp3",
-  "reply": "clip-16-reply.mp3"
+  "reply": "clip-16-reply.mp3",
+  "audio": "clip-16-audio.mp3"
  },
  {
   "a": "Île",
@@ -199,8 +199,8 @@
   "variants": [
    "javel"
   ],
-  "audio": "clip-18-audio.mp3",
-  "reply": "clip-18-reply.mp3"
+  "reply": "clip-18-reply.mp3",
+  "audio": "clip-18-audio.mp3"
  },
  {
   "a": "Jaune",
@@ -210,8 +210,8 @@
   "variants": [
    "jaune"
   ],
-  "audio": "clip-19-audio.mp3",
-  "reply": "clip-19-reply.mp3"
+  "reply": "clip-19-reply.mp3",
+  "audio": "clip-19-audio.mp3"
  },
  {
   "a": "Kiwi",
@@ -232,8 +232,8 @@
   "variants": [
    "kiosque"
   ],
-  "audio": "clip-21-audio.mp3",
-  "reply": "clip-21-reply.mp3"
+  "reply": "clip-21-reply.mp3",
+  "audio": "clip-21-audio.mp3"
  },
  {
   "a": "Luge",
@@ -254,8 +254,8 @@
   "variants": [
    "louche"
   ],
-  "audio": "clip-23-audio.mp3",
-  "reply": "clip-23-reply.mp3"
+  "reply": "clip-23-reply.mp3",
+  "audio": "clip-23-audio.mp3"
  },
  {
   "a": "Mangue",
@@ -265,8 +265,8 @@
   "variants": [
    "mangue"
   ],
-  "audio": "clip-24-audio.mp3",
-  "reply": "clip-24-reply.mp3"
+  "reply": "clip-24-reply.mp3",
+  "audio": "clip-24-audio.mp3"
  },
  {
   "a": "Miel",
@@ -287,8 +287,8 @@
   "variants": [
    "N'avais"
   ],
-  "audio": "clip-26-audio.mp3",
-  "reply": "clip-26-reply.mp3"
+  "reply": "clip-26-reply.mp3",
+  "audio": "clip-26-audio.mp3"
  },
  {
   "a": "Nutella",
@@ -298,8 +298,8 @@
   "variants": [
    "Nous telle a"
   ],
-  "audio": "clip-27-audio.mp3",
-  "reply": "clip-27-reply.mp3"
+  "reply": "clip-27-reply.mp3",
+  "audio": "clip-27-audio.mp3"
  },
  {
   "a": "Omelette",
@@ -309,8 +309,8 @@
   "variants": [
    "Omes l'ette"
   ],
-  "audio": "clip-28-audio.mp3",
-  "reply": "clip-28-reply.mp3"
+  "reply": "clip-28-reply.mp3",
+  "audio": "clip-28-audio.mp3"
  },
  {
   "a": "Oxygène",
@@ -320,8 +320,8 @@
   "variants": [
    "Oxigène"
   ],
-  "audio": "clip-29-audio.mp3",
-  "reply": "clip-29-reply.mp3"
+  "reply": "clip-29-reply.mp3",
+  "audio": "clip-29-audio.mp3"
  },
  {
   "a": "Poutine",
@@ -331,8 +331,8 @@
   "variants": [
    "Poutine"
   ],
-  "audio": "clip-30-audio.mp3",
-  "reply": "clip-30-reply.mp3"
+  "reply": "clip-30-reply.mp3",
+  "audio": "clip-30-audio.mp3"
  },
  {
   "a": "Patate",
@@ -342,8 +342,8 @@
   "variants": [
    "Patate"
   ],
-  "audio": "clip-31-audio.mp3",
-  "reply": "clip-31-reply.mp3"
+  "reply": "clip-31-reply.mp3",
+  "audio": "clip-31-audio.mp3"
  },
  {
   "a": "Québécois",
@@ -353,8 +353,8 @@
   "variants": [
    "Québécois"
   ],
-  "audio": "clip-32-audio.mp3",
-  "reply": "clip-32-reply.mp3"
+  "reply": "clip-32-reply.mp3",
+  "audio": "clip-32-audio.mp3"
  },
  {
   "a": "Quatre",
@@ -375,8 +375,8 @@
   "variants": [
    "Raclette"
   ],
-  "audio": "clip-34-audio.mp3",
-  "reply": "clip-34-reply.mp3"
+  "reply": "clip-34-reply.mp3",
+  "audio": "clip-34-audio.mp3"
  },
  {
   "a": "Ratatouille",
@@ -386,8 +386,8 @@
   "variants": [
    "Ratatouille"
   ],
-  "audio": "clip-35-audio.mp3",
-  "reply": "clip-35-reply.mp3"
+  "reply": "clip-35-reply.mp3",
+  "audio": "clip-35-audio.mp3"
  },
  {
   "a": "Saucisse",
@@ -397,8 +397,8 @@
   "variants": [
    "Saucisse"
   ],
-  "audio": "clip-36-audio.mp3",
-  "reply": "clip-36-reply.mp3"
+  "reply": "clip-36-reply.mp3",
+  "audio": "clip-36-audio.mp3"
  },
  {
   "a": "Sirop",
@@ -406,8 +406,8 @@
   "j": "Une autre cabane à sucre ?",
   "l": "S",
   "variants": [],
-  "audio": "clip-37-audio.mp3",
-  "reply": "clip-37-reply.mp3"
+  "reply": "clip-37-reply.mp3",
+  "audio": "clip-37-audio.mp3"
  },
  {
   "a": "Tourtière",
@@ -417,8 +417,8 @@
   "variants": [
    "Tourtière"
   ],
-  "audio": "clip-38-audio.mp3",
-  "reply": "clip-38-reply.mp3"
+  "reply": "clip-38-reply.mp3",
+  "audio": "clip-38-audio.mp3"
  },
  {
   "a": "Tomate",
@@ -428,8 +428,8 @@
   "variants": [
    "Tomate"
   ],
-  "audio": "clip-39-audio.mp3",
-  "reply": "clip-39-reply.mp3"
+  "reply": "clip-39-reply.mp3",
+  "audio": "clip-39-audio.mp3"
  },
  {
   "a": "Uniforme",
@@ -439,8 +439,8 @@
   "variants": [
    "Uniforme"
   ],
-  "audio": "clip-40-audio.mp3",
-  "reply": "clip-40-reply.mp3"
+  "reply": "clip-40-reply.mp3",
+  "audio": "clip-40-audio.mp3"
  },
  {
   "a": "Unique",
@@ -450,8 +450,8 @@
   "variants": [
    "Unique"
   ],
-  "audio": "clip-41-audio.mp3",
-  "reply": "clip-41-reply.mp3"
+  "reply": "clip-41-reply.mp3",
+  "audio": "clip-41-audio.mp3"
  },
  {
   "a": "Vélo",
@@ -461,8 +461,8 @@
   "variants": [
    "Vélo"
   ],
-  "audio": "clip-42-audio.mp3",
-  "reply": "clip-42-reply.mp3"
+  "reply": "clip-42-reply.mp3",
+  "audio": "clip-42-audio.mp3"
  },
  {
   "a": "Vie",
@@ -472,8 +472,8 @@
   "variants": [
    "Vie"
   ],
-  "audio": "clip-43-audio.mp3",
-  "reply": "clip-43-reply.mp3"
+  "reply": "clip-43-reply.mp3",
+  "audio": "clip-43-audio.mp3"
  },
  {
   "a": "Whisky",
@@ -483,8 +483,8 @@
   "variants": [
    "Whisky"
   ],
-  "audio": "clip-44-audio.mp3",
-  "reply": "clip-44-reply.mp3"
+  "reply": "clip-44-reply.mp3",
+  "audio": "clip-44-audio.mp3"
  },
  {
   "a": "Wagon",
@@ -494,8 +494,8 @@
   "variants": [
    "Wagon"
   ],
-  "audio": "clip-45-audio.mp3",
-  "reply": "clip-45-reply.mp3"
+  "reply": "clip-45-reply.mp3",
+  "audio": "clip-45-audio.mp3"
  },
  {
   "a": "Xénophobie",
@@ -516,8 +516,8 @@
   "variants": [
    "Xylophone"
   ],
-  "audio": "clip-47-audio.mp3",
-  "reply": "clip-47-reply.mp3"
+  "reply": "clip-47-reply.mp3",
+  "audio": "clip-47-audio.mp3"
  },
  {
   "a": "Yoga",
@@ -527,8 +527,8 @@
   "variants": [
    "Yoga"
   ],
-  "audio": "clip-48-audio.mp3",
-  "reply": "clip-48-reply.mp3"
+  "reply": "clip-48-reply.mp3",
+  "audio": "clip-48-audio.mp3"
  },
  {
   "a": "Yaourt",
@@ -538,8 +538,8 @@
   "variants": [
    "Yaourt"
   ],
-  "audio": "clip-49-audio.mp3",
-  "reply": "clip-49-reply.mp3"
+  "reply": "clip-49-reply.mp3",
+  "audio": "clip-49-audio.mp3"
  },
  {
   "a": "Zoo",
@@ -549,8 +549,8 @@
   "variants": [
    "Zoo"
   ],
-  "audio": "clip-50-audio.mp3",
-  "reply": "clip-50-reply.mp3"
+  "reply": "clip-50-reply.mp3",
+  "audio": "clip-50-audio.mp3"
  },
  {
   "a": "Zéro",
@@ -571,8 +571,8 @@
    "à vos cas"
   ],
   "l": "A",
-  "audio": "clip-52-audio.mp3",
-  "reply": "clip-52-reply.mp3"
+  "reply": "clip-52-reply.mp3",
+  "audio": "clip-52-audio.mp3"
  },
  {
   "a": "Banc",
@@ -580,8 +580,8 @@
   "j": "Les poissons restent debout.",
   "variants": [],
   "l": "B",
-  "audio": "clip-53-audio.mp3",
-  "reply": "clip-53-reply.mp3"
+  "reply": "clip-53-reply.mp3",
+  "audio": "clip-53-audio.mp3"
  },
  {
   "a": "Ciseaux",
@@ -589,8 +589,8 @@
   "j": "Ça coupe court !",
   "variants": [],
   "l": "C",
-  "audio": "clip-54-audio.mp3",
-  "reply": "clip-54-reply.mp3"
+  "reply": "clip-54-reply.mp3",
+  "audio": "clip-54-audio.mp3"
  },
  {
   "a": "Dent",
@@ -598,8 +598,8 @@
   "j": "Même la sagesse fait mal.",
   "variants": [],
   "l": "D",
-  "audio": "clip-55-audio.mp3",
-  "reply": "clip-55-reply.mp3"
+  "reply": "clip-55-reply.mp3",
+  "audio": "clip-55-audio.mp3"
  },
  {
   "a": "Escargot",
@@ -609,8 +609,8 @@
    "est ce cargo"
   ],
   "l": "E",
-  "audio": "clip-56-audio.mp3",
-  "reply": "clip-56-reply.mp3"
+  "reply": "clip-56-reply.mp3",
+  "audio": "clip-56-audio.mp3"
  },
  {
   "a": "Foudre",
@@ -618,8 +618,8 @@
   "j": "Quel coup de cœur !",
   "variants": [],
   "l": "F",
-  "audio": "clip-57-audio.mp3",
-  "reply": "clip-57-reply.mp3"
+  "reply": "clip-57-reply.mp3",
+  "audio": "clip-57-audio.mp3"
  },
  {
   "a": "Guitare",
@@ -627,8 +627,8 @@
   "j": "Gare aux voisins !",
   "variants": [],
   "l": "G",
-  "audio": "clip-58-audio.mp3",
-  "reply": "clip-58-reply.mp3"
+  "reply": "clip-58-reply.mp3",
+  "audio": "clip-58-audio.mp3"
  },
  {
   "a": "Hibou",
@@ -636,8 +636,8 @@
   "j": "Lui aussi veille tard.",
   "variants": [],
   "l": "H",
-  "audio": "clip-59-audio.mp3",
-  "reply": "clip-59-reply.mp3"
+  "reply": "clip-59-reply.mp3",
+  "audio": "clip-59-audio.mp3"
  },
  {
   "a": "Igloo",
@@ -656,8 +656,8 @@
   "j": "Je vois double !",
   "variants": [],
   "l": "J",
-  "audio": "clip-61-audio.mp3",
-  "reply": "clip-61-reply.mp3"
+  "reply": "clip-61-reply.mp3",
+  "audio": "clip-61-audio.mp3"
  },
  {
   "a": "Kangourou",
@@ -665,8 +665,8 @@
   "j": "Taxi avec poche !",
   "variants": [],
   "l": "K",
-  "audio": "clip-62-audio.mp3",
-  "reply": "clip-62-reply.mp3"
+  "reply": "clip-62-reply.mp3",
+  "audio": "clip-62-audio.mp3"
  },
  {
   "a": "Lune",
@@ -674,8 +674,8 @@
   "j": "On redescend sur Terre.",
   "variants": [],
   "l": "L",
-  "audio": "clip-63-audio.mp3",
-  "reply": "clip-63-reply.mp3"
+  "reply": "clip-63-reply.mp3",
+  "audio": "clip-63-audio.mp3"
  },
  {
   "a": "Marteau",
@@ -683,8 +683,8 @@
   "j": "Ça frappe fort !",
   "variants": [],
   "l": "M",
-  "audio": "clip-64-audio.mp3",
-  "reply": "clip-64-reply.mp3"
+  "reply": "clip-64-reply.mp3",
+  "audio": "clip-64-audio.mp3"
  },
  {
   "a": "Nuage",
@@ -692,8 +692,8 @@
   "j": "Mot de passe pluvieux.",
   "variants": [],
   "l": "N",
-  "audio": "clip-65-audio.mp3",
-  "reply": "clip-65-reply.mp3"
+  "reply": "clip-65-reply.mp3",
+  "audio": "clip-65-audio.mp3"
  },
  {
   "a": "Oignon",
@@ -703,8 +703,8 @@
    "ognon"
   ],
   "l": "O",
-  "audio": "clip-66-audio.mp3",
-  "reply": "clip-66-reply.mp3"
+  "reply": "clip-66-reply.mp3",
+  "audio": "clip-66-audio.mp3"
  },
  {
   "a": "Peigne",
@@ -712,8 +712,8 @@
   "j": "Pas besoin de dentiste.",
   "variants": [],
   "l": "P",
-  "audio": "clip-67-audio.mp3",
-  "reply": "clip-67-reply.mp3"
+  "reply": "clip-67-reply.mp3",
+  "audio": "clip-67-audio.mp3"
  },
  {
   "a": "Quille",
@@ -730,8 +730,8 @@
   "j": "Encore cinq minutes !",
   "variants": [],
   "l": "R",
-  "audio": "clip-69-audio.mp3",
-  "reply": "clip-69-reply.mp3"
+  "reply": "clip-69-reply.mp3",
+  "audio": "clip-69-audio.mp3"
  },
  {
   "a": "Soleil",
@@ -739,8 +739,8 @@
   "j": "Crème solaire, vite !",
   "variants": [],
   "l": "S",
-  "audio": "clip-70-audio.mp3",
-  "reply": "clip-70-reply.mp3"
+  "reply": "clip-70-reply.mp3",
+  "audio": "clip-70-audio.mp3"
  },
  {
   "a": "Timbre",
@@ -748,8 +748,8 @@
   "j": "Il voyage collé.",
   "variants": [],
   "l": "T",
-  "audio": "clip-71-audio.mp3",
-  "reply": "clip-71-reply.mp3"
+  "reply": "clip-71-reply.mp3",
+  "audio": "clip-71-audio.mp3"
  },
  {
   "a": "Volcan",
@@ -757,8 +757,8 @@
   "j": "Ça chauffe en studio !",
   "variants": [],
   "l": "V",
-  "audio": "clip-72-audio.mp3",
-  "reply": "clip-72-reply.mp3"
+  "reply": "clip-72-reply.mp3",
+  "audio": "clip-72-audio.mp3"
  },
  {
   "a": "Zèbre",
@@ -775,8 +775,8 @@
   "j": "Ça pique un peu !",
   "variants": [],
   "l": "A",
-  "audio": "clip-74-audio.mp3",
-  "reply": "clip-74-reply.mp3"
+  "reply": "clip-74-reply.mp3",
+  "audio": "clip-74-audio.mp3"
  },
  {
   "a": "Château",
@@ -786,8 +786,8 @@
    "chat tôt"
   ],
   "l": "C",
-  "audio": "clip-75-audio.mp3",
-  "reply": "clip-75-reply.mp3"
+  "reply": "clip-75-reply.mp3",
+  "audio": "clip-75-audio.mp3"
  },
  {
   "a": "Éponge",
@@ -804,8 +804,8 @@
   "j": "Quatre dents, quel appétit !",
   "variants": [],
   "l": "F",
-  "audio": "clip-77-audio.mp3",
-  "reply": "clip-77-reply.mp3"
+  "reply": "clip-77-reply.mp3",
+  "audio": "clip-77-audio.mp3"
  },
  {
   "a": "Horizon",
@@ -813,8 +813,8 @@
   "j": "Il recule encore !",
   "variants": [],
   "l": "H",
-  "audio": "clip-78-audio.mp3",
-  "reply": "clip-78-reply.mp3"
+  "reply": "clip-78-reply.mp3",
+  "audio": "clip-78-audio.mp3"
  },
  {
   "a": "Joker",
@@ -822,8 +822,8 @@
   "j": "Quel beau passe-droit !",
   "variants": [],
   "l": "J",
-  "audio": "clip-79-audio.mp3",
-  "reply": "clip-79-reply.mp3"
+  "reply": "clip-79-reply.mp3",
+  "audio": "clip-79-audio.mp3"
  },
  {
   "a": "Livre",
@@ -831,8 +831,8 @@
   "j": "Pas besoin d’oreiller.",
   "variants": [],
   "l": "L",
-  "audio": "clip-80-audio.mp3",
-  "reply": "clip-80-reply.mp3"
+  "reply": "clip-80-reply.mp3",
+  "audio": "clip-80-audio.mp3"
  },
  {
   "a": "Miroir",
@@ -840,8 +840,8 @@
   "j": "Quelle belle réponse !",
   "variants": [],
   "l": "M",
-  "audio": "clip-81-audio.mp3",
-  "reply": "clip-81-reply.mp3"
+  "reply": "clip-81-reply.mp3",
+  "audio": "clip-81-audio.mp3"
  },
  {
   "a": "Neige",
@@ -849,8 +849,8 @@
   "j": "Bienvenue à Montréal !",
   "variants": [],
   "l": "N",
-  "audio": "clip-82-audio.mp3",
-  "reply": "clip-82-reply.mp3"
+  "reply": "clip-82-reply.mp3",
+  "audio": "clip-82-audio.mp3"
  },
  {
   "a": "Oreiller",
@@ -858,8 +858,8 @@
   "j": "Pause sieste refusée !",
   "variants": [],
   "l": "O",
-  "audio": "clip-83-audio.mp3",
-  "reply": "clip-83-reply.mp3"
+  "reply": "clip-83-reply.mp3",
+  "audio": "clip-83-audio.mp3"
  },
  {
   "a": "Parapluie",
@@ -867,8 +867,8 @@
   "j": "Sauf par grand vent !",
   "variants": [],
   "l": "P",
-  "audio": "clip-84-audio.mp3",
-  "reply": "clip-84-reply.mp3"
+  "reply": "clip-84-reply.mp3",
+  "audio": "clip-84-audio.mp3"
  },
  {
   "a": "Québec",
@@ -876,8 +876,8 @@
   "j": "On joue à domicile !",
   "variants": [],
   "l": "Q",
-  "audio": "clip-85-audio.mp3",
-  "reply": "clip-85-reply.mp3"
+  "reply": "clip-85-reply.mp3",
+  "audio": "clip-85-audio.mp3"
  },
  {
   "a": "Raisin",
@@ -885,8 +885,8 @@
   "j": "Il finit parfois sec.",
   "variants": [],
   "l": "R",
-  "audio": "clip-86-audio.mp3",
-  "reply": "clip-86-reply.mp3"
+  "reply": "clip-86-reply.mp3",
+  "audio": "clip-86-audio.mp3"
  },
  {
   "a": "Sablier",
@@ -894,8 +894,8 @@
   "j": "Retourne-moi ça !",
   "variants": [],
   "l": "S",
-  "audio": "clip-87-audio.mp3",
-  "reply": "clip-87-reply.mp3"
+  "reply": "clip-87-reply.mp3",
+  "audio": "clip-87-audio.mp3"
  },
  {
   "a": "Tortue",
@@ -903,8 +903,8 @@
   "j": "Lentement mais sûrement !",
   "variants": [],
   "l": "T",
-  "audio": "clip-88-audio.mp3",
-  "reply": "clip-88-reply.mp3"
+  "reply": "clip-88-reply.mp3",
+  "audio": "clip-88-audio.mp3"
  },
  {
   "a": "Usine",
@@ -912,8 +912,8 @@
   "j": "Ça roule ici !",
   "variants": [],
   "l": "U",
-  "audio": "clip-89-audio.mp3",
-  "reply": "clip-89-reply.mp3"
+  "reply": "clip-89-reply.mp3",
+  "audio": "clip-89-audio.mp3"
  },
  {
   "a": "Violon",
@@ -921,8 +921,8 @@
   "j": "Un petit air triste ?",
   "variants": [],
   "l": "V",
-  "audio": "clip-90-audio.mp3",
-  "reply": "clip-90-reply.mp3"
+  "reply": "clip-90-reply.mp3",
+  "audio": "clip-90-audio.mp3"
  },
  {
   "a": "Wifi",
@@ -932,8 +932,8 @@
    "wi fi"
   ],
   "l": "W",
-  "audio": "clip-91-audio.mp3",
-  "reply": "clip-91-reply.mp3"
+  "reply": "clip-91-reply.mp3",
+  "audio": "clip-91-audio.mp3"
  },
  {
   "a": "Xénon",
@@ -950,7 +950,7 @@
   "j": "Photo floue garantie !",
   "variants": [],
   "l": "Y",
-  "audio": "clip-93-audio.mp3",
-  "reply": "clip-93-reply.mp3"
+  "reply": "clip-93-reply.mp3",
+  "audio": "clip-93-audio.mp3"
  }
 ]
