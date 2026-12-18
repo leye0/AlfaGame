@@ -38,7 +38,11 @@ with sync_playwright() as pw:
   if i==0:
    p.wait_for_function("(media.src.includes('reply.mp3')||media.src.includes('take-chuckle.mp3'))&&media.currentTime>0.2")
    assert p.inner_text('#letter')=='B'
-   p.wait_for_timeout(350)
+   assert p.locator('#round.banter').count()==1
+   frozen=p.inner_text('time'),p.locator('#bar').get_attribute('style')
+   p.wait_for_timeout(450)
+   assert frozen==(p.inner_text('time'),p.locator('#bar').get_attribute('style'))
+   print(engine,'OK chrono et barre figés pendant la blague')
    p.tap('#repeat')
    p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2")
  assert p.inner_text('#letter')=='G'

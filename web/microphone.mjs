@@ -30,7 +30,7 @@ export async function transcribe(token,bytes,signal,format='wav'){
 }
 // WebRTC VAD takes exactly 20 ms of 16 kHz signed PCM, independently
 // of the browser's sample rate and AudioWorklet block boundaries.
-export function segment(rate,emit,onSpeech){
+export function segment(rate,emit,onSpeech,lead=null){
  const vad=createVad(),frame=new Float32Array(Math.round(rate/50)),pcm=new Int16Array(320)
  const frames=[],votes=[]
  let pos=0,elapsed=0,started=false,finished=false,quiet=0
@@ -45,7 +45,13 @@ export function segment(rate,emit,onSpeech){
    const gain=Math.min(16,.65/peak)
    for(let i=0;i<samples.length;i++)samples[i]*=gain
   }
-  emit(wav(samples,rate))
+  // Only attach the lead-in to answers that started right away.
+  // The end of the host's voice can never trigger a request on its own.
+  if(lead?.length&&elapsed===frames.length*20){
+   const joined=new Float32Array(lead.length+samples.length)
+   joined.set(lead);joined.set(samples,lead.length)
+   emit(wav(joined,rate))
+  }else emit(wav(samples,rate))
   return true
  }
  function analyse(){
@@ -88,7 +94,23 @@ const loaded=new WeakMap()
 export function microphone(){
  let stream,node,source,ctx,reader,detect,version=0,pending,manual,limit,watch
  const live=()=>stream?.getAudioTracks()[0]?.readyState==='live'
+ let lead=null
+ function prime(){
+  if(!live()||!ctx)return
+  disarm();resume()
+  const ring=new Float32Array(Math.round(ctx.sampleRate*.15))
+  let written=0
+  reader=data=>{
+   for(const x of data)ring[written++%ring.length]=x
+  }
+  lead=()=>{
+   const start=Math.max(0,written-ring.length),out=new Float32Array(written-start)
+   for(let i=start;i<written;i++)out[i-start]=ring[i%ring.length]
+   return out
+  }
+ }
  function disarm(){
+  lead=null
   reader=detect=null
   clearTimeout(limit);clearTimeout(watch)
   const old=manual;manual=null
@@ -153,10 +175,10 @@ export function microphone(){
    .finally(()=>{clearTimeout(timer);if(id===version)pending=null})
   return pending
  }
- function arm(cb,onSpeech,meter,quiet){
+ function arm(cb,onSpeech,meter,quiet,prefix=null){
   if(!live())return false
   disarm();resume()
-  detect=ctx&&segment(ctx.sampleRate,bytes=>{disarm();cb(bytes)},onSpeech)
+  detect=ctx&&segment(ctx.sampleRate,bytes=>{disarm();cb(bytes)},onSpeech,prefix)
   let peak=0,frames=0
   reader=data=>{
    let sq=0
@@ -203,7 +225,7 @@ export function microphone(){
  function send(){
   if(manual?.state==='recording')manual.stop()
  }
- return {open,arm,record,send,live,resume,disarm,release,
+ return {open,arm,record,send,live,resume,disarm,release,prime,leadIn:()=>lead?.(),
   flush(){return detect?.finish()||false},
   get recording(){return !!manual},
   pause(value){disarm();stream?.getAudioTracks().forEach(t=>t.enabled=!value);if(!value)resume()}

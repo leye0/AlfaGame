@@ -1,0 +1,39 @@
+name: Contrôle de l’arbitre multimodal
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/referee.yml']
+permissions:
+  contents: read
+jobs:
+  referee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install imageio-ffmpeg
+          ffmpeg=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          "$ffmpeg" -loglevel error -i web/clip-57-reply.mp3 -t 0.72 -ar 16000 -ac 1 /tmp/Foudre.wav
+          "$ffmpeg" -loglevel error -i web/clip-63-reply.mp3 -t 0.61 -ar 16000 -ac 1 /tmp/Lune.wav
+      - env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {judge} from './web/referee.mjs'
+          import {readFileSync} from 'node:fs'
+          const cases=[
+           ['Foudre','Elle frappe pendant un orage.','Faudreau.','Foudre',true],
+           ['Lune','Elle change de phase.','LYNN','Lune',true],
+           ['Livre','On tourne ses pages.','Lune','Lune',false],
+           ['Horloge','Elle indique l’heure.','*Bruit de bruit*',null,null]]
+          for(const [a,q,h,clip,want] of cases){
+           const bytes=readFileSync('/tmp/'+(clip||'Lune')+'.wav')
+           if(!clip)bytes.fill(0,78)
+           const t=Date.now()
+           try{
+            const got=await judge({a,q,l:a[0]},[h],process.env.OPENROUTER_API_KEY,{bytes,format:'wav'})
+            console.log('VERDICT',a,got,Date.now()-t)
+            if(got!==want)process.exitCode=1
+           }catch(e){console.log('VERDICT',a,e.message,Date.now()-t);process.exitCode=1}
+          }
+          JS

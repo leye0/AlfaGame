@@ -1,11 +1,11 @@
 import {checkTranscript,prompts,rotation} from './reprompt.mjs'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
-import {microphone,transcribe} from './microphone.mjs?vad=1'
+import {microphone,transcribe} from './microphone.mjs?ear=1'
 import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
 import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?lex=383'
+import {judge} from './referee.mjs?ear=1'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
@@ -247,7 +247,8 @@ function change(next){
  if(phase==='listen')responseLeft-=now-stamp
  phase=next;stamp=now
  if(phase!=='listen')delete ui.origin.dataset.seconds
- const locked=!['question','listen'].includes(phase)
+ ui.round.classList.toggle('banter',phase==='banter')
+ const locked=!['banter','question','listen'].includes(phase)
  for(const el of [ui.repeat,ui.mode,ui.listen,$('form button')])el.disabled=locked
  ui.pass.disabled=locked
  ui.pass.textContent='Passer ›'
@@ -289,7 +290,7 @@ async function start(){
  notice=''
  const opening=mic?requestMic().catch(e=>{if(mic&&phase==='start')fallback(micProblem(e))}):Promise.resolve()
  unlock();startCrowd()
- ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Voix'
+ delete ui.last.dataset.verdict;ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Voix'
  if(!direct)prepare()
  misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
@@ -336,7 +337,7 @@ function drawRail(advance){
  }
 }
 function ask(correction=null){
- cancel();change('question');paint()
+ cancel();change(correction&&enabled?'banter':'question');paint()
  if(phase==='end')return
  const advance=!deck[idx].chosen
  if(advance){
@@ -358,7 +359,9 @@ function ask(correction=null){
  ui.listen.querySelector('b').textContent='Répondre'
  if(!mic)input.focus({preventScroll:true})
  const read=()=>{
+  if(phase==='banter')change('question')
   if(phase!=='question')return
+  if(mic&&enabled)recorder.prime()
   ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
   speak('Lettre '+row.l+'. '+row.q,row.audio,listen)
  }
@@ -368,7 +371,8 @@ function ask(correction=null){
  }else read()
 }
 function listen(){
- if(!['listen','question'].includes(phase))return
+ if(!['listen','question','banter'].includes(phase))return
+ const prefix=recorder.leadIn()
  stop();change('listen')
  if(responseLeft<=0)return expireResponse()
  if(!mic)return
@@ -379,7 +383,7 @@ function listen(){
   ui.feedback.textContent='Réponse détectée'
  },level,reason=>{
   ui.feedback.textContent=reason==='muted'?'Micro interrompu. Touche Enregistrer.':'Pas de signal détecté. Touche Enregistrer.'
- })
+ },prefix)
  if(!armed)return fallback('Micro interrompu.')
  ui.listen.classList.add('live')
  ui.listen.querySelector('b').textContent='Enregistrer'
@@ -398,6 +402,7 @@ function repeatRequest(){
  try{localStorage.alfaPrompt=(prompts.indexOf(line)+1)%prompts.length}catch{}
  ui.feedback.textContent=line.text
  ui.listen.querySelector('b').textContent='À répéter'
+ if(mic&&enabled)recorder.prime()
  speak(line.text,line.file,()=>{
   if(epoch!==id||phase!=='retry')return
   change('listen')
@@ -418,7 +423,7 @@ async function submitAudio(bytes,format='wav'){
   const checked=checkTranscript(row,text)
   if(checked.retry)return repeatRequest()
   change('listen')
-  return answer([checked.text],false,true)
+  return answer([checked.text],false,{bytes,format})
  }
  change('listen')
  if(error&&++errors>=2)return fallback(error)
@@ -432,7 +437,7 @@ function fallback(reason){
 }
 ui.listen.onclick=()=>{
  recorder.resume()
- if(phase==='question')return listen()
+ if(phase==='question'||phase==='banter')return listen()
  if(phase!=='listen')return
  if(recorder.recording)return recorder.send()
  const fail=()=>{if(phase==='listen'){listen();ui.feedback.textContent='Enregistrement impossible. Réessaie ou utilise le clavier.'}}
@@ -453,8 +458,9 @@ ui.mode.onclick=async()=>{
 ui.repeat.onclick=()=>{unlock();ask()}
 $('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())answer([input.value.trim()])}
 ui.pass.onclick=()=>answer([],true)
-async function answer(heard,skip=false,spoken=false){
- if(!['listen','question'].includes(phase))return
+async function answer(heard,skip=false,audio=null){
+ const spoken=!!audio
+ if(!['listen','question','banter'].includes(phase))return
  change('judge');cancel()
  if(remaining<=0)return finish()
  const id=epoch,start=performance.now()
@@ -463,9 +469,20 @@ async function answer(heard,skip=false,spoken=false){
  if(!skip&&!ok){
   const decision=spoken?oralVerdict(row,heard):'IA'
   if(decision==='IA'&&token){
-   ui.feedback.textContent='« '+heard[0]+' » …'
-   try{ok=await judge(row,heard,token);via='IA'}
-   catch{via='indisponible'}
+   ui.feedback.textContent=spoken?'L’arbitre réécoute…':'L’arbitre vérifie…'
+   try{
+    ok=await judge(row,heard,token,audio)
+    via=spoken?'IA audio':'IA texte'
+   }catch{
+    ok=null;via='indisponible'
+   }
+   if(epoch!==id)return
+   if(ok===null){
+    change('listen')
+    listen()
+    if(phase==='listen')ui.feedback.textContent=via==='indisponible'?'Arbitre indisponible · Réessaie':'Réponse incertaine · Réessaie'
+    return
+   }
   }else{
    ok=decision==='lexique'||decision==='orthographe'||decision==='phonétique'
    via=decision==='IA'?'local':decision
@@ -478,6 +495,7 @@ async function answer(heard,skip=false,spoken=false){
  if(ok)score++
  ui.score.textContent=score;ui.combo.textContent=combo
  session('playback');fx(ok?'good':'bad')
+ ui.last.dataset.verdict=via
  ui.last.className=ok?'hit':'miss'
  ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?(heard[0]==='Temps écoulé'?'Temps écoulé':'Passé'):'✕  '+heard[0].slice(0,24))+'  →  '+row.a
  const quip=banter?.buf&&banter.positive===ok&&enabled?banter:null
@@ -501,7 +519,7 @@ ui.retryAudio.onclick=()=>{
  ui.retryAudio.hidden=true
  if(!enabled)ui.sound.click()
  unlock()
- if(['question','listen'].includes(phase))ask()
+ if(['banter','question','listen'].includes(phase))ask()
  else if(phase==='home')ui.testVoice.click()
 }
 ui.sound.onclick=()=>{

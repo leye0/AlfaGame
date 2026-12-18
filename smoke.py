@@ -108,9 +108,12 @@ with sync_playwright() as pw:
   request=route.request.post_data_json
   if not request.get('model','').startswith('google/'):
    return route.fallback()
-  data=json.loads(request['messages'][1]['content'])
+  parts=request['messages'][1]['content']
+  assert parts[1]['type']=='input_audio' and parts[1]['input_audio']['data'].startswith('UklG')
+  data=json.loads(parts[0]['text'])
   judged.append((data['cible'],data['transcriptions'][0]))
-  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]})
+  verdict='2' if data['transcriptions'][0]=='*Bruit de bruit*' else '1'
+  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':verdict}}]})
  p.route('**/chat/completions',referee)
  p.unroute('**/pack.json')
  fixtures=[dict(l=l,a=a,q='Question '+a,j='') for l,a in zip('ABCDEF',['Acteur','Ballon','Carotte','Dent','Époux','Fou'])]
@@ -125,6 +128,10 @@ with sync_playwright() as pw:
    p.wait_for_function("document.querySelector('#feedback').textContent.includes('Pourriez-vous')")
    p.wait_for_selector('.live')
    assert p.inner_text('#combo')=='1' and p.inner_text('#score')=='1'
+  if letter=='D':
+   p.evaluate("say('*Bruit de bruit*')")
+   p.wait_for_function("document.querySelector('#feedback').textContent.includes('incertaine')")
+   assert p.inner_text('#score')=='2' and p.inner_text('#letter')=='C'
   p.evaluate('(word)=>say(word)',word)
   p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
  assert p.inner_text('#score')=='5' and p.inner_text('#combo')=='5'
@@ -136,9 +143,9 @@ with sync_playwright() as pw:
  assert p.inner_text('#score')=='6'
  assert p.locator('#rail .hit').count()==4
  assert not errors,errors
- assert judged==[('Ballon','allons'),('Carotte','tiens carotte je crois')],judged
+ assert judged==[('Ballon','allons'),('Carotte','*Bruit de bruit*'),('Carotte','tiens carotte je crois')],judged
  p.unroute('**/chat/completions')
- print('OK 6/6 micro et clavier, flexions locales et deux appels au juge')
+ print('OK 6/6 micro et clavier, flexions locales et réécoute audio et réponse incertaine')
  p.unroute('**/pack.json')
  p.route('**/pack.json',lambda r:r.fulfill(json=[]))
 

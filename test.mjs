@@ -171,3 +171,16 @@ test('neuf répliques et neuf fichiers avant de recommencer',()=>{
  for(const x of cycle)assert.ok(readFileSync('web/'+x.file).length>1000)
  assert.equal(next(),prompts[0])
 })
+test('avance micro de 150 ms conservée, sans auto-déclenchement par la fin de la question',()=>{
+ const rate=16000,lead=new Float32Array(2400).fill(.21)
+ const voice=Float32Array.from({length:4800},(_,i)=>.18*Math.sin(i*2*Math.PI*(180+60*i/rate)/rate)+.07*Math.sin(i*2*Math.PI*620/rate))
+ let clip
+ const feed=segment(rate,b=>clip=b,()=>{},lead)
+ feed(voice);feed(new Float32Array(32000))
+ const pcm=new DataView(clip.buffer)
+ assert.equal(pcm.getInt16(44,true),Math.trunc(.21*32767))
+ assert.equal(pcm.getInt16(44+2*2399,true),Math.trunc(.21*32767))
+ assert.equal(pcm.getInt16(44+2*2400,true),0)
+ const silent=segment(rate,()=>assert.fail('Envoi sans joueur'),()=>assert.fail('Détection sans joueur'),voice.slice(0,2400))
+ silent(new Float32Array(32000))
+})

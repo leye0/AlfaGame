@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090624">
 <title>AlfaGame • Le grand alphabet</title>
-<link rel="stylesheet" href="style.css?vad=1">
+<link rel="stylesheet" href="style.css?ear=1">
 <body>
 <div class="stage"><div class="lights"></div><div class="floor"></div></div>
 <main inert>
@@ -32,7 +32,7 @@
 </section>
 <section id="end" hidden><div class="over">✦ &nbsp; FIN DU CHRONO &nbsp; ✦</div><h1 id="total"></h1><h2 id="summary"></h2><p id="detail"></p><div id="history"></div><button class="primary" id="again">Rejouer ↻</button><button id="homeBtn">Accueil</button></section>
 </main>
-<dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Tu as huit secondes pour répondre après la lecture. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Si la jauge reste vide, touche « Enregistrer », parle, puis touche « Envoyer ». Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>Le micro reste ouvert pendant la partie. Seuls les courts extraits détectés pendant l’écoute sont envoyés à Whisper sur OpenRouter. Le clavier coupe le micro.<br><br><small>Prononciations et accords adaptés de <a style="color:inherit" href="https://www.lexique.org/databases/Lexique383/" target="_blank" rel="noopener">Lexique 3.83</a>, B. New, C. Pallier et coll. Extrait compressé sous <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
+<dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Tu as huit secondes pour répondre après la lecture. Chaque bonne réponse vaut un point. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Si la jauge reste vide, touche « Enregistrer », parle, puis touche « Envoyer ». Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>Le micro reste ouvert pendant la partie. Le jeu garde les 150 dernières millisecondes de la question pour capter le début de ta réponse. Les extraits sont envoyés à Whisper via OpenRouter. En cas de doute, Gemini réécoute le même extrait. Le chrono s’arrête pendant les blagues et la vérification. Le clavier coupe le micro.<br><br><small>Prononciations et accords adaptés de <a style="color:inherit" href="https://www.lexique.org/databases/Lexique383/" target="_blank" rel="noopener">Lexique 3.83</a>, B. New, C. Pallier et coll. Extrait compressé sous <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
 <dialog id="gate" aria-labelledby="gateTitle" open>
 <div class="lockmark"><svg viewBox="0 0 24 24" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
 <div class="over">✦ &nbsp; ALFAGAME &nbsp; ✦</div>
@@ -49,5 +49,5 @@
 </form>
 <p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?vad=1"></script>
+<script type="module" src="game.mjs?ear=1"></script>
 </body></html>
