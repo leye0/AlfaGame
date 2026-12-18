@@ -6,31 +6,38 @@ async function api(path, body){
   method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
   body:JSON.stringify(body),signal:AbortSignal.timeout(120000)
  })
- if(!r.ok) throw Error(path+' HTTP '+r.status)
+ if(!r.ok){
+  const err=await r.json().catch(()=>({}))
+  throw Error(path+' HTTP '+r.status+' '+String(err.error?.message).replaceAll(key,'***').slice(0,180))
+ }
  return r
 }
 const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const catalog=await (await fetch('https://openrouter.ai/api/v1/models')).json()
+const models=catalog.data.map(x=>x.id).filter(id=>/^xiaomi\/mimo-.*pro$/i.test(id)).sort().reverse()
+console.log('MiMo Pro',models)
+const model=models[0]||'xiaomi/mimo-v2.6-pro'
 const rows=[]
 for(const group of ['ABCDEFGHIJKLM','NOPQRSTUVWXYZ']){
  const r=await api('chat/completions',{
-  model:'xiaomi/mimo-v2.5-pro',max_tokens:7000,
-  messages:[{role:'user',content:`Auteur de quiz radio francophone québécois. Invente deux devinettes originales par initiale de ${group}, faciles à moyennes. Réponse unique évidente et connue au Québec, nom commun au singulier, verbe ou nom propre. Pour les lettres rares accepte un lieu. Varie sciences, cuisine, double sens, sport, culture, vie courante. Français naturel, vif, 5 à 11 mots, sans donner la réponse, sans abréviation. Vérifie faits et initiales (É = E). Renvoie uniquement un tableau JSON de 26 paires ["réponse","définition"].`}]
+  model,max_tokens:7000,
+  messages:[{role:'user',content:`Auteur de quiz radio francophone québécois. Invente deux devinettes originales par initiale de ${group}, faciles à moyennes. Réponse unique évidente et connue au Québec, nom commun au singulier, verbe ou nom propre. Pour les lettres rares accepte un lieu. Varie sciences, cuisine, double sens, sport, culture, vie courante. Français naturel, vif, 5 à 11 mots, sans donner la réponse, sans abréviation. Vérifie faits et initiales (É = E). Renvoie uniquement un tableau JSON de 26 triplets ["réponse","définition","chute"]. La chute est une mini blague orale de 2 à 5 mots liée au mot révélé, bienveillante, sans répéter la réponse, humoristique même si on a passé. Exemple pour escargot : "Il arrive demain !".`}]
  })
  const s=(await r.json()).choices[0].message.content
  for(const pair of JSON.parse(s.slice(s.indexOf('['),s.lastIndexOf(']')+1))){
-  if(!Array.isArray(pair)||pair.length!==2||pair.some(x=>typeof x!=='string'))continue
-  const [a,q]=pair.map(x=>x.trim())
+  if(!Array.isArray(pair)||pair.length!==3||pair.some(x=>typeof x!=='string'))continue
+  const [a,q,j]=pair.map(x=>x.trim())
   const l=a.normalize('NFD')[0]?.toUpperCase()
   if(!l||!group.includes(l)||!/^\p{L}[\p{L} ’'-]{1,25}$/u.test(a)||q.length<12||q.length>94||q.toLowerCase().includes(a.toLowerCase()))continue
   if(rows.some(x=>x.a.toLowerCase()===a.toLowerCase())||rows.filter(x=>x.l===l).length>=2)continue
-  rows.push({l,a,q})
+  rows.push({l,a,q,j:j.length<=45?j:""})
  }
 }
 if(rows.length<26)throw Error('Trop peu de définitions valides')
 const names='a bé cé dé e effe gé ache i ji ka elle aime enne o pé ku erre esse té u vé double-vé ix i-grec zède'.split(' ')
-async function voice(row,format){
+async function voice(row,format,reply=false){
  const r=await api('audio/speech',{model:'hexgrad/kokoro-82m',voice:'ff_siwis',
-  input:'Lettre '+names[letters.indexOf(row.l)]+'. '+row.q,response_format:format})
+  input:reply?row.a+' ! '+row.j:'Lettre '+names[letters.indexOf(row.l)]+'. '+row.q,response_format:format})
  let b=Buffer.from(await r.arrayBuffer())
  if(b.length<900||r.headers.get('content-type')?.includes('json'))throw Error('Son invalide')
  if(format==='pcm'){
@@ -38,7 +45,7 @@ async function voice(row,format){
   h.writeUInt32LE(b.length+36,4);h.writeUInt32LE(b.length,40)
   b=Buffer.concat([h,b])
  }
- row.audio='data:audio/'+(format==='pcm'?'wav':'mpeg')+';base64,'+b.toString('base64')
+ row[reply?'reply':'audio']='data:audio/'+(format==='pcm'?'wav':'mpeg')+';base64,'+b.toString('base64')
 }
 let fmt='mp3'
 try{await voice(rows[0],fmt)}catch(e){
@@ -46,11 +53,11 @@ try{await voice(rows[0],fmt)}catch(e){
  try{await voice(rows[0],fmt)}catch(e){console.warn(e.message);fmt=null}
 }
 if(fmt){
- const queue=rows.slice(1)
+ const queue=[...rows.slice(1).map(x=>[x,false]),...rows.map(x=>[x,true])]
  async function worker(){
-  while(queue.length)await voice(queue.shift(),fmt).catch(e=>console.warn(e.message))
+  while(queue.length){const [row,reply]=queue.shift(); await voice(row,fmt,reply).catch(e=>console.warn(e.message))}
  }
  await Promise.all([worker(),worker(),worker()])
 }
-console.log(rows.length,'questions,',rows.filter(x=>x.audio).length,'voix')
+console.log(rows.length,'questions,',rows.filter(x=>x.audio).length,'voix',rows.filter(x=>x.reply).length,'répliques')
 writeFileSync('web/pack.json',JSON.stringify(rows))
