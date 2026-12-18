@@ -64,11 +64,17 @@ export function stop(){
  if(source){source.onended=null;source.stop();source=null}
  window.speechSynthesis?.cancel()
 }
-export function speak(text,file,cb){
+export function speak(text,file,cb,onStart){
  stop()
- if(!enabled)return cb()
+ if(!enabled){onStart?.();return cb()}
  unlock()
  const id=serial,clip=typeof file==='string'?buffers.get(file):file
+ let started=false
+ function begin(){
+  if(serial!==id||started)return
+  started=true
+  onStart?.()
+ }
  const retry=document.getElementById('retryAudio')
  done=cb
  function finish(){
@@ -88,7 +94,7 @@ export function speak(text,file,cb){
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang===line.lang)||voices[0]||null
   line.onend=finish;line.onerror=failed
-  line.onstart=()=>clearTimeout(timer)
+  line.onstart=()=>{clearTimeout(timer);begin()}
   timer=setTimeout(()=>{if(!speechSynthesis.speaking)failed()},5000)
   speechSynthesis.speak(line)
  }
@@ -97,7 +103,7 @@ export function speak(text,file,cb){
   if(id!==serial||fallbackUsed)return
   fallbackUsed=true;detach()
   if(ctx?.state==='running'&&clip?.buffer){
-   source=play(clip.buffer);source.onended=finish
+   source=play(clip.buffer);source.onended=finish;begin()
   }else synthetic()
  }
  if(!file)return synthetic()
@@ -116,6 +122,7 @@ export function speak(text,file,cb){
  }
  player.onplaying=()=>{
   if(id!==serial)return
+  begin()
   retry.hidden=true
   clearTimeout(timer)
   lastTime=-1;watch()

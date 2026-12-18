@@ -28,6 +28,9 @@ export async function transcribe(token,bytes,signal,format='wav'){
  if(!r.ok)throw Object.assign(Error('Transcription HTTP '+r.status),{status:r.status})
  return String((await r.json()).text||'').trim()
 }
+// RMS of the raw signal, before normalization. Require at least 80 ms
+// above -44 dBFS in addition to WebRTC's speech decision.
+const minRms=10**(-44/20)
 // WebRTC VAD takes exactly 20 ms of 16 kHz signed PCM, independently
 // of the browser's sample rate and AudioWorklet block boundaries.
 export function segment(rate,emit,onSpeech,lead=null){
@@ -67,13 +70,13 @@ export function segment(rate,emit,onSpeech,lead=null){
   }
   const level=Math.sqrt(sq/320)
   // Ignore the VAD's trailing positive frames if the signal is already silent.
-  const voice=vad?vad(pcm)&&level>.0015:level>.009
+  const voice=vad?vad(pcm)&&level>.003:level>.009
   frames.push(frame.slice())
   if(!started){
    if(frames.length>22)frames.shift()
-   votes.push(Number(voice))
+   votes.push(voice?level:0)
    if(votes.length>12)votes.shift()
-   if(votes.reduce((a,b)=>a+b,0)<(vad?6:9))return
+   if(votes.filter(Boolean).length<(vad?6:9)||votes.filter(v=>v>=minRms).length<4)return
    started=true;onSpeech()
   }
   quiet=voice?0:quiet+20
@@ -201,6 +204,15 @@ export function microphone(){
    const mimeType=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']
     .find(t=>MediaRecorder.isTypeSupported(t))
    const rec=manual=new MediaRecorder(stream,mimeType?{mimeType}:undefined)
+   // If the Web Audio tap is working, check manual captures too.
+   // Keep MediaRecorder available when Web Audio delivers no samples.
+   let measured=0,loud=0
+   reader=data=>{
+    let sum=0
+    for(const x of data)sum+=x*x
+    measured+=data.length
+    if(sum>=data.length*minRms*minRms)loud+=data.length
+   }
    const parts=[]
    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
    const error=()=>{if(manual===rec){disarm();fail()}}
@@ -208,6 +220,12 @@ export function microphone(){
    rec.onstop=async()=>{
     if(manual!==rec)return
     clearTimeout(limit)
+    reader=null
+    if(measured&&loud<ctx.sampleRate*.08){
+     manual=null
+     fail('quiet')
+     return
+    }
     try{
      const blob=new Blob(parts,{type:rec.mimeType})
      if(blob.size<300)return error()

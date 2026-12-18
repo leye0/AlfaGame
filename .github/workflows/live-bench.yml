@@ -1,4 +1,4 @@
-name: Culture générale au Québec et en France
+name: Culture générale familiale au Québec et en France
 on:
   workflow_dispatch:
   push:

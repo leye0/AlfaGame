@@ -20,9 +20,10 @@ test('dictée et faux positifs',()=>{
 })
 import {parseLine} from './web/live.mjs'
 test('filtrage des questions en direct',()=>{
- const line='Éclair|Il illumine le ciel pendant un orage.|Ça flash !|'
+ const line='Éclair|Quel phénomène illumine le ciel pendant un orage ?|Ça flash !|'
  assert.equal(parseLine(line,'EF',new Set()).l,'E')
  assert.equal(parseLine('Arbre|Forêt et nature|Quel arbre !','A',new Set()),undefined)
+ assert.equal(parseLine('Arbre|On le trouve souvent dans une forêt.|Bravo !','A',new Set()),undefined)
  assert.equal(parseLine(line,'AB',new Set()),undefined)
  assert.equal(parseLine(line,'EF',new Set(['eclair'])),undefined)
  assert.equal(parseLine('Éclair|Un éclair dans le ciel.|Bravo !|','E',new Set()),undefined)
@@ -35,7 +36,7 @@ test('dix lettres en avance, passage de Z à A et exclusion des doublons',async 
   if(url.endsWith('speech'))return new Response(new Uint8Array(1024))
   const group=JSON.parse(opts.body).messages[0].content.match(/ordre : ([A-Z]+)/)[1]
   groups.push(group)
-  const content=[...group].map(l=>l+'nom|Un indice ici assez long '+l+'.|Une blague !|').join('\n')
+  const content=[...group].map(l=>l+'nom|Quel est le mot à découvrir en '+l+' ?|Une blague !|').join('\n')
   return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n')
  })
  let count
@@ -199,7 +200,7 @@ test('MiMo remplace les mots et indices récents sans exemples imposés',async t
   if(url.endsWith('/speech'))return new Response(new Uint8Array(1024))
   const prompt=JSON.parse(opts.body).messages[0].content
   calls.push(prompt)
-  const content=calls.length===1?'Arbre|On le trouve en forêt.|Bravo !|\nBallon|Indice que nous avons déjà entendu ici.|Super !|\nCrayon|Sa mine disparaît sur le papier.|Bonne mine !|\nDomino|Une pièce peut faire tomber toutes les autres.|En cascade !|':'Agenda|On y note tous ses rendez-vous.|Bien noté !|\nBoussole|Elle garde le nord en toutes circonstances.|Bien vu !|'
+  const content=calls.length===1?'Arbre|On le trouve en forêt.|Bravo !|\nBallon|Indice que nous avons déjà entendu ici ?|Super !|\nCrayon|Quel objet perd sa mine sur le papier ?|Bonne mine !|\nDomino|Quelle pièce peut faire tomber toutes les autres ?|En cascade !|':'Agenda|Où peut-on noter tous ses rendez-vous ?|Bien noté !|\nBoussole|Quel instrument indique le nord en toutes circonstances ?|Bien vu !|'
   return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n')
  })
  const feed=studio('test',['arbre'],async data=>data,()=>{},'',[{l:'B',q:'Indice que nous avons déjà entendu ici !'}])
@@ -246,4 +247,18 @@ test('Muse : deux portraits puis quatre retouches isolées, reprise partielle',a
   pending[6]();await retry
   assert.ok(players.every(p=>p.faces.happy&&p.faces.angry))
  }finally{globalThis.fetch=original}
+})
+
+test('Une voix trop faible pour être une réponse ne déclenche pas la dictée',()=>{
+ for(const rate of [16000,44100,48000]){
+  let starts=0,sent=0
+  const feed=segment(rate,()=>sent++,()=>starts++)
+  const sound=amplitude=>Float32Array.from({length:rate*.45},(_,i)=>amplitude*Math.sin(i*2*Math.PI*(180+90*i/rate)/rate))
+  feed(sound(.006))
+  feed(new Float32Array(rate*1.5))
+  assert.deepEqual([starts,sent],[0,0])
+  feed(sound(.06))
+  feed(new Float32Array(rate*1.5))
+  assert.deepEqual([starts,sent],[1,1])
+ }
 })

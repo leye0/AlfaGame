@@ -2,7 +2,7 @@ name: Microphone Chrome et dictée
 on:
   workflow_dispatch:
   push:
-    paths: ['capture-test.py','.github/workflows/device.yml']
+    paths: ['capture-test.py','web/microphone.mjs','.github/workflows/device.yml']
 permissions:
   contents: read
 jobs:

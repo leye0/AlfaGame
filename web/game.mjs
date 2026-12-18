@@ -1,16 +1,16 @@
 import {setup} from './players.mjs?duel=4'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
-import {microphone,transcribe} from './microphone.mjs?ear=1'
-import {captureMode} from './audio.mjs?duel=2'
-import {studio,voice} from './live.mjs?duel=4'
-import {decode} from './audio.mjs?duel=2'
+import {microphone,transcribe} from './microphone.mjs?tempo=1'
+import {captureMode} from './audio.mjs?tempo=1'
+import {studio,voice} from './live.mjs?tempo=1'
+import {decode} from './audio.mjs?tempo=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?duel=2'
+import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?tempo=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
@@ -20,7 +20,7 @@ const input=$('#round input'),dialog=$('dialog')
 let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
 let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,errors=0
 const responseLimit=8000
-let responseLeft=responseLimit,retried=false,speaking=false
+let responseLeft=responseLimit,retried=false,credited=false,speaking=false
 let direct,recent=[],misses=0,banter
 let nickname='',intro=null,greeting='',greeted=false
 let players=[],active=0
@@ -371,7 +371,7 @@ function ask(correction=null){
  if(phase==='end')return
  const advance=!deck[idx].chosen
  if(advance){
-  responseLeft=responseLimit;retried=false
+  responseLeft=responseLimit;retried=false;credited=false;delete ui.origin.dataset.bonus
   const picked=direct.take(idx,deck[idx],combo,misses,enabled)
   deck[idx]={...picked,chosen:true}
   if(!picked.live&&picked.a==='Avocat')deck[idx].reply='take-chuckle.mp3'
@@ -384,7 +384,7 @@ function ask(correction=null){
  }
  ui.letter.textContent=row.l
  drawRail(advance)
- ui.question.textContent=row.q;input.value=''
+ ui.question.textContent='';input.value=''
  ui.feedback.style.color='';ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
  ui.listen.querySelector('b').textContent='Répondre'
  if(!mic)input.focus({preventScroll:true})
@@ -393,7 +393,7 @@ function ask(correction=null){
   if(phase!=='question')return
   if(mic&&enabled)recorder.prime()
   ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
-  speak('Lettre '+row.l+'. '+row.q,row.audio,listen)
+  speak('Lettre '+row.l+'. '+row.q,row.audio,listen,()=>{ui.question.textContent=row.q})
  }
  if(correction&&enabled){
   ui.feedback.textContent=correction.caption
@@ -402,6 +402,8 @@ function ask(correction=null){
 }
 function listen(){
  if(!['listen','question','banter'].includes(phase))return
+ // Also reveal on intentional interruption, mute or unavailable audio.
+ ui.question.textContent=row.q
  const prefix=recorder.leadIn()
  stop();change('listen')
  if(responseLeft<=0)return expireResponse()
@@ -419,7 +421,16 @@ function listen(){
  ui.listen.querySelector('b').textContent='Enregistrer'
  ui.feedback.textContent='Je t’écoute · Parle ou touche Enregistrer'
 }
+function refundCapture(){
+ if(credited)return
+ credited=true
+ responseLeft+=2000
+ ui.origin.dataset.bonus='+2 s'
+ const turn=idx,currentDeck=deck
+ setTimeout(()=>{if(deck===currentDeck&&idx===turn)delete ui.origin.dataset.bonus},2600)
+}
 function repeatRequest(){
+ refundCapture()
  if(retried||responseLeft<1500){
   change('listen')
   listen()
@@ -454,6 +465,7 @@ async function submitAudio(bytes,format='wav'){
   if(checked.retry)return repeatRequest()
   return answer([checked.text],false,{bytes,format})
  }
+ refundCapture()
  change('listen')
  if(error&&++errors>=2)return fallback(error)
  listen()
@@ -469,7 +481,7 @@ ui.listen.onclick=()=>{
  if(phase==='question'||phase==='banter')return listen()
  if(phase!=='listen')return
  if(recorder.recording)return recorder.send()
- const fail=()=>{if(phase==='listen'){listen();ui.feedback.textContent='Enregistrement impossible. Réessaie ou utilise le clavier.'}}
+ const fail=reason=>{if(phase==='listen'){listen();ui.feedback.textContent=reason==='quiet'?'Je t’écoute':'Enregistrement impossible. Réessaie ou utilise le clavier.'}}
  if(!recorder.record(submitAudio,fail))return fail()
  speaking=true
  ui.listen.classList.add('recording')
@@ -508,6 +520,7 @@ async function answer(heard,skip=false,audio=null){
    }
    if(epoch!==id)return
    if(ok===null){
+    if(spoken)refundCapture()
     change('listen')
     listen()
     if(phase==='listen')ui.feedback.textContent=via==='indisponible'?'Arbitre indisponible · Réessaie':'Réponse incertaine · Réessaie'

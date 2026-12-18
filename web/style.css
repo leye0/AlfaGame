@@ -186,3 +186,4 @@ progress{accent-color:var(--mint)}
 #home .blue:has(+[hidden]) #remove0{width:100%;padding:3px}
 #playNow{margin-top:24px;font-size:16px}
 #disclosure .choice{margin:0 auto 10px;font-size:15px}
+#origin[data-bonus]::before{content:attr(data-bonus);display:inline-block;padding:3px 6px;margin-right:6px;border-radius:8px;color:#08263d;background:var(--mint);letter-spacing:0}

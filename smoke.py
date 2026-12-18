@@ -20,13 +20,14 @@ with sync_playwright() as pw:
   await ctx.resume()
   const out=ctx.createMediaStreamDestination()
   window.track=out.stream.getAudioTracks()[0]
-  window.say=(word,duration=.32)=>{
+  window.say=(word,duration=.32,gain=1)=>{
    window.mockText=word
    const tone=ctx.createBufferSource(),r=ctx.sampleRate
    tone.buffer=ctx.createBuffer(1,Math.round(r*duration),r)
    const data=tone.buffer.getChannelData(0)
    for(let i=0;i<data.length;i++)data[i]=.18*Math.sin(i*2*Math.PI*(180+60*i/r)/r)+.07*Math.sin(i*2*Math.PI*620/r)
-   tone.connect(out);tone.start()
+   const volume=ctx.createGain();volume.gain.value=gain
+   tone.connect(volume);volume.connect(out);tone.start()
   }
   return out.stream
  }""")
@@ -76,16 +77,20 @@ with sync_playwright() as pw:
  p.evaluate("say('Merci',.055)")
  p.wait_for_timeout(1450)
  assert calls==[] and p.is_visible('#listen.live')
+ p.evaluate("say('Merci',.5,.025)")
+ p.wait_for_timeout(1350)
+ assert not calls and p.is_visible('#listen.live')
  p.evaluate("say('Merci !')")
  p.wait_for_function("played.some(url=>url.includes('reprompt-1.mp3'))")
  p.wait_for_selector('.live')
+ assert p.get_attribute('#origin','data-bonus')=='+2 s'
  p.evaluate("say('Sous-titrage Société Radio-Canada')")
  p.wait_for_function("document.querySelector('#feedback').textContent==='Je t’écoute'")
  assert p.inner_text('#question')==before and p.inner_text('#letter')=='A'
  assert p.evaluate("new Set(played.filter(url=>url.includes('reprompt-'))).size")==1
  assert p.evaluate('opens')==1 and not p.inner_text('#last').strip()
  assert len(calls)==2
- p.wait_for_function("document.querySelector('#last').textContent.includes('Temps écoulé')",timeout=6700)
+ p.wait_for_function("document.querySelector('#last').textContent.includes('Temps écoulé')",timeout=8000)
  assert len(calls)==2
  print('OK bruit ignoré, relance unique, expiration sans remise à zéro')
  assert p.inner_text('#rail .miss span')
@@ -150,7 +155,7 @@ with sync_playwright() as pw:
    assert not timers()['paused']
    p.wait_for_timeout(150)
    assert timers()['bar']!=frozen[0]['bar']
-   assert int(timers()['left'].split()[0])>=int(frozen[0]['left'].split()[0])-1
+   assert int(timers()['left'].split()[0])>=int(frozen[0]['left'].split()[0])+1
    print('OK deux chronos figés pendant transcription et arbitrage puis reprise')
   p.evaluate('(word)=>say(word)',word)
   p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
@@ -200,7 +205,7 @@ with sync_playwright() as pw:
   headers={'Access-Control-Allow-Origin':'*'}
   if route.request.url.endswith('/speech'):
    return route.fulfill(headers=headers,body=buf.getvalue(),content_type='audio/wav')
-  chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Fruit tropical qui porte une couronne verte.|Quel roi !|\nBaleine|Grand mammifère qui vit en mer.|Ça souffle !|\n'}}]})
+  chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Quel fruit tropical porte une couronne verte ?|Quel roi !|\nBaleine|Quel grand mammifère marin souffle un jet ?|Ça souffle !|\n'}}]})
   route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\n\ndata: [DONE]\n\n')
  p.route('https://openrouter.ai/**',direct)
  routes()

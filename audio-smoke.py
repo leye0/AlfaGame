@@ -37,7 +37,7 @@ with sync_playwright() as pw:
   window.frostSamples=[]
   const collect=()=>{
    if(document.querySelector('#round.banter') && media.currentTime>0.1 && /reply|chuckle/.test(media.src)){
-    frostSamples.push([media.currentTime,document.querySelector('time').textContent,document.querySelector('#bar').style.width])
+    frostSamples.push([media.currentTime,document.querySelector('time').textContent,document.querySelector('#bar').style.width,document.querySelector('#question').textContent])
    }
   }
   media.addEventListener('timeupdate',collect)
@@ -50,10 +50,12 @@ with sync_playwright() as pw:
    p.wait_for_function("frostSamples.length>1 && frostSamples.at(-1)[0]-frostSamples[0][0]>=.45")
    assert p.inner_text('#letter')=='B'
    samples=p.evaluate("()=>{clearInterval(frostTimer);return frostSamples}")
+   assert all(x[3]=='' for x in samples),samples
    assert len(set(tuple(x[1:]) for x in samples))==1,samples
    print(engine,'OK chrono et barre figés pendant la blague')
    p.tap('#repeat')
    p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2")
+   p.wait_for_function("document.querySelector('#question').textContent.length>0")
  assert p.inner_text('#letter')=='G'
  assert p.locator('#rail .miss').count()==4
  assert p.locator('#rail .current').bounding_box()['y']>p.locator('#rail .miss').last.bounding_box()['y']
