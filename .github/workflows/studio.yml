@@ -1,0 +1,36 @@
+name: Studio AlfaGame
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/studio.yml']
+permissions:
+  contents: write
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enregistrer les questions
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: node generate.mjs
+      - name: Préparer les applaudissements
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          curl -fLsS --retry 2 https://upload.wikimedia.org/wikipedia/commons/5/5b/Applause_i.ogg -o /tmp/public.ogg
+          ffmpeg -loglevel error -y -ss 1 -i /tmp/public.ogg -t 4 -af 'afade=t=out:st=2:d=2' web/public.mp3
+        continue-on-error: true
+      - name: Sauvegarder dans le dépôt privé
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add web/pack.json
+          if test -s web/public.mp3; then git add web/public.mp3; fi
+          git commit -m "Renouveler les questions et les voix"
+          git pull --rebase origin main
+          git push origin HEAD:main
