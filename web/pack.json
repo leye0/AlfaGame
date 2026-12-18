@@ -1,0 +1,574 @@
+[
+ {
+  "l": "A",
+  "a": "avoine",
+  "q": "Grain servant à nourrir les chevaux, riche en fibres.",
+  "variants": [
+   "à voine"
+  ],
+  "j": "Le cheval en redemande !",
+  "audio": "clip-0-audio.mp3",
+  "reply": "clip-0-reply.mp3"
+ },
+ {
+  "l": "A",
+  "a": "ambre",
+  "q": "Résine fossile orangée utilisée en joaillerie.",
+  "variants": [
+   "hombre"
+  ],
+  "j": "Elle est pépites dorées !",
+  "audio": "clip-1-audio.mp3",
+  "reply": "clip-1-reply.mp3"
+ },
+ {
+  "l": "B",
+  "a": "beurre",
+  "q": "Matière grasse laitière qu'on tartine sur le pain.",
+  "variants": [
+   "beurre"
+  ],
+  "j": "C'est riche et gras !",
+  "audio": "clip-2-audio.mp3",
+  "reply": "clip-2-reply.mp3"
+ },
+ {
+  "l": "B",
+  "a": "bloc",
+  "q": "Dessous de crépier pour couper les saucisses.",
+  "variants": [
+   "blogue"
+  ],
+  "j": "Attention aux doigts !",
+  "audio": "clip-3-audio.mp3",
+  "reply": "clip-3-reply.mp3"
+ },
+ {
+  "l": "C",
+  "a": "crêpe",
+  "q": "Galette mince sucrée ou garnie de fromage.",
+  "variants": [
+   "crèpe"
+  ],
+  "j": "Elle s'est retournée !",
+  "audio": "clip-4-audio.mp3",
+  "reply": "clip-4-reply.mp3"
+ },
+ {
+  "l": "C",
+  "a": "cage",
+  "q": "Enceinte fermée pour loger les animaux.",
+  "variants": [
+   "cage"
+  ],
+  "j": "On s'en sort pas !",
+  "audio": "clip-5-audio.mp3",
+  "reply": "clip-5-reply.mp3"
+ },
+ {
+  "l": "D",
+  "a": "domino",
+  "q": "Jeu de tuiles noires à points blancs.",
+  "variants": [
+   "domino"
+  ],
+  "j": "C'est la chute finale !",
+  "audio": "clip-6-audio.mp3",
+  "reply": "clip-6-reply.mp3"
+ },
+ {
+  "l": "D",
+  "a": "doux",
+  "q": "Saveur agréable qui s'oppose au salé.",
+  "variants": [
+   "doux"
+  ],
+  "j": "On n'est pas amers !",
+  "audio": "clip-7-audio.mp3",
+  "reply": "clip-7-reply.mp3"
+ },
+ {
+  "l": "E",
+  "a": "écho",
+  "q": "Phénomène sonore qui répète ce qu'on dit.",
+  "variants": [
+   "écho"
+  ],
+  "j": "Tu te répètes !",
+  "audio": "clip-8-audio.mp3",
+  "reply": "clip-8-reply.mp3"
+ },
+ {
+  "l": "E",
+  "a": "écurie",
+  "q": "Bâtiment pour héberger les chevaux.",
+  "variants": [
+   "écurie"
+  ],
+  "j": "Ça sent le foin !",
+  "audio": "clip-9-audio.mp3",
+  "reply": "clip-9-reply.mp3"
+ },
+ {
+  "l": "F",
+  "a": "faisan",
+  "q": "Oiseau gibier à la chair recherchée.",
+  "variants": [
+   "faisan"
+  ],
+  "j": "Il est prêt à servir !",
+  "audio": "clip-10-audio.mp3",
+  "reply": "clip-10-reply.mp3"
+ },
+ {
+  "l": "F",
+  "a": "fromage",
+  "q": "Aliment laitier solide qu'on met sur les pâtes.",
+  "variants": [
+   "fromage"
+  ],
+  "j": "C'est tout un morceau !",
+  "audio": "clip-11-audio.mp3",
+  "reply": "clip-11-reply.mp3"
+ },
+ {
+  "l": "G",
+  "a": "gaufre",
+  "q": "Pâtisserie cuite entre deux plaques grillées.",
+  "variants": [
+   "gaufre"
+  ],
+  "j": "C'est grillé comme il faut !",
+  "audio": "clip-12-audio.mp3",
+  "reply": "clip-12-reply.mp3"
+ },
+ {
+  "l": "G",
+  "a": "glaçon",
+  "q": "Petit cube d'eau gelée pour rafraîchir.",
+  "variants": [
+   "glaçon"
+  ],
+  "j": "Il fond sous la pression !",
+  "audio": "clip-13-audio.mp3",
+  "reply": "clip-13-reply.mp3"
+ },
+ {
+  "l": "H",
+  "a": "horloge",
+  "q": "Instrument qui indique l'heure sur un mur.",
+  "variants": [
+   "horloge"
+  ],
+  "j": "Le temps presse !",
+  "audio": "clip-14-audio.mp3",
+  "reply": "clip-14-reply.mp3"
+ },
+ {
+  "l": "H",
+  "a": "humain",
+  "q": "Être vivant qui pense et travaille.",
+  "variants": [
+   "humain"
+  ],
+  "j": "On n'est pas des bêtes !",
+  "audio": "clip-15-audio.mp3",
+  "reply": "clip-15-reply.mp3"
+ },
+ {
+  "l": "I",
+  "a": "ivoire",
+  "q": "Matière dure blanche des défenses d'éléphant.",
+  "variants": [
+   "ivoire"
+  ],
+  "j": "C'est du pur artiste !",
+  "audio": "clip-16-audio.mp3",
+  "reply": "clip-16-reply.mp3"
+ },
+ {
+  "l": "I",
+  "a": "île",
+  "q": "Terre entièrement entourée d'eau.",
+  "variants": [
+   "île"
+  ],
+  "j": "On est coupés du monde !",
+  "audio": "clip-17-audio.mp3",
+  "reply": "clip-17-reply.mp3"
+ },
+ {
+  "l": "J",
+  "a": "javel",
+  "q": "Eau de blanchiment très forte en odeur.",
+  "variants": [
+   "javel"
+  ],
+  "j": "Attention à la peau !",
+  "audio": "clip-18-audio.mp3",
+  "reply": "clip-18-reply.mp3"
+ },
+ {
+  "l": "J",
+  "a": "jaune",
+  "q": "Couleur vive de l'œuf et du soleil.",
+  "variants": [
+   "jaune"
+  ],
+  "j": "C'est éclatant de santé !",
+  "audio": "clip-19-audio.mp3",
+  "reply": "clip-19-reply.mp3"
+ },
+ {
+  "l": "K",
+  "a": "kiwi",
+  "q": "Fruit vert duveteux riche en vitamines.",
+  "variants": [
+   "kiwi"
+  ],
+  "j": "Il est tout poilu !",
+  "audio": "clip-20-audio.mp3",
+  "reply": "clip-20-reply.mp3"
+ },
+ {
+  "l": "K",
+  "a": "kiosque",
+  "q": "Petite boutique vendant journaux et bonbons.",
+  "variants": [
+   "kiosque"
+  ],
+  "j": "C'est ouvert jour et nuit !",
+  "audio": "clip-21-audio.mp3",
+  "reply": "clip-21-reply.mp3"
+ },
+ {
+  "l": "L",
+  "a": "luge",
+  "q": "Petit traîneau pour glisser sur la neige.",
+  "variants": [
+   "luge"
+  ],
+  "j": "On dévale la pente !",
+  "audio": "clip-22-audio.mp3",
+  "reply": "clip-22-reply.mp3"
+ },
+ {
+  "l": "L",
+  "a": "louche",
+  "q": "Cuillère grande pour servir la soupe.",
+  "variants": [
+   "louche"
+  ],
+  "j": "Ça sonne creux !",
+  "audio": "clip-23-audio.mp3",
+  "reply": "clip-23-reply.mp3"
+ },
+ {
+  "l": "M",
+  "a": "mangue",
+  "q": "Fruit tropical juteux à la chair orangée.",
+  "variants": [
+   "mangue"
+  ],
+  "j": "On se les suce !",
+  "audio": "clip-24-audio.mp3",
+  "reply": "clip-24-reply.mp3"
+ },
+ {
+  "l": "M",
+  "a": "miel",
+  "q": "Substance sucrée fabriquée par les abeilles.",
+  "variants": [
+   "miel"
+  ],
+  "j": "C'est collant mais bon !",
+  "audio": "clip-25-audio.mp3",
+  "reply": "clip-25-reply.mp3"
+ },
+ {
+  "l": "N",
+  "a": "Navet",
+  "q": "Légume racine parfois mauvais acteur au cinéma",
+  "variants": [
+   "N'avais"
+  ],
+  "j": "Attention, ça repousse !",
+  "audio": "clip-26-audio.mp3",
+  "reply": "clip-26-reply.mp3"
+ },
+ {
+  "l": "N",
+  "a": "Nutella",
+  "q": "Pâte à tartiner noisette et cacao du petit déjeuner",
+  "variants": [
+   "Nous telle a"
+  ],
+  "j": "Attention à la cuillère !",
+  "audio": "clip-27-audio.mp3",
+  "reply": "clip-27-reply.mp3"
+ },
+ {
+  "l": "O",
+  "a": "Omelette",
+  "q": "Plat d'œufs battus cuits en poêle au déjeuner",
+  "variants": [
+   "Omes l'ette"
+  ],
+  "j": "Attention aux coquilles !",
+  "audio": "clip-28-audio.mp3",
+  "reply": "clip-28-reply.mp3"
+ },
+ {
+  "l": "O",
+  "a": "Oxygène",
+  "q": "Gaz indispensable pour respirer dans l'air",
+  "variants": [
+   "Oxigène"
+  ],
+  "j": "Inspire !",
+  "audio": "clip-29-audio.mp3",
+  "reply": "clip-29-reply.mp3"
+ },
+ {
+  "l": "P",
+  "a": "Poutine",
+  "q": "Plat de frites, fromage en grains et sauce brune",
+  "variants": [
+   "Poutine"
+  ],
+  "j": "Attention aux calories !",
+  "audio": "clip-30-audio.mp3",
+  "reply": "clip-30-reply.mp3"
+ },
+ {
+  "l": "P",
+  "a": "Patate",
+  "q": "Légume tuberculeux ou personne pas fine",
+  "variants": [
+   "Patate"
+  ],
+  "j": "T'es pas épais !",
+  "audio": "clip-31-audio.mp3",
+  "reply": "clip-31-reply.mp3"
+ },
+ {
+  "l": "Q",
+  "a": "Québécois",
+  "q": "Habitant ou culture de la province du Québec",
+  "variants": [
+   "Québécois"
+  ],
+  "j": "Bienvenue chez nous !",
+  "audio": "clip-32-audio.mp3",
+  "reply": "clip-32-reply.mp3"
+ },
+ {
+  "l": "Q",
+  "a": "Quatre",
+  "q": "Chiffre après le trois",
+  "variants": [
+   "Quatre"
+  ],
+  "j": "Attention aux chiffres !",
+  "audio": "clip-33-audio.mp3",
+  "reply": "clip-33-reply.mp3"
+ },
+ {
+  "l": "R",
+  "a": "Raclette",
+  "q": "Plat de fromage fondu sur pommes de terre",
+  "variants": [
+   "Raclette"
+  ],
+  "j": "Attention aux calories !",
+  "audio": "clip-34-audio.mp3",
+  "reply": "clip-34-reply.mp3"
+ },
+ {
+  "l": "R",
+  "a": "Ratatouille",
+  "q": "Plat de légumes d'été provençaux",
+  "variants": [
+   "Ratatouille"
+  ],
+  "j": "Quel festin !",
+  "audio": "clip-35-audio.mp3",
+  "reply": "clip-35-reply.mp3"
+ },
+ {
+  "l": "S",
+  "a": "Saucisse",
+  "q": "Viande hachée dans un boyau",
+  "variants": [
+   "Saucisse"
+  ],
+  "j": "Attention aux graisses !",
+  "audio": "clip-36-audio.mp3",
+  "reply": "clip-36-reply.mp3"
+ },
+ {
+  "l": "S",
+  "a": "Siro",
+  "q": "Boisson fraîche sucrée",
+  "variants": [
+   "Siro"
+  ],
+  "j": "Attention au sucre !",
+  "audio": "clip-37-audio.mp3",
+  "reply": "clip-37-reply.mp3"
+ },
+ {
+  "l": "T",
+  "a": "Tourtière",
+  "q": "Tarte de viande hachée québécoise",
+  "variants": [
+   "Tourtière"
+  ],
+  "j": "Attention aux épices !",
+  "audio": "clip-38-audio.mp3",
+  "reply": "clip-38-reply.mp3"
+ },
+ {
+  "l": "T",
+  "a": "Tomate",
+  "q": "Légume rouge et juteux",
+  "variants": [
+   "Tomate"
+  ],
+  "j": "Attention aux éclaboussures !",
+  "audio": "clip-39-audio.mp3",
+  "reply": "clip-39-reply.mp3"
+ },
+ {
+  "l": "U",
+  "a": "Uniforme",
+  "q": "Vêtement identique pour les élèves",
+  "variants": [
+   "Uniforme"
+  ],
+  "j": "Attention aux couleurs !",
+  "audio": "clip-40-audio.mp3",
+  "reply": "clip-40-reply.mp3"
+ },
+ {
+  "l": "U",
+  "a": "Unique",
+  "q": "Seul de son genre ou de son espèce",
+  "variants": [
+   "Unique"
+  ],
+  "j": "Attention à la solitude !",
+  "audio": "clip-41-audio.mp3",
+  "reply": "clip-41-reply.mp3"
+ },
+ {
+  "l": "V",
+  "a": "Vélo",
+  "q": "Véhicule à deux roues mus par les jambes",
+  "variants": [
+   "Vélo"
+  ],
+  "j": "Attention aux chutes !",
+  "audio": "clip-42-audio.mp3",
+  "reply": "clip-42-reply.mp3"
+ },
+ {
+  "l": "V",
+  "a": "Vie",
+  "q": "Existence d'un être",
+  "variants": [
+   "Vie"
+  ],
+  "j": "Quelle existence !",
+  "audio": "clip-43-audio.mp3",
+  "reply": "clip-43-reply.mp3"
+ },
+ {
+  "l": "W",
+  "a": "Whisky",
+  "q": "Alcool fort de céréales vieilli en fût",
+  "variants": [
+   "Whisky"
+  ],
+  "j": "Attention à la gueule de bois !",
+  "audio": "clip-44-audio.mp3",
+  "reply": "clip-44-reply.mp3"
+ },
+ {
+  "l": "W",
+  "a": "Wagon",
+  "q": "Véhicule de train pour transporter",
+  "variants": [
+   "Wagon"
+  ],
+  "j": "Attention aux rails !",
+  "audio": "clip-45-audio.mp3",
+  "reply": "clip-45-reply.mp3"
+ },
+ {
+  "l": "X",
+  "a": "Xénophobie",
+  "q": "Peur ou rejet de l'étranger",
+  "variants": [
+   "Xénophobie"
+  ],
+  "j": "Attention aux préjugés !",
+  "audio": "clip-46-audio.mp3",
+  "reply": "clip-46-reply.mp3"
+ },
+ {
+  "l": "X",
+  "a": "Xylophone",
+  "q": "Instrument de musique à lames de bois",
+  "variants": [
+   "Xylophone"
+  ],
+  "j": "Attention aux notes !",
+  "audio": "clip-47-audio.mp3",
+  "reply": "clip-47-reply.mp3"
+ },
+ {
+  "l": "Y",
+  "a": "Yoga",
+  "q": "Pratique de postures et de méditation",
+  "variants": [
+   "Yoga"
+  ],
+  "j": "Attention aux muscles !",
+  "audio": "clip-48-audio.mp3",
+  "reply": "clip-48-reply.mp3"
+ },
+ {
+  "l": "Y",
+  "a": "Yaourt",
+  "q": "Produit laitier fermenté et crémeux",
+  "variants": [
+   "Yaourt"
+  ],
+  "j": "Attention aux ferments !",
+  "audio": "clip-49-audio.mp3",
+  "reply": "clip-49-reply.mp3"
+ },
+ {
+  "l": "Z",
+  "a": "Zoo",
+  "q": "Parc pour observer les animaux",
+  "variants": [
+   "Zoo"
+  ],
+  "j": "Attention aux cages !",
+  "audio": "clip-50-audio.mp3",
+  "reply": "clip-50-reply.mp3"
+ },
+ {
+  "l": "Z",
+  "a": "Zéro",
+  "q": "Chiffre nul ou rien",
+  "variants": [
+   "Zéro"
+  ],
+  "j": "Attention au score !",
+  "audio": "clip-51-audio.mp3",
+  "reply": "clip-51-reply.mp3"
+ }
+]
