@@ -1,0 +1,24 @@
+name: Vérifier la dictée
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/transcription.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --input-type=module <<'JS'
+          import {transcribe} from './web/microphone.mjs'
+          import {readFileSync} from 'node:fs'
+          const t=Date.now()
+          const text=await transcribe(process.env.OPENROUTER_API_KEY,readFileSync('web/host-reply.mp3'),AbortSignal.timeout(10000),'mp3')
+          console.log('DICTÉE',text,Date.now()-t)
+          if(!/avocat/i.test(text))throw Error('Mot manquant')
+          JS
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
