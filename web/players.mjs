@@ -9,14 +9,17 @@ export async function portrait(token,player,mood,signal){
   'Modifie exclusivement mon expression sur ce portrait. Garde exactement le même personnage, le même cadrage, la même pose, les vêtements, la lumière, le fond et le badge avec son texte intact. Change seulement mes sourcils, mes yeux et ma bouche. Je suis '+(mood==='happy'?'très content de ma réussite, grand sourire rayonnant et yeux pétillants.':'fâché d’avoir raté ma réponse, sourcils froncés et moue de dépit comique.'):
   'Image 1 : mon autoportrait, unique référence de mon identité. Image 2 : échantillons de décor en haut et de costume en bas. Dessine-moi en candidat chic de jeu télévisé en reprenant ce fond lumineux '+shade+' plein cadre et cette tenue de soirée avec veston et nœud papillon. Un seul portrait carré de face, du sommet des cheveux à mi-poitrine. Style illustration légèrement cartoon, volumes doux, traits très ressemblants, garde mon âge, mes cheveux et mes accessoires. Expression neutre, bouche fermée. Sur le revers du veston, épingle un grand badge rectangulaire '+shade+' lisible avec exactement '+JSON.stringify(player.name.toUpperCase())+' en lettres blanches. Aucun autre texte. Ni collage ni cadre.'
  const images=edit?[player.faces.neutral]:[player.photo,looks[player.side]]
- const content=[{type:'text',text:instruction},...images.map(url=>({type:'image_url',image_url:{url}}))]
- const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+ const input_references=images.map(url=>({type:'image_url',image_url:{url}}))
+ const res=await fetch('https://openrouter.ai/api/v1/images',{
   method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(150000)]),
   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-  body:JSON.stringify({model:'meta/muse-image',modalities:['image'],image_config:{aspect_ratio:'1:1'},messages:[{role:'user',content}]})
+  body:JSON.stringify({model:'meta/muse-image',prompt:instruction,aspect_ratio:'1:1',input_references,response_format:'b64_json'})
  })
  if(!res.ok)throw Error('Service indisponible ('+res.status+')')
- const url=(await res.json()).choices?.[0]?.message?.images?.[0]?.image_url?.url
+ const image=(await res.json()).data?.[0]
+ if(!image?.b64_json)throw Error('Portrait manquant')
+ const mime=image.media_type||(image.b64_json.startsWith('/9j/')?'image/jpeg':'image/png')
+ const url='data:'+mime+';base64,'+image.b64_json
  if(!/^data:image\/(png|jpeg|webp);base64,/.test(url))throw Error('Portrait manquant')
  return url
 }

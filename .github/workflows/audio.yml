@@ -2,7 +2,7 @@ name: Lecture audio tactile
 on:
   workflow_dispatch:
   push:
-    paths: ['audio-smoke.py','profile-test.py','web/profile.mjs','.github/workflows/audio.yml']
+    paths: ['audio-smoke.py','duo-test.py','profile-test.py','web/profile.mjs','.github/workflows/audio.yml']
 permissions:
   contents: read
 jobs:

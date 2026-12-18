@@ -216,10 +216,11 @@ test('Muse : deux portraits puis quatre retouches isolées, reprise partielle',a
  const original=globalThis.fetch
  try{
   globalThis.fetch=async(url,options)=>{
-   const {messages,model}=JSON.parse(options.body)
+   assert.ok(url.endsWith('/v1/images'))
+   const {prompt,input_references,model}=JSON.parse(options.body)
    assert.equal(model,'meta/muse-image')
-   const n=requests.push(messages[0].content)
-   return new Promise(resolve=>pending.push(()=>resolve({ok:n!==4,json:async()=>({choices:[{message:{images:[{image_url:{url:'data:image/jpeg;base64,'+n}}]}}]})})))
+   const n=requests.push([{text:prompt},...input_references])
+   return new Promise(resolve=>pending.push(()=>resolve({ok:n!==4,json:async()=>({data:[{media_type:'image/jpeg',b64_json:String(n)}]})})))
   }
   const run=()=>generate(players,(p,m)=>portrait('dummy',p,m,new AbortController().signal),()=>{},()=>{})
   const tick=()=>new Promise(resolve=>setTimeout(resolve,0))

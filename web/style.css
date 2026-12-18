@@ -168,3 +168,19 @@ progress{accent-color:var(--mint)}
 #round:has(.podium img:not([hidden])) #wheel{width:min(32vw,16dvh)}
 #round:has(.podium img:not([hidden])) #letter{font-size:min(18vw,10dvh)}
 @media(max-height:740px){#round{gap:6px}#home .hero{width:14dvh}#home h1{font-size:4.1dvh}.stats b{font-size:22px}.podium img{width:7dvh}}
+@media(max-height:820px){
+ #round{gap:6px}
+ #round #rail{--step:clamp(33px,5.7dvh,45px)}
+ #round .podium img{width:8dvh}
+ #round #clue{gap:12px}
+ #round #feedback:empty{display:none}
+ #round #last{min-height:34px}
+ #round #listen,#round form>*{padding-block:12px}
+ #round footer button{padding-block:9px}
+ #home:has(#duel[aria-pressed=true]) .hero{width:14dvh}
+ #home:has(#duel[aria-pressed=true]) h1{font-size:4.2dvh}
+}
+#round:has(#p2.turn) #origin{color:#ff99ae}
+#round:has(#p1.turn) #origin{color:#75e4ff}
+#home:has(.seat #remove0:not([hidden])) .blue:has(+[hidden]){flex-wrap:wrap;justify-content:center}
+#home .blue:has(+[hidden]) #remove0{width:100%;padding:3px}

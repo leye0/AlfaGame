@@ -19,7 +19,7 @@ with sync_playwright() as pw:
   data=r.request.post_data_json
   if data.get('model')!='meta/muse-image':return r.abort()
   calls.append(data)
-  r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'images':[{'image_url':{'url':pics[len(calls)-1]}}]}}]})
+  r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'data':[{'media_type':'image/png','b64_json':pics[len(calls)-1].split(',')[1]}]})
  p.route('https://openrouter.ai/**',mock)
  p.fill('#password','test-only');p.tap('#enter')
  p.tap('#duel');p.tap('#france')
