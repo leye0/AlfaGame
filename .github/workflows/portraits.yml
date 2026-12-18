@@ -1,0 +1,35 @@
+name: Essai des deux vagues de portraits
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portraits.yml']
+permissions:
+  contents: read
+jobs:
+  portraits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer deux visages fictifs
+        run: |
+          command -v convert || (sudo apt-get update -qq && sudo apt-get install -y imagemagick)
+          for id in 0 1; do
+            color='#bfe6eb'
+            if [ "$id" = 1 ]; then color='#eec7b8'; fi
+            convert -size 512x512 xc:navy -fill "$color" -draw 'circle 256,240 256,55' -fill black -draw 'circle 180,200 180,180 circle 332,200 332,180' -stroke black -strokewidth 8 -fill none -draw 'line 208,330 304,330' /tmp/f$id.jpg
+          done
+      - name: Vérifier les réponses sans publier les images
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {portrait,generate} from './web/players.mjs'
+          import {readFileSync} from 'node:fs'
+          const players=['Ana','Luc'].map((name,side)=>({name,side,faces:{},photo:'data:image/jpeg;base64,'+readFileSync('/tmp/f'+side+'.jpg','base64')}))
+          const t=Date.now()
+          await generate(players,(p,m)=>portrait(process.env.OPENROUTER_API_KEY,p,m,new AbortController().signal),
+            (wave,n,total)=>console.log('WAVE',wave,n,total,Date.now()-t),()=>{})
+          if(players.some(p=>Object.values(p.faces).some(url=>url.length<2000)))throw Error('Image incomplète')
+          JS
