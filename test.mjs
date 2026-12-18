@@ -60,3 +60,18 @@ test('la direction artistique est placée entre le mot et la chute',()=>{
  assert.equal(body.input,'[playful] Avocat ! [chuckling] Objection, votre honneur !')
  assert.match(drama('Bienvenue, Léon ! Trois minutes pour briller.','intro').input,/Léon ! \[enthusiastic\] Trois/)
 })
+
+import {segment} from './web/microphone.mjs'
+test('le silence ne déclenche pas de requête, la réponse forme un WAV mono 16 kHz',()=>{
+ let clip,starts=0
+ const input=segment(48000,data=>clip=data,()=>starts++)
+ const frames=(n,v)=>{for(let i=0;i<n;i++)input(new Float32Array(1024).fill(v))}
+ frames(80,0)
+ assert.equal(starts,0)
+ frames(10,.1);frames(3,0);frames(10,.1)
+ assert.equal(clip,undefined)
+ frames(16,0)
+ assert.equal(starts,1)
+ assert.equal(new DataView(clip.buffer).getUint32(24,true),16000)
+ assert.equal(new DataView(clip.buffer).getUint32(40,true),clip.length-44)
+})

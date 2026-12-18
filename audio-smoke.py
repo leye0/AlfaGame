@@ -45,3 +45,34 @@ with sync_playwright() as pw:
  assert p.locator('#rail .miss').count()==4
  assert p.locator('#rail .current').bounding_box()['y']>p.locator('#rail .miss').last.bounding_box()['y']
  print(engine,'Lecture question, correction et défilement vertical OK')
+ # Feed two synthetic spoken bursts into one stream and count permission requests.
+ p.add_init_script("""window.opens=0
+ Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+   window.opens++
+   const ctx=new AudioContext()
+   const dest=ctx.createMediaStreamDestination()
+   window.track=dest.stream.getAudioTracks()[0]
+   window.burst=()=>{
+    const osc=ctx.createOscillator()
+    osc.connect(dest);osc.start();osc.stop(ctx.currentTime+.26)
+   }
+   await ctx.resume()
+   return dest.stream
+ }})""")
+ p.route('**/audio/transcriptions',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'text':'je passe'}))
+ p.reload()
+ p.fill('#password','test-only')
+ p.tap('#enter')
+ p.tap('#sound')
+ p.wait_for_timeout(400)
+ p.tap('#play')
+ for letter in ['B','C']:
+  p.wait_for_selector('.live')
+  p.evaluate('burst()')
+  p.wait_for_function("document.querySelector('#letter').textContent==='"+letter+"'")
+ assert p.evaluate('opens')==1
+ p.tap('#pause')
+ p.wait_for_timeout(400)
+ p.tap('#quit')
+ assert p.evaluate('track.readyState')=='ended'
+ print(engine,'MICRO 1 ouverture, 2 réponses, fermeture OK')
