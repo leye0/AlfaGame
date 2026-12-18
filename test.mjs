@@ -28,3 +28,28 @@ test('filtrage des questions en direct',()=>{
  assert.equal(parseLine(line,'EF',new Set(['eclair'])),undefined)
  assert.equal(parseLine('Éclair|Un éclair dans le ciel.|Bravo !|','E',new Set()),undefined)
 })
+
+import {studio} from './web/live.mjs'
+test('dix lettres en avance, passage de Z à A et exclusion des doublons',async t=>{
+ const groups=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  if(url.endsWith('speech'))return new Response(new Uint8Array(1024))
+  const group=JSON.parse(opts.body).messages[0].content.match(/ordre : ([A-Z]+)/)[1]
+  groups.push(group)
+  const content=[...group].map(l=>l+'nom|Un indice assez long.|Une blague !|').join('\n')
+  return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n')
+ })
+ let count
+ const feed=studio('test',[],async data=>data,n=>count=n)
+ await feed.ready()
+ assert.equal(count,10)
+ for(let i=0;i<32;i++){
+  const l=letters[i%26]
+  const r=feed.take(i,{a:l+'secours',l},1,0)
+  assert.equal(r.l,l)
+  assert.equal(!!r.live,i<26)
+  await new Promise(resolve=>setImmediate(resolve))
+ }
+ feed.close()
+ assert.ok(groups.join('').includes('YZAB'))
+})
