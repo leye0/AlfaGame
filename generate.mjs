@@ -1,4 +1,4 @@
-import {writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 const key=process.env.OPENROUTER_API_KEY
 if(!key) throw Error('OPENROUTER_API_KEY absent')
 async function api(path, body){
@@ -13,11 +13,14 @@ async function api(path, body){
  return r
 }
 const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const rows=[]
+if(process.argv.includes('--edition')){
+ rows.push(...JSON.parse(readFileSync('edition.json')))
+}else{
 const catalog=await (await fetch('https://openrouter.ai/api/v1/models')).json()
 const models=catalog.data.map(x=>x.id).filter(id=>/^xiaomi\/mimo-.*pro$/i.test(id)).sort().reverse()
 console.log('MiMo Pro',models)
 const model=models[0]||'xiaomi/mimo-v2.6-pro'
-const rows=[]
 for(const group of ['ABCDEFGHIJKLM','NOPQRSTUVWXYZ']){
  const r=await api('chat/completions',{
   model,reasoning:{enabled:false},max_tokens:12000,
@@ -36,8 +39,10 @@ for(const group of ['ABCDEFGHIJKLM','NOPQRSTUVWXYZ']){
  }
 }
 console.log('Définitions MiMo',rows.length)
+}
 const {base}=await import('./web/base.mjs')
-for(const x of base)if(rows.filter(y=>y.l===x.l).length<2&&!rows.some(y=>y.a===x.a))rows.push(x)
+for(const x of base)if(!rows.some(y=>y.a===x.a))rows.push(x)
+if(!rows.length)throw Error('Aucune question')
 const names='a bé cé dé e effe gé ache i ji ka elle aime enne o pé ku erre esse té u vé double-vé ix i-grec zède'.split(' ')
 async function voice(row,format,reply=false){
  const r=await api('audio/speech',{model:'hexgrad/kokoro-82m',voice:'ff_siwis',

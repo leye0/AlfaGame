@@ -1,0 +1,462 @@
+[
+ {
+  "a": "Avoine",
+  "q": "Grain servant à nourrir les chevaux, riche en fibres.",
+  "j": "Le cheval en redemande !",
+  "l": "A",
+  "variants": [
+   "à voine"
+  ]
+ },
+ {
+  "a": "Ambre",
+  "q": "Résine fossile orangée utilisée en joaillerie.",
+  "j": "Un moustique en prime ?",
+  "l": "A",
+  "variants": []
+ },
+ {
+  "a": "Beurre",
+  "q": "Matière grasse laitière qu'on tartine sur le pain.",
+  "j": "Il fond pour toi !",
+  "l": "B",
+  "variants": [
+   "beurre"
+  ]
+ },
+ {
+  "a": "Boussole",
+  "q": "Son aiguille indique le nord magnétique.",
+  "j": "On garde le cap !",
+  "l": "B",
+  "variants": []
+ },
+ {
+  "a": "Crêpe",
+  "q": "Galette mince sucrée ou garnie de fromage.",
+  "j": "Ça se fête en sautant !",
+  "l": "C",
+  "variants": [
+   "crèpe"
+  ]
+ },
+ {
+  "a": "Cage",
+  "q": "Enceinte fermée pour loger les animaux.",
+  "j": "Libérez le perroquet !",
+  "l": "C",
+  "variants": [
+   "cage"
+  ]
+ },
+ {
+  "a": "Domino",
+  "q": "Jeu de tuiles noires à points blancs.",
+  "j": "Et tout s’écroule !",
+  "l": "D",
+  "variants": [
+   "domino"
+  ]
+ },
+ {
+  "a": "Dé",
+  "q": "Petit cube à points qu’on lance pour jouer.",
+  "j": "Le sort en est jeté !",
+  "l": "D",
+  "variants": []
+ },
+ {
+  "a": "Écho",
+  "q": "Phénomène sonore qui répète ce qu'on dit.",
+  "j": "Tu te répètes, répètes…",
+  "l": "E",
+  "variants": [
+   "écho"
+  ]
+ },
+ {
+  "a": "Écurie",
+  "q": "Bâtiment pour héberger les chevaux.",
+  "j": "Ça sent le foin !",
+  "l": "E",
+  "variants": [
+   "écurie"
+  ]
+ },
+ {
+  "a": "Faisan",
+  "q": "Oiseau gibier à la chair recherchée.",
+  "j": "Il joue la poule !",
+  "l": "F",
+  "variants": [
+   "faisan"
+  ]
+ },
+ {
+  "a": "Fromage",
+  "q": "Aliment laitier solide qu'on met sur les pâtes.",
+  "j": "Un sourire pour la photo !",
+  "l": "F",
+  "variants": [
+   "fromage"
+  ]
+ },
+ {
+  "a": "Gaufre",
+  "q": "Pâtisserie quadrillée cuite entre deux plaques.",
+  "j": "Des cases à remplir !",
+  "l": "G",
+  "variants": [
+   "gaufre"
+  ]
+ },
+ {
+  "a": "Glaçon",
+  "q": "Petit cube d'eau gelée pour rafraîchir.",
+  "j": "Il fond sous la pression !",
+  "l": "G",
+  "variants": [
+   "glaçon"
+  ]
+ },
+ {
+  "a": "Horloge",
+  "q": "Instrument qui indique l'heure sur un mur.",
+  "j": "Elle tourne en rond !",
+  "l": "H",
+  "variants": [
+   "horloge"
+  ]
+ },
+ {
+  "a": "Humain",
+  "q": "Mammifère de l’espèce Homo sapiens.",
+  "j": "Enfin, en principe !",
+  "l": "H",
+  "variants": [
+   "humain"
+  ]
+ },
+ {
+  "a": "Ivoire",
+  "q": "Matière dure blanche des défenses d'éléphant.",
+  "j": "Défense d’y toucher !",
+  "l": "I",
+  "variants": [
+   "ivoire"
+  ]
+ },
+ {
+  "a": "Île",
+  "q": "Terre entièrement entourée d'eau.",
+  "j": "Plage de tous côtés !",
+  "l": "I",
+  "variants": [
+   "île"
+  ]
+ },
+ {
+  "a": "Javel",
+  "q": "Elle donne son nom à une eau désinfectante.",
+  "j": "Ça sent le ménage !",
+  "l": "J",
+  "variants": [
+   "javel"
+  ]
+ },
+ {
+  "a": "Jaune",
+  "q": "Couleur du poussin et du citron mûr.",
+  "j": "Pas de rire forcé !",
+  "l": "J",
+  "variants": [
+   "jaune"
+  ]
+ },
+ {
+  "a": "Kiwi",
+  "q": "Fruit vert duveteux riche en vitamines.",
+  "j": "Un rasoir, vite !",
+  "l": "K",
+  "variants": [
+   "kiwi"
+  ]
+ },
+ {
+  "a": "Kiosque",
+  "q": "Petite boutique vendant journaux et bonbons.",
+  "j": "Les nouvelles sont fraîches !",
+  "l": "K",
+  "variants": [
+   "kiosque"
+  ]
+ },
+ {
+  "a": "Luge",
+  "q": "Petit traîneau pour glisser sur la neige.",
+  "j": "Ça descend tout seul !",
+  "l": "L",
+  "variants": [
+   "luge"
+  ]
+ },
+ {
+  "a": "Louche",
+  "q": "Grande cuillère profonde pour servir la soupe.",
+  "j": "Ça paraît suspect !",
+  "l": "L",
+  "variants": [
+   "louche"
+  ]
+ },
+ {
+  "a": "Mangue",
+  "q": "Fruit tropical juteux à la chair orangée.",
+  "j": "Quel noyau dur !",
+  "l": "M",
+  "variants": [
+   "mangue"
+  ]
+ },
+ {
+  "a": "Miel",
+  "q": "Substance sucrée fabriquée par les abeilles.",
+  "j": "Les abeilles facturent quand ?",
+  "l": "M",
+  "variants": [
+   "miel"
+  ]
+ },
+ {
+  "a": "Navet",
+  "q": "Légume racine ou très mauvais film.",
+  "j": "Remboursez les billets !",
+  "l": "N",
+  "variants": [
+   "N'avais"
+  ]
+ },
+ {
+  "a": "Nutella",
+  "q": "Marque de pâte à tartiner au cacao et aux noisettes.",
+  "j": "Où est la cuillère ?",
+  "l": "N",
+  "variants": [
+   "Nous telle a"
+  ]
+ },
+ {
+  "a": "Omelette",
+  "q": "Plat d'œufs battus cuits en poêle au déjeuner",
+  "j": "Les œufs ont craqué !",
+  "l": "O",
+  "variants": [
+   "Omes l'ette"
+  ]
+ },
+ {
+  "a": "Oxygène",
+  "q": "Gaz indispensable pour respirer dans l'air",
+  "j": "Respire, on continue !",
+  "l": "O",
+  "variants": [
+   "Oxigène"
+  ]
+ },
+ {
+  "a": "Poutine",
+  "q": "Plat de frites, fromage en grains et sauce brune",
+  "j": "Le fromage fait couic-couic !",
+  "l": "P",
+  "variants": [
+   "Poutine"
+  ]
+ },
+ {
+  "a": "Patate",
+  "q": "Nom familier de la pomme de terre.",
+  "j": "Garde la frite !",
+  "l": "P",
+  "variants": [
+   "Patate"
+  ]
+ },
+ {
+  "a": "Québécois",
+  "q": "Habitant de la ville de Québec.",
+  "j": "Bienvenue chez nous !",
+  "l": "Q",
+  "variants": [
+   "Québécois"
+  ]
+ },
+ {
+  "a": "Quatre",
+  "q": "Nombre de pattes d’un chat.",
+  "j": "Compte les chaussettes !",
+  "l": "Q",
+  "variants": [
+   "4"
+  ]
+ },
+ {
+  "a": "Raclette",
+  "q": "Plat de fromage fondu sur pommes de terre",
+  "j": "Racle encore un peu !",
+  "l": "R",
+  "variants": [
+   "Raclette"
+  ]
+ },
+ {
+  "a": "Ratatouille",
+  "q": "Plat de légumes d'été provençaux",
+  "j": "Les légumes font équipe !",
+  "l": "R",
+  "variants": [
+   "Ratatouille"
+  ]
+ },
+ {
+  "a": "Saucisse",
+  "q": "Viande hachée dans un boyau",
+  "j": "Elle roule sur le gril !",
+  "l": "S",
+  "variants": [
+   "Saucisse"
+  ]
+ },
+ {
+  "a": "Sirop",
+  "q": "Celui d’érable coule sur les crêpes.",
+  "j": "Une autre cabane à sucre ?",
+  "l": "S",
+  "variants": []
+ },
+ {
+  "a": "Tourtière",
+  "q": "Tarte de viande hachée québécoise",
+  "j": "Le réveillon commence tôt !",
+  "l": "T",
+  "variants": [
+   "Tourtière"
+  ]
+ },
+ {
+  "a": "Tomate",
+  "q": "Fruit rouge qu’on transforme en ketchup.",
+  "j": "Elle rougit déjà !",
+  "l": "T",
+  "variants": [
+   "Tomate"
+  ]
+ },
+ {
+  "a": "Uniforme",
+  "q": "Vêtement identique pour les élèves",
+  "j": "Tout le monde pareil !",
+  "l": "U",
+  "variants": [
+   "Uniforme"
+  ]
+ },
+ {
+  "a": "Unique",
+  "q": "Seul de son genre ou de son espèce",
+  "j": "Même pas un jumeau !",
+  "l": "U",
+  "variants": [
+   "Unique"
+  ]
+ },
+ {
+  "a": "Vélo",
+  "q": "Deux-roues qu’on fait avancer en pédalant.",
+  "j": "Gare aux côtes !",
+  "l": "V",
+  "variants": [
+   "Vélo"
+  ]
+ },
+ {
+  "a": "Vie",
+  "q": "On la gagne en travaillant, on la perd en mourant.",
+  "j": "Quelle drôle de carrière !",
+  "l": "V",
+  "variants": [
+   "Vie"
+  ]
+ },
+ {
+  "a": "Whisky",
+  "q": "Alcool fort de céréales vieilli en fût",
+  "j": "Les glaçons applaudissent !",
+  "l": "W",
+  "variants": [
+   "Whisky"
+  ]
+ },
+ {
+  "a": "Wagon",
+  "q": "Voiture de marchandises tirée par une locomotive.",
+  "j": "Toujours à la traîne !",
+  "l": "W",
+  "variants": [
+   "Wagon"
+  ]
+ },
+ {
+  "a": "Xénophobie",
+  "q": "Peur ou rejet de l'étranger",
+  "j": "Ouvrons les frontières !",
+  "l": "X",
+  "variants": [
+   "Xénophobie"
+  ]
+ },
+ {
+  "a": "Xylophone",
+  "q": "Instrument de musique à lames de bois",
+  "j": "Pardon pour les voisins !",
+  "l": "X",
+  "variants": [
+   "Xylophone"
+  ]
+ },
+ {
+  "a": "Yoga",
+  "q": "Pratique de postures et de méditation",
+  "j": "Respire, ça va aller !",
+  "l": "Y",
+  "variants": [
+   "Yoga"
+  ]
+ },
+ {
+  "a": "Yaourt",
+  "q": "Autre nom du yogourt, fréquent en France.",
+  "j": "Une cuillère en voyage !",
+  "l": "Y",
+  "variants": [
+   "Yaourt"
+  ]
+ },
+ {
+  "a": "Zoo",
+  "q": "Parc pour observer les animaux",
+  "j": "Le public rugit !",
+  "l": "Z",
+  "variants": [
+   "Zoo"
+  ]
+ },
+ {
+  "a": "Zéro",
+  "q": "Chiffre nul ou rien",
+  "j": "Belle rondeur !",
+  "l": "Z",
+  "variants": [
+   "0"
+  ]
+ }
+]

@@ -20,7 +20,7 @@ jobs:
       - name: Produire les voix du jeu
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: node generate.mjs
+        run: node generate.mjs ${{ github.event_name == 'push' && '--edition' || '' }}
       - name: Préparer les applaudissements
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
