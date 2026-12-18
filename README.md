@@ -20,7 +20,7 @@ Après modification des secrets, relancer « Chiffrer la clé de jeu » puis rep
 
 ## Jeu en direct
 
-Dès le déverrouillage, MiMo V2.6 Pro commence par A à D, puis E à J. Les lignes arrivent en flux. Kokoro enregistre en parallèle l’indice et la solution avec sa blague. Le jeu vise dix lettres d’avance et commande la suite par groupes de quatre. Une partie peut commander jusqu’à 104 lettres. Ces appels utilisent le crédit OpenRouter même si la partie est abandonnée.
+Dès le déverrouillage, MiMo V2.6 Pro commence par A à D, puis E à J. Les lignes arrivent en flux. Fish Audio Drama 3 enregistre en parallèle l’indice et la solution avec sa blague. Le jeu vise dix lettres d’avance et commande la suite par groupes de quatre. Une partie peut commander jusqu’à 104 lettres. Ces appels utilisent le crédit OpenRouter même si la partie est abandonnée.
 
 Après un appui sur Jouer, le jeu attend A et B pendant au plus 4,5 secondes avant le jingle. Le chrono commence avec la première question. Si les deux extraits d’une lettre ne sont pas décodés à temps, la réserve prend le relais pour cette lettre. L’indicateur sur le plateau et le bilan permettent de vérifier la part de direct. Une question affichée reste inchangée lors d’une répétition ou d’une pause. Les appels de production en cours sont annulés à la sortie de partie.
 
@@ -30,7 +30,7 @@ Le workflow « Mesure du direct » chronomètre quatre questions et huit extrait
 
 ## Studio de réserve
 
-La première édition relue est dans edition.json. La réserve est dans web/base.mjs. Le workflow [Studio AlfaGame](../../actions/workflows/studio.yml) lancé manuellement génère une nouvelle sélection avec MiMo Pro et enregistre questions et répliques françaises avec Kokoro. Une exécution utilise le crédit OpenRouter et remplace les clips sur main. Relire les questions générées avant de jouer avec d’autres personnes. Pour réenregistrer l’édition relue avec une clé locale, lancer `node --env-file=.env generate.mjs --edition`. Les clips manquants utilisent la synthèse vocale du navigateur.
+La première édition relue est dans edition.json. La réserve est dans web/base.mjs. Le workflow [Studio AlfaGame](../../actions/workflows/studio.yml) lancé manuellement génère une nouvelle sélection avec MiMo Pro et enregistre questions et répliques françaises avec Fish Audio Drama 3. Une exécution utilise le crédit OpenRouter et remplace les clips sur main. Relire les questions générées avant de jouer avec d’autres personnes. Pour réenregistrer l’édition relue avec une clé locale, lancer `node --env-file=.env generate.mjs --edition`. Les clips manquants utilisent la synthèse vocale du navigateur.
 
 Les jingles, pulsations et signaux sont créés avec Web Audio. Les applaudissements proviennent de [Applause i, thore, domaine public](https://commons.wikimedia.org/wiki/File:Applause_i.ogg), extrait de quatre secondes avec fondu.
 

@@ -81,7 +81,8 @@ export function speak(text,file,cb){
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang==='fr-CA')||voices[0]||null
   line.onend=finish;line.onerror=failed
-  timer=setTimeout(failed,1800+text.length*85)
+  line.onstart=()=>clearTimeout(timer)
+  timer=setTimeout(()=>{if(!speechSynthesis.speaking)failed()},5000)
   speechSynthesis.speak(line)
  }
  let fallbackUsed=false
@@ -89,22 +90,30 @@ export function speak(text,file,cb){
   if(id!==serial||fallbackUsed)return
   fallbackUsed=true;detach()
   if(ctx?.state==='running'&&clip?.buffer){
-   source=play(clip.buffer,1.07);source.onended=finish
-   timer=setTimeout(finish,clip.buffer.duration*1000+500)
+   source=play(clip.buffer);source.onended=finish
   }else synthetic()
  }
  if(!file)return synthetic()
  // Keep a single media element across gestures and microphone interruptions on iOS.
  player.src=typeof file==='string'?file:(objectURL=URL.createObjectURL(clip.blob))
- player.playbackRate=1.07
+ player.playbackRate=1
  player.onended=finish;player.onerror=fallback
+ // Only recover a stalled player. Duration metadata can be wrong on mobile.
+ let lastTime=-1
+ function watch(){
+  if(id!==serial||fallbackUsed)return
+  if(player.ended)return finish()
+  if(player.currentTime<=lastTime&&!document.hidden)return fallback()
+  lastTime=player.currentTime
+  timer=setTimeout(watch,4000)
+ }
  player.onplaying=()=>{
   if(id!==serial)return
   retry.hidden=true
   clearTimeout(timer)
-  timer=setTimeout(finish,Number.isFinite(player.duration)?player.duration*1000+1000:12000)
+  lastTime=-1;watch()
  }
- timer=setTimeout(fallback,2200)
+ timer=setTimeout(watch,3000)
  player.play().catch(fallback)
 }
 function note(hz,delay,duration,vol=.06,type='sine',to=hz){

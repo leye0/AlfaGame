@@ -142,7 +142,7 @@ setInterval(()=>{
 },50)
 async function start(){
  cancel();unlock();startCrowd();change('start');screen('round')
- ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Tester la voix'
+ ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Tester Drama 3'
  if(!direct)prepare()
  misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
@@ -287,8 +287,8 @@ ui.testVoice.onclick=()=>{
  if(!enabled)ui.sound.click()
  unlock()
  ui.testVoice.textContent='▶  Lecture du test…'
- speak('Bienvenue sur le plateau !','clip-0-audio.mp3',()=>{
-  ui.testVoice.textContent='▶  Retester la voix'
+ speak('Bienvenue sur Alfa Game ! Trois minutes pour briller. À toi de jouer !','host-cue.mp3',()=>{
+  ui.testVoice.textContent='▶  Retester Drama 3'
  })
 }
 ui.retryAudio.onclick=()=>{

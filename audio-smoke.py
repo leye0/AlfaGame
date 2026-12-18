@@ -23,6 +23,8 @@ with sync_playwright() as pw:
  p.tap('#testVoice')
  p.wait_for_function('media.currentTime>0.3 && !media.muted && media.volume>0')
  print(engine,'Lecture test',p.evaluate('media.currentTime'))
+ p.wait_for_function('media.ended')
+ print(engine,'Lecture complète',p.evaluate('media.currentTime'))
  p.wait_for_timeout(450)
  p.tap('#keys')
  p.wait_for_timeout(400)

@@ -31,7 +31,7 @@ with sync_playwright() as pw:
  p.wait_for_selector('#mic.on')
  p.screenshot(path='docs/accueil.jpg',quality=91)
  p.click('#testVoice')
- p.wait_for_function("window.played.some(x=>x.includes('clip-0-audio'))")
+ p.wait_for_function("window.played.some(x=>x.includes('host-cue'))")
  p.click('#play')
  p.wait_for_selector('#letter')
  p.wait_for_timeout(1200)
