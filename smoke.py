@@ -7,7 +7,13 @@ with sync_playwright() as pw:
  p.set_default_timeout(8000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.add_init_script("""window.SpeechRecognition=class {
+ p.add_init_script("""window.played=[]
+ document.addEventListener('playing', e=>window.played.push(e.target.src),true)
+ window.NativeAudio=window.Audio
+ window.Audio=class extends window.NativeAudio {
+  constructor(){super();this.addEventListener('playing',()=>window.played.push(this.src))}
+ }
+ window.SpeechRecognition=class {
  start(){window.rec=this;this.onstart()}
  abort(){}
  };window.say=(word)=>{let a=[{transcript:word}];a.isFinal=true;window.rec.onresult({resultIndex:0,results:[a]})}""")
@@ -24,6 +30,8 @@ with sync_playwright() as pw:
  unlock()
  p.wait_for_selector('#mic.on')
  p.screenshot(path='docs/accueil.jpg',quality=91)
+ p.click('#testVoice')
+ p.wait_for_function("window.played.some(x=>x.includes('clip-0-audio'))")
  p.click('#play')
  p.wait_for_selector('#letter')
  p.wait_for_timeout(1200)
@@ -31,14 +39,15 @@ with sync_playwright() as pw:
  p.wait_for_selector('.live')
  p.screenshot(path='docs/plateau.jpg',quality=91)
  p.evaluate("say('zoo')")
- p.wait_for_function("document.querySelector('#feedback').textContent.includes('→')")
- p.click('#pass')
+ p.wait_for_function("document.querySelector('#last').textContent.includes('→')")
+ assert p.inner_text('#rail .miss span')
+ p.screenshot(path='docs/erreur.jpg',quality=91)
  assert p.inner_text('#letter')=='B'
  p.click('#pause');p.click('#resume')
  p.click('#sound')
  p.click('#mode')
  p.fill('input','je passe');p.press('input','Enter')
- p.click('#pass')
+ assert p.locator('#rail .miss').count()==2
  assert p.inner_text('#letter')=='C'
  p.click('#pause');p.click('#quit')
  p.route('**/pack.json',lambda r:r.fulfill(json=[]))
@@ -91,5 +100,8 @@ with sync_playwright() as pw:
  p.evaluate("say('ananas')")
  p.wait_for_function("document.querySelector('#letter').textContent==='B'")
  assert 'mammifère' in p.inner_text('#question')
+ assert p.inner_text('#rail .hit span')=='Ananas'
+ assert p.evaluate("played.some(x=>x.startsWith('blob:'))")
+ p.screenshot(path='docs/direct.jpg',quality=91)
  assert not errors,errors
  print('OK questions en flux et voix décodées')

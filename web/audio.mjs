@@ -1,58 +1,111 @@
-let ctx,source,enabled=true,serial=0,done
+let ctx,source,enabled=true,serial=0,done,objectURL,timer
+const player=new Audio()
+player.setAttribute('playsinline','')
+player.preload='auto'
 const buffers=new Map()
+export function session(type){
+ try{if(navigator.audioSession)navigator.audioSession.type=type}catch{}
+}
+function context(){
+ try{
+  if(!ctx||ctx.state==='closed')ctx=new (window.AudioContext||window.webkitAudioContext)()
+ }catch{}
+ return ctx
+}
 export function unlock(){
- if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
- ctx.resume()
+ session('playback')
+ context()?.resume().catch(()=>{})
+}
+export function startCrowd(){
+ if(!enabled)return
+ unlock()
+ player.src='public.mp3'
+ player.play().catch(()=>{})
 }
 export async function decode(data){
- if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
- return ctx.decodeAudioData(data)
+ const type=new Uint8Array(data)[0]===82?'audio/wav':'audio/mpeg'
+ const blob=new Blob([data],{type})
+ const buffer=await context()?.decodeAudioData(data.slice(0)).catch(()=>null)
+ return {blob,buffer}
 }
 export function preload(file){
- if(typeof file!=='string')return
- if(!file||!ctx||buffers.has(file))return
+ if(typeof file!=='string'||!file||buffers.has(file))return
  buffers.set(file,null)
- fetch(file).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>buffers.set(file,buf)).catch(()=>buffers.delete(file))
+ fetch(file).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(decode)
+ .then(clip=>buffers.set(file,clip)).catch(()=>buffers.delete(file))
 }
 function play(buf,rate=1,volume=1){
  const node=ctx.createBufferSource(),gain=ctx.createGain()
- node.buffer=buf; node.playbackRate.value=rate;gain.gain.value=volume
+ node.buffer=buf;node.playbackRate.value=rate;gain.gain.value=volume
  node.connect(gain).connect(ctx.destination);node.start()
  return node
 }
 export function mute(){
  enabled=!enabled
  if(!enabled){const cb=done;stop();cb?.()}
+ else unlock()
  return enabled
 }
+function detach(){
+ clearTimeout(timer)
+ player.onended=player.onerror=player.onplaying=null
+ player.pause()
+ if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
+}
 export function stop(){
- serial++;done=null
+ serial++;done=null;detach()
  if(source){source.onended=null;source.stop();source=null}
  window.speechSynthesis?.cancel()
 }
 export function speak(text,file,cb){
  stop()
  if(!enabled)return cb()
- const id=serial
- let timer
+ unlock()
+ const id=serial,clip=typeof file==='string'?buffers.get(file):file
+ const retry=document.getElementById('retryAudio')
  done=cb
  function finish(){
   if(serial!==id)return
-  clearTimeout(timer);stop();cb()
+  stop();cb()
  }
- const buf=typeof file==="object"&&file?.duration?file:buffers.get(file)
- if(buf){
-  source=play(buf,1.07);source.onended=finish
-  timer=setTimeout(finish,buf.duration*1000+300)
- }else if(window.speechSynthesis){
+ function failed(){
+  if(serial!==id)return
+  retry.hidden=false;finish()
+ }
+ function synthetic(){
+  if(serial!==id)return
+  clearTimeout(timer)
+  if(!window.speechSynthesis)return failed()
   const line=new SpeechSynthesisUtterance(text)
   line.lang='fr-CA';line.rate=1.15
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang==='fr-CA')||voices[0]||null
-  line.onend=line.onerror=finish
-  timer=setTimeout(finish,1800+text.length*85)
+  line.onend=finish;line.onerror=failed
+  timer=setTimeout(failed,1800+text.length*85)
   speechSynthesis.speak(line)
- }else finish()
+ }
+ let fallbackUsed=false
+ function fallback(){
+  if(id!==serial||fallbackUsed)return
+  fallbackUsed=true;detach()
+  if(ctx?.state==='running'&&clip?.buffer){
+   source=play(clip.buffer,1.07);source.onended=finish
+   timer=setTimeout(finish,clip.buffer.duration*1000+500)
+  }else synthetic()
+ }
+ if(!file)return synthetic()
+ // Keep a single media element across gestures and microphone interruptions on iOS.
+ player.src=typeof file==='string'?file:(objectURL=URL.createObjectURL(clip.blob))
+ player.playbackRate=1.07
+ player.onended=finish;player.onerror=fallback
+ player.onplaying=()=>{
+  if(id!==serial)return
+  retry.hidden=true
+  clearTimeout(timer)
+  timer=setTimeout(finish,Number.isFinite(player.duration)?player.duration*1000+1000:12000)
+ }
+ timer=setTimeout(fallback,2200)
+ player.play().catch(fallback)
 }
 function note(hz,delay,duration,vol=.06,type='sine',to=hz){
  const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay
@@ -67,5 +120,5 @@ export function fx(name){
  if(name==='beat'){note(95,0,.29,.038,'sine',48);note(330,.23,.1,.009);return}
  const seq={start:[330,494,660,784,988],good:[784,1175],end:[392,494,587,784,988,1175,1568]}[name]
  seq.forEach((f,i)=>{note(f,i*.079,.42,.065,'triangle');note(f/2,i*.079,.39,.045)})
- if(name==='end'&&buffers.get('public.mp3'))play(buffers.get('public.mp3'),1,.5)
+ if(name==='end'&&buffers.get('public.mp3')?.buffer)play(buffers.get('public.mp3').buffer,1,.5)
 }

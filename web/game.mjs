@@ -3,7 +3,7 @@ import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs'
 import {letters,base,clean,match,near} from './base.mjs'
-import {unlock,preload,speak,stop,fx,mute} from './audio.mjs'
+import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -117,8 +117,8 @@ function change(next){
  phase=next;stamp=now
  const locked=!['question','listen'].includes(phase)
  for(const el of [ui.repeat,ui.mode,ui.listen,$('form button')])el.disabled=locked
- ui.pass.disabled=locked&&phase!=='reveal'
- ui.pass.textContent=phase==='reveal'?'Suite ›':'Passer ›'
+ ui.pass.disabled=locked
+ ui.pass.textContent='Passer ›'
  input.readOnly=locked
 }
 function paint(){
@@ -141,7 +141,8 @@ setInterval(()=>{
  }
 },50)
 async function start(){
- unlock();cancel();change('start');screen('round')
+ cancel();unlock();startCrowd();change('start');screen('round')
+ ui.last.className='';ui.last.textContent='';ui.origin.textContent='';ui.testVoice.textContent='▶ Tester la voix'
  if(!direct)prepare()
  misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
@@ -155,10 +156,32 @@ async function start(){
  wait(850,ask)
 }
 ui.play.onclick=ui.again.onclick=start
-function ask(){
+function drawRail(advance){
+ const first=Math.max(0,idx-4)
+ ui.rail.replaceChildren(...Array.from({length:7},(_,k)=>{
+  const n=first+k,entry=history[n]
+  const cell=document.createElement('div'),label=document.createElement('b')
+  cell.className=entry?(entry.ok?'hit':'miss'):n===idx?'current':''
+  label.textContent=letters[n%26]+(entry?(entry.ok?' ✓':' ✕'):'')
+  cell.append(label)
+  if(entry){
+   const word=document.createElement('span')
+   word.textContent=entry.a;cell.append(word)
+  }
+  if(n===idx)cell.setAttribute('aria-current','step')
+  return cell
+ }))
+ if(advance&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(first>0){
+   for(const cell of ui.rail.children)cell.animate([{transform:'translateY('+ui.rail.clientHeight/7+'px)'},{transform:'translateY(0)'}],{duration:235,easing:'ease-out'})
+  }else ui.rail.querySelector('.current').animate([{scale:'.86'},{scale:'1'}],{duration:190})
+ }
+}
+function ask(correction=null){
  cancel();change('question');paint()
  if(phase==='end')return
- if(!deck[idx].chosen){
+ const advance=!deck[idx].chosen
+ if(advance){
   const picked=direct.take(idx,deck[idx],combo,misses)
   deck[idx]={...picked,chosen:true}
   remember(picked.a);anticipate()
@@ -166,24 +189,30 @@ function ask(){
  row=deck[idx];warm()
  ui.origin.textContent=row.live?'● EN DIRECT':'● RÉSERVE'
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  ui.rail.animate([{transform:'translateX(42px)',opacity:.45},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'})
   ui.letter.animate([{scale:'.78'},{scale:'1.08'},{scale:'1'}],{duration:250})
  }
  ui.letter.textContent=row.l
- ui.rail.replaceChildren(...Array.from({length:7},(_,i)=>{
-  const b=document.createElement('b');b.textContent=letters[(idx+i+23)%26];return b
- }))
+ drawRail(advance)
  ui.question.textContent=row.q;input.value=''
  ui.feedback.style.color='';ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':''
  ui.listen.querySelector('b').textContent='Répondre'
  if(!mic)input.focus({preventScroll:true})
- speak('Lettre '+row.l+'. '+row.q,row.audio,listen)
+ const read=()=>{
+  if(phase!=='question')return
+  ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':''
+  speak('Lettre '+row.l+'. '+row.q,row.audio,listen)
+ }
+ if(correction&&enabled){
+  ui.feedback.textContent=correction.caption
+  speak(correction.text,correction.file,read)
+ }else read()
 }
 function listen(){
  if(!['listen','question'].includes(phase))return
  stop();change('listen')
  if(!mic)return
  closeMic()
+ session('auto')
  const r=rec=new SR()
  r.lang='fr-CA';r.interimResults=true;r.maxAlternatives=4
  ui.listen.querySelector('b').textContent='Ouverture du micro…'
@@ -218,9 +247,9 @@ ui.mode.onclick=()=>{
  if(mic)listen()
  else{ui.feedback.textContent='';input.focus()}
 }
-ui.repeat.onclick=ask
+ui.repeat.onclick=()=>{unlock();ask()}
 $('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())answer([input.value.trim()])}
-ui.pass.onclick=()=>phase==='reveal'?next():answer([],true)
+ui.pass.onclick=()=>answer([],true)
 async function answer(heard,skip=false){
  if(!['listen','question'].includes(phase))return
  change('judge');cancel()
@@ -243,29 +272,35 @@ async function answer(heard,skip=false){
  misses=ok?0:misses+1
  if(ok)score++
  ui.score.textContent=score;ui.combo.textContent=combo
- change('reveal');fx(ok?'good':'bad')
- ui.feedback.style.color=ok?'var(--mint)':'var(--gold)'
- ui.feedback.textContent=(ok?'✓  ':'→  ')+row.a+(ok?'  +1':' ! '+row.j)
- if(document.hidden){openDialog();return}
+ session('playback');fx(ok?'good':'bad')
+ ui.last.className=ok?'hit':'miss'
+ ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?'Passé':'✕  '+heard[0].slice(0,24))+'  →  '+row.a
  const quip=banter?.buf&&banter.positive===ok&&enabled?banter:null
- function remark(){
-  ui.feedback.textContent=quip.text
-  speak(quip.text,quip.buf,()=>wait(100,next))
- }
- if(ok)wait(390,quip?remark:next)
- else{
-  ui.question.textContent=skip?'Tu as passé':('Tu as dit « '+heard[0]+' »')
-  speak(row.a+' ! '+row.j,row.reply,()=>wait(140,quip?remark:next))
-  if(!enabled){epoch++;wait(1450,next)}
- }
+ const correction=ok?(quip?{text:quip.text,caption:quip.text,file:quip.buf}:null):
+  {text:row.a+' ! '+row.j,caption:row.j,file:row.reply}
+ idx++
+ if(idx===deck.length)deck.push(...build())
+ if(document.hidden){change('start');openDialog();return}
+ ask(correction)
 }
-function next(){
- cancel();idx++
- if(idx===deck.length){deck.push(...build())}
- ask()
+ui.testVoice.onclick=()=>{
+ if(!enabled)ui.sound.click()
+ unlock()
+ ui.testVoice.textContent='▶  Lecture du test…'
+ speak('Bienvenue sur le plateau !','clip-0-audio.mp3',()=>{
+  ui.testVoice.textContent='▶  Retester la voix'
+ })
+}
+ui.retryAudio.onclick=()=>{
+ ui.retryAudio.hidden=true
+ if(!enabled)ui.sound.click()
+ unlock()
+ if(['question','listen'].includes(phase))ask()
+ else if(phase==='home')ui.testVoice.click()
 }
 ui.sound.onclick=()=>{
  enabled=mute();ui.sound.textContent=enabled?'♫':'×'
+ if(enabled&&['question','listen'].includes(phase))ask()
  ui.sound.setAttribute('aria-label',enabled?'Couper le son':'Activer le son')
 }
 function finish(){
@@ -288,7 +323,7 @@ function openDialog(){
  const playing=!ui.round.hidden
  if(playing){
   if(phase==='judge'){wait(80,()=>{if(document.hidden&&!dialog.open)openDialog()});return}
-  if(phase==='reveal')idx++
+ 
   cancel();change('paused')
  }
  ui.title.textContent=playing?'En pause':'Comment jouer'

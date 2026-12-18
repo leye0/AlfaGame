@@ -9,21 +9,21 @@
 <div class="stage"><div class="lights"></div><div class="floor"></div></div>
 <main inert>
 <header><strong><i>///</i> ALFA<span>GAME</span></strong><div><button id="sound" aria-label="Couper le son">♫</button> <button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="help" aria-label="Règles">?</button></div></header>
-<section id="home">
+<button id="retryAudio" hidden>🔊 Réactiver la voix</button><section id="home">
 <div class="over">✦ &nbsp; LE GRAND ALPHABET &nbsp; ✦</div>
 <div class="hero"><div class="orb"></div><h1>ALFA<br><em>GAME</em></h1></div>
 <h2>3 minutes pour briller</h2>
 <p>Une lettre, une définition. À toi de trouver le mot !</p>
 <div class="choice"><button id="mic">Micro</button><button id="keys">Clavier</button></div>
 <button class="primary" id="play">Jouer en solo &nbsp; ▶</button>
-<div id="studio"></div><small id="record"></small>
+<div id="studio"></div><button id="testVoice">▶ &nbsp; Tester la voix</button><small id="record"></small>
 </section>
 <section id="round" hidden>
 <div class="stats"><div>POINTS<b id="score">0</b></div><time>3:00</time><div>SÉRIE<b id="combo">0</b></div></div>
 <div class="track"><div id="bar"></div></div>
-<div id="origin"></div><div id="wheel"><div class="orb"></div><b id="letter">A</b></div>
-<div id="rail"></div>
-<h2 id="question"></h2>
+<div id="board"><div id="rail" aria-label="Alphabet et résultats"></div><div id="clue"><div id="origin"></div><div id="wheel"><div class="orb"></div><b id="letter">A</b></div>
+
+<h2 id="question"></h2></div></div><div id="last" role="status"></div>
 <div id="feedback" aria-live="polite"></div>
 <form><input placeholder="Ta réponse" autocomplete="off" maxlength="64" aria-label="Ta réponse"><button class="primary">OK</button></form>
 <button id="listen"><span>▂ ▅ █ ▅ ▂</span> <b>Micro</b></button>
