@@ -34,7 +34,7 @@ Après un appui sur Jouer, le jeu attend A et B pendant au plus 4,5 secondes ava
 
 La difficulté cible est intermédiaire. MiMo reçoit des catégories tirées au sort, sans exemples de réponses, et une liste de mots à exclure. Le jeu conserve dans ce navigateur les 300 dernières solutions et les 500 derniers indices présentés. Il demande une deuxième fois les lettres manquantes, sans dépasser un rattrapage par lot. Pour W, X, Y et Z, ce deuxième passage peut réutiliser un ancien mot avec un indice inédit en excluant le dernier mot de cette lettre. Ces contrôles ne garantissent ni la qualité de toutes les devinettes ni une réserve inépuisable.
 
-Le workflow « Variété des questions MiMo » contrôle deux séries sur les mêmes huit lettres et vérifie les répétitions sans générer les voix.
+Le workflow « Variété et précision des questions MiMo » contrôle deux séries sur les mêmes huit lettres et vérifie les répétitions sans générer les voix.
 
 ## Studio de réserve
 

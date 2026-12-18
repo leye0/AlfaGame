@@ -27,11 +27,12 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  const prompt=`Jeu télévisé de mots en français du Québec, niveau intermédiaire pour adultes. Une ligne par lettre dans cet ordre : ${group}. Aucun titre ni numérotation.
 Mot|Indice de 6 à 12 mots|Réplique amusante de 2 à 6 mots|Homophone éventuel
 Choisis un nom commun familier ou un adjectif usuel commençant par la lettre imposée, 18 caractères maximum. Pour chaque lettre, cherche plusieurs solutions en silence et choisis une réponse différente des classiques des abécédaires. Aucun nom propre, village, lieu, terme pointu ou anecdote obscure. Pour les lettres rares, les mots empruntés courants sont permis.
-Difficulté : ${level}. Il faut deux à quatre secondes de réflexion. Indice oral naturel, précis, une seule réponse évidente après réflexion. Varie double sens, expressions à compléter, situation concrète, définition indirecte et jeu de mots. Ne cite ni la réponse ni un mot de la même famille. Évite les associations enfantines et les devinettes floues. Réplique liée à la solution. Laisse le dernier champ vide sauf homophone réel.
-Pistes à varier, facultatives si elles forcent un mot rare : ${angles.join(', ')}.
+Difficulté : ${level}. Il faut deux à quatre secondes de réflexion. Indice oral naturel, précis, une seule réponse évidente après réflexion. Combine deux propriétés vérifiables en une phrase fluide, dont un détail distinctif qui élimine les autres réponses de même initiale. Varie les mécanismes entre double sens courant, expression à compléter, fonction et situation concrète. Réserve la fantaisie à la réplique.
+Avant de répondre, vérifie que l’indice est vrai et assez précis pour retrouver le mot sans connaître le thème. Remplace les métaphores inventées, descriptions génériques, associations arbitraires et affirmations douteuses. Si le thème mène à un terme spécialisé, abandonne le thème et privilégie un mot usuel. Ne cite ni la réponse ni un mot de la même famille. Évite les associations enfantines et les devinettes floues. Réplique liée à la solution. Laisse le dernier champ vide sauf homophone réel.
+Catégories facultatives, sans obligation de les respecter : ${angles.join(', ')}.
 Réponses interdites (sans accents) : ${avoid.join(', ')}.
 ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Utilise-le dans une réplique au plus, jamais dans un indice.':''}`
- const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,temperature:.95,
+ const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,temperature:.65,
   reasoning:{enabled:false},provider:{sort:'latency'},max_tokens:1200,
   messages:[{role:'user',content:prompt}]},signal,20000)
  let raw='',line=''

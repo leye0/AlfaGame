@@ -1,4 +1,4 @@
-name: Variété des questions MiMo
+name: Variété et précision des questions MiMo
 on:
   workflow_dispatch:
   push:
