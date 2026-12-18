@@ -19,14 +19,14 @@ function wordsInClue(q,a){
  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim()
  return (' '+normalize(q)+' ').includes(' '+normalize(a)+' ')
 }
-const themes=['droit','navigation','sport','musique','économie','langue','cinéma','arts','métiers','nature','anatomie','architecture','politique','expressions','météo','histoire','sciences','théâtre','littérature','transports','techniques','mathématiques']
+const themes=['géographie mondiale','musique populaire','grands événements historiques','cinéma','sports','arts','gastronomie','monde animal','corps humain','astronomie','sciences du quotidien','littérature','nature','inventions','patrimoine','culture populaire']
 export async function questions(token,group,excluded,level,signal,emit,nickname=""){
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
  const angles=[...group].map(l=>l+' '+pool.splice(Math.floor(Math.random()*pool.length),1)[0])
- const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Niveau soutenu pour adultes habitués aux jeux de lettres. Rédige une devinette élégante par lettre. Une ligne par lettre dans cet ordre : ${group}. Le premier champ est directement le mot solution commençant par la lettre imposée. N'écris jamais la lettre seule. Format brut sans tableau, sans titre ni numérotation, séparateur |.
-Mot|Indice de 6 à 12 mots|Réplique amusante de 2 à 6 mots
-Difficulté : ${level}. Choisis un nom commun précis du vocabulaire d'un adulte cultivé. Propose une devinette indirecte qui demande cinq secondes de réflexion. Croise deux détails distinctifs vérifiés dans une seule phrase orale. Varie entre sens figuré, expressions françaises, culture générale et double sens véritable. Interdiction de décrire simplement l'usage principal d'un objet ou l'apparence d'un animal. Aucun nom propre, lieu, terme obscur, métaphore inventée ou association vague. L'indice ne contient ni le mot attendu ni un dérivé de celui-ci. La réplique est une petite blague en lien avec la réponse.
+ const prompt=`Jeu télévisé de mots en français ${globalThis.document?.documentElement.lang==='fr-FR'?'de France, registre oral naturel en France':'du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique'}. Applique ce registre à la solution, à l’indice et à la réplique. Aucun anglicisme, calque anglais ou mot anglais même pour les initiales rares. Jeu de culture générale grand public. Une ligne par lettre dans cet ordre : ${group}. Commence chaque ligne par la solution qui commence par la lettre demandée. Aucun titre, aucune numérotation. Format brut à trois champs :
+Solution|Question directe de 6 à 13 mots avec point d'interrogation|Réplique amusante de 2 à 6 mots
+Niveau ${level}. Vise un adulte qui connaît la réponse en deux ou trois secondes grâce à l'initiale. Choisis d'abord un fait connu du grand public et incontestable. Demande de retrouver le nom associé à ce fait. Les grandes villes, pays, œuvres célèbres et noms de famille de personnalités connues sont admis. Chaque question doit avoir une réponse précise et unique. Évite les détails de spécialistes, les petites localités, les faits locaux obscurs, les définitions élémentaires, les jeux de mots et les devinettes. Aucun double sens. Ne donne pas la solution dans la question. Réserve l’humour à la réplique. Si une catégorie ne convient pas à une initiale, change de catégorie.
 Catégories possibles : ${angles.join(', ')}.
 Réponses interdites (sans accents) : ${avoid.join(', ')}.
 ${nickname?'Le prénom du joueur est '+JSON.stringify(nickname)+'. Utilise-le dans une réplique au plus, jamais dans un indice.':''}`
@@ -75,7 +75,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
  const used=new Set()
  const clues=new Set(history.map(item=>clean(item.q)))
  const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
- let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0,level='soutenu'
+ let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0
  const count=()=>[...slots.values()].filter(x=>x.audio).length
  function update(){if(!signal.aborted)notify(count(),failures,created)}
  function pump(){
@@ -106,7 +106,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
      for(const a of older)if(!used.has(a))avoid.delete(a)
     }
    }
-   await questions(token,lettersWanted,avoid,level,signal,x=>{
+   await questions(token,lettersWanted,avoid,"intermédiaire",signal,x=>{
     const pos=start+group.indexOf(x.l)
     if(signal.aborted||pos<cursor||slots.has(pos)||clues.has(clean(x.q))||used.has(clean(x.a)))return
     created++
@@ -144,7 +144,6 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    const picked=x||fallback
    used.add(clean(picked.a));clues.add(clean(picked.q))
    excluded.add(clean(picked.a))
-   level=combo>=4?'expert, double sens subtil':'soutenu'
    fill();update()
    return picked
   },
