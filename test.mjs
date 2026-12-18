@@ -306,7 +306,7 @@ test('Public : une rotation complète, aucune répétition entre les cycles',asy
 import {needsMedia} from './web/live.mjs'
 import {hostBank,milestone,lines} from './web/host.mjs'
 test('Jeu à voix haute, même après révision',async t=>{
- for(const q of ['Quel pays montre cette carte ?', 'Quel est cet animal ?', 'Quel monument apparaît sur l’image ?', 'Quelle ville voyez-vous à l’écran ?', 'Identifie le portrait ci-dessous.', 'Quel artiste chante dans cet extrait ?'])assert.ok(needsMedia(q),q)
+ for(const q of ['De quel bois est fait ce meuble ?', 'Quel pays montre cette carte ?', 'Quel est cet animal ?', 'Quel monument apparaît sur l’image ?', 'Quelle ville voyez-vous à l’écran ?', 'Identifie le portrait ci-dessous.', 'Quel artiste chante dans cet extrait ?'])assert.ok(needsMedia(q),q)
  for(const q of ['Quel peintre a réalisé la Joconde ?', 'Quelle est cette ville où se trouve la tour Eiffel ?', 'Il cache le soleil et stocke tes photos.'])assert.ok(!needsMedia(q),q)
  t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'A|OK\nB|Berlin|Quelle ville se trouve sur cette photo ?|Bravo !\nC|OK'}}]}))
  const output=[]

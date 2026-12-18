@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  document.addEventListener('playing', e=>window.played.push(e.target.src),true)
  window.NativeAudio=window.Audio
  window.Audio=class extends window.NativeAudio {
-  constructor(){super();this.addEventListener('playing',()=>window.played.push(this.src))}
+  constructor(){super();this.addEventListener('playing',()=>{window.played.push(this.src);if(document.querySelector('#round.banter'))window.praiseAt=performance.now()})}
  }
  window.opens=0
  navigator.mediaDevices.getUserMedia=async ()=>{
@@ -200,7 +200,14 @@ with sync_playwright() as pw:
  buf=io.BytesIO()
  with wave.open(buf,'wb') as wav:
   wav.setparams((1,2,16000,0,'NONE',''))
-  wav.writeframes(bytes(6400))
+  wav.writeframes(bytes(44800))
+ p.add_init_script("""window.praiseAt=null;window.cheer=[]
+ const original=AudioParam.prototype.linearRampToValueAtTime
+ AudioParam.prototype.linearRampToValueAtTime=function(value,time){
+  if(Math.abs(value-.32)<.0001 && window.praiseAt!==null)window.cheer.push(performance.now()-window.praiseAt)
+  return original.call(this,value,time)
+ }
+""")
  def direct(route):
   headers={'Access-Control-Allow-Origin':'*'}
   if route.request.url.endswith('/speech'):
@@ -225,6 +232,9 @@ with sync_playwright() as pw:
  p.wait_for_selector("#listen.live")
  assert 'mammifère' in p.inner_text('#question')
  assert p.inner_text('#rail .hit span')=='Ananas'
+ delays=p.evaluate('window.cheer')
+ print('PUBLIC après le début des félicitations (ms)',delays)
+ assert len(delays)==1 and 420<=delays[0]<1400
  assert p.evaluate("played.some(x=>x.startsWith('blob:'))")
  p.screenshot(path='docs/direct.jpg',quality=91)
  assert not errors,errors

@@ -46,7 +46,7 @@ with sync_playwright() as pw:
  p.tap('#pause');p.tap('#quit')
  p.evaluate("localStorage.removeItem('alfaRecent');localStorage.removeItem('alfaClues')")
  assert len(calls)==6
- p.route('**/pack.json',lambda r:r.fulfill(json=[dict(l='A',a='Acajou',q='De quel bois est fait ce meuble ?',j='')]))
+ p.route('**/pack.json',lambda r:r.fulfill(json=[dict(l='A',a='Acajou',q='Quel bois tropical brun rouge sert à fabriquer des meubles ?',j='')]))
  p.reload();p.wait_for_selector('main:not([inert])')
  assert p.is_visible('#preview0') and p.is_visible('#preview1')
  assert p.evaluate('document.documentElement.lang')=='fr-FR'
