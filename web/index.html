@@ -16,12 +16,12 @@
 <p>Une lettre, une définition. À toi de trouver le mot !</p>
 <div class="choice"><button id="mic">Micro</button><button id="keys">Clavier</button></div>
 <button class="primary" id="play">Jouer en solo &nbsp; ▶</button>
-<small id="record"></small>
+<div id="studio"></div><small id="record"></small>
 </section>
 <section id="round" hidden>
 <div class="stats"><div>POINTS<b id="score">0</b></div><time>3:00</time><div>SÉRIE<b id="combo">0</b></div></div>
 <div class="track"><div id="bar"></div></div>
-<div id="wheel"><div class="orb"></div><b id="letter">A</b></div>
+<div id="origin"></div><div id="wheel"><div class="orb"></div><b id="letter">A</b></div>
 <div id="rail"></div>
 <h2 id="question"></h2>
 <div id="feedback" aria-live="polite"></div>
@@ -42,7 +42,7 @@
 <div id="warning" role="status"></div>
 <button id="enter" class="primary">Entrer en studio &nbsp; ›</button>
 </form>
-<p>La clé reste en mémoire dans cet onglet.<br>Les réponses ambiguës sont envoyées à OpenRouter.</p>
+<p>Le déverrouillage lance la génération sur ton crédit OpenRouter.<br>Les réponses ambiguës sont envoyées à OpenRouter.</p>
 </dialog>
 <script type="module" src="game.mjs"></script>
 </body></html>

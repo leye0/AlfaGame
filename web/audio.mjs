@@ -4,7 +4,12 @@ export function unlock(){
  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
  ctx.resume()
 }
+export async function decode(data){
+ if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
+ return ctx.decodeAudioData(data)
+}
 export function preload(file){
+ if(typeof file!=='string')return
  if(!file||!ctx||buffers.has(file))return
  buffers.set(file,null)
  fetch(file).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>buffers.set(file,buf)).catch(()=>buffers.delete(file))
@@ -35,7 +40,7 @@ export function speak(text,file,cb){
   if(serial!==id)return
   clearTimeout(timer);stop();cb()
  }
- const buf=buffers.get(file)
+ const buf=typeof file==="object"&&file?.duration?file:buffers.get(file)
  if(buf){
   source=play(buf,1.07);source.onended=finish
   timer=setTimeout(finish,buf.duration*1000+300)

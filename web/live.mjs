@@ -58,3 +58,68 @@ export async function voice(token,input,signal){
 export function scripts(x){
  return ['Lettre '+names[letters.indexOf(x.l)]+'. '+x.q,x.a+' ! '+x.j]
 }
+
+// One rolling window per round. A late result never replaces a clue already shown.
+export function studio(token,recent,decode,notify){
+ const controller=new AbortController(),signal=controller.signal
+ const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
+ let cursor=0,scheduled=0,workers=0,busy=false,failures=0,level='intermédiaire'
+ const count=()=>[...slots.values()].filter(x=>x.audio&&x.reply).length
+ function update(){if(!signal.aborted)notify(count(),failures)}
+ function pump(){
+  while(workers<3&&pending.length&&!signal.aborted){
+   const [pos,x]=pending.shift()
+   if(pos<cursor)continue
+   workers++
+   Promise.all(scripts(x).map(s=>voice(token,s,signal).then(decode))).then(([audio,reply])=>{
+    if(!signal.aborted&&pos>=cursor)Object.assign(x,{audio,reply})
+   }).catch(()=>{failures++}).finally(()=>{workers--;update();pump()})
+  }
+ }
+ async function write(){
+  if(signal.aborted||busy||!groups.length)return
+  const [start,n]=groups.shift()
+  if(start+n<=cursor)return write()
+  busy=true
+  const group=Array.from({length:n},(_,i)=>letters[(start+i)%26]).join('')
+  let valid=0
+  try{
+   await questions(token,group,excluded,level,signal,x=>{
+    const pos=start+group.indexOf(x.l)
+    if(signal.aborted||pos<cursor||excluded.has(clean(x.a)))return
+    valid++
+    excluded.add(clean(x.a));slots.set(pos,x);pending.push([pos,x]);pump()
+   })
+  }catch{}
+  if(!valid)failures++
+  busy=false;update();write()
+ }
+ function fill(){
+  if(signal.aborted||scheduled>=104||failures>=6)return
+  const gap=cursor+10-scheduled
+  if(gap>=4){
+   const n=Math.min(gap,104-scheduled)
+   groups.push([scheduled,n]);scheduled+=n;write()
+  }
+ }
+ groups.push([0,4]);scheduled=4;fill()
+ return {
+  async ready(){
+   const start=performance.now()
+   while(!signal.aborted&&performance.now()-start<4500){
+    if((slots.get(0)?.audio&&slots.get(1)?.audio)||(!busy&&!groups.length&&!workers))break
+    await new Promise(r=>setTimeout(r,70))
+   }
+  },
+  take(i,fallback,combo,misses){
+   const x=slots.get(i)
+   slots.delete(i);cursor=i+1
+   const picked=x?.audio&&x.reply?x:fallback
+   excluded.add(clean(picked.a))
+   level=combo>=5?'difficile mais juste':misses>=2?'facile':'intermédiaire'
+   fill();update()
+   return picked
+  },
+  close(){controller.abort();slots.clear();pending.length=groups.length=0}
+ }
+}

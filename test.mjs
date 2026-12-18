@@ -20,3 +20,11 @@ test('dictée et faux positifs',()=>{
  assert.ok(!near({a:'Marteau'},['manteau']))
  assert.ok(!match(base[0],['avocat ou arbre']))
 })
+import {parseLine} from './web/live.mjs'
+test('filtrage des questions en direct',()=>{
+ const line='Éclair|Il illumine le ciel pendant un orage.|Ça flash !|'
+ assert.equal(parseLine(line,'EF',new Set()).l,'E')
+ assert.equal(parseLine(line,'AB',new Set()),undefined)
+ assert.equal(parseLine(line,'EF',new Set(['eclair'])),undefined)
+ assert.equal(parseLine('Éclair|Un éclair dans le ciel.|Bravo !|','E',new Set()),undefined)
+})

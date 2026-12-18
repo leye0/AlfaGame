@@ -68,3 +68,28 @@ with sync_playwright() as pw:
  assert 'IA' in p.inner_text('#history')
  assert not errors,errors
  print('OK arbitrage simulé, chrono et bilan')
+ # Exercise streaming, both audio clips, and the exact letter order without spending credit.
+ p.unroute('https://openrouter.ai/**')
+ import json, wave, io
+ buf=io.BytesIO()
+ with wave.open(buf,'wb') as wav:
+  wav.setparams((1,2,16000,0,'NONE',''))
+  wav.writeframes(bytes(6400))
+ def direct(route):
+  headers={'Access-Control-Allow-Origin':'*'}
+  if route.request.url.endswith('/speech'):
+   return route.fulfill(headers=headers,body=buf.getvalue(),content_type='audio/wav')
+  chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Fruit tropical à couronne verte.|Quel roi !|\\nBaleine|Grand mammifère qui vit en mer.|Ça souffle !|\\n'}}]})
+  route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\\n\\ndata: [DONE]\\n\\n')
+ p.route('https://openrouter.ai/**',direct)
+ p.reload();unlock()
+ p.wait_for_function("document.querySelector('#studio').textContent.includes('2 / 10')")
+ p.click('#play')
+ p.wait_for_selector('.live')
+ assert 'EN DIRECT' in p.inner_text('#origin')
+ assert 'couronne' in p.inner_text('#question')
+ p.evaluate("say('ananas')")
+ p.wait_for_function("document.querySelector('#letter').textContent==='B'")
+ assert 'mammifère' in p.inner_text('#question')
+ assert not errors,errors
+ print('OK questions en flux et voix décodées')

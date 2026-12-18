@@ -1,3 +1,5 @@
+import {studio,voice} from './live.mjs'
+import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs'
 import {letters,base,clean,match,near} from './base.mjs'
@@ -8,6 +10,27 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const input=$('input'),dialog=$('dialog')
 let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
 let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,rec,errors=0
+let direct,recent=[],misses=0,banter
+try{recent=JSON.parse(localStorage.alfaRecent||'[]')}catch{}
+function prepare(){
+ direct?.close()
+ ui.studio.textContent='MiMo prépare les questions…'
+ direct=studio(token,recent,decode,(n,errors)=>{
+  ui.studio.textContent=n?'En direct · '+n+' / 10 sonorisées':errors?'Réserve disponible · reprise automatique':'MiMo prépare les questions…'
+ })
+}
+function remember(a){
+ recent=[...recent.filter(x=>x!==clean(a)),clean(a)].slice(-300)
+ try{localStorage.alfaRecent=JSON.stringify(recent)}catch{}
+}
+function anticipate(){
+ banter=null
+ if(!enabled)return
+ const text=combo===4?'Cinq de suite ! On monte la difficulté !':combo===9?'Dix de suite ! Le public est debout !':misses===2?'On reprend notre souffle !':score===record&&record>0?'Nouveau record personnel !':''
+ if(!text)return
+ const item=banter={text,positive:misses!==2}
+ voice(token,text,AbortSignal.timeout(6000)).then(decode).then(buf=>item.buf=buf).catch(()=>{})
+}
 let record=0
 try{record=Number(localStorage.alfaRecord)||0}catch{}
 const ready=Promise.allSettled([
@@ -36,6 +59,7 @@ ui.signin.onsubmit=async e=>{
   ui.signin.reset()
   ui.gate.close()
   $('main').inert=false
+  prepare()
   ui.play.focus({preventScroll:true})
  }catch{
   ui.warning.textContent=box?'Mot de passe incorrect. Réessaie.':'Accès indisponible. Vérifie la connexion HTTPS.'
@@ -67,7 +91,8 @@ function shuffle(arr){
 function build(){
  const sets=[...letters].map(l=>{
   const generated=shuffle(pack.filter(x=>x.l===l))
-  return generated.concat(shuffle(base.filter(x=>x.l===l&&!generated.some(y=>clean(y.a)===clean(x.a)))))
+  const choices=generated.concat(shuffle(base.filter(x=>x.l===l&&!generated.some(y=>clean(y.a)===clean(x.a)))))
+  return choices.sort((a,b)=>recent.indexOf(clean(a.a))-recent.indexOf(clean(b.a)))
  })
  return Array.from({length:104},(_,i)=>{
   const items=sets[i%26]
@@ -117,12 +142,14 @@ setInterval(()=>{
 },50)
 async function start(){
  unlock();cancel();change('start');screen('round')
+ if(!direct)prepare()
+ misses=0
  deck=[];idx=score=combo=best=errors=0;history=[];remaining=180000
  paint();ui.score.textContent=ui.combo.textContent=0
- ui.feedback.textContent='';ui.question.textContent='À toi de jouer !';ui.letter.textContent='A';ui.rail.replaceChildren()
+ ui.feedback.textContent='';ui.question.textContent='Le plateau se prépare…';ui.letter.textContent='A';ui.rail.replaceChildren()
  preload('public.mp3')
  const id=epoch
- await Promise.race([ready,new Promise(r=>setTimeout(r,700))])
+ await Promise.all([direct.ready(),Promise.race([ready,new Promise(r=>setTimeout(r,700))])])
  if(epoch!==id)return
  deck=build();warm();fx('start')
  wait(850,ask)
@@ -131,7 +158,13 @@ ui.play.onclick=ui.again.onclick=start
 function ask(){
  cancel();change('question');paint()
  if(phase==='end')return
+ if(!deck[idx].chosen){
+  const picked=direct.take(idx,deck[idx],combo,misses)
+  deck[idx]={...picked,chosen:true}
+  remember(picked.a);anticipate()
+ }
  row=deck[idx];warm()
+ ui.origin.textContent=row.live?'● EN DIRECT':'● RÉSERVE'
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   ui.rail.animate([{transform:'translateX(42px)',opacity:.45},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'})
   ui.letter.animate([{scale:'.78'},{scale:'1.08'},{scale:'1'}],{duration:250})
@@ -205,18 +238,24 @@ async function answer(heard,skip=false){
   }else ok=near(row,heard)
  }
  if(epoch!==id)return
- history.push({...row,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
+ history.push({a:row.a,live:row.live,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
  combo=ok?combo+1:0;best=Math.max(best,combo)
+ misses=ok?0:misses+1
  if(ok)score++
  ui.score.textContent=score;ui.combo.textContent=combo
  change('reveal');fx(ok?'good':'bad')
  ui.feedback.style.color=ok?'var(--mint)':'var(--gold)'
  ui.feedback.textContent=(ok?'✓  ':'→  ')+row.a+(ok?'  +1':' ! '+row.j)
  if(document.hidden){openDialog();return}
- if(ok)wait(390,next)
+ const quip=banter?.buf&&banter.positive===ok&&enabled?banter:null
+ function remark(){
+  ui.feedback.textContent=quip.text
+  speak(quip.text,quip.buf,()=>wait(100,next))
+ }
+ if(ok)wait(390,quip?remark:next)
  else{
   ui.question.textContent=skip?'Tu as passé':('Tu as dit « '+heard[0]+' »')
-  speak(row.a+' ! '+row.j,row.reply,()=>wait(140,next))
+  speak(row.a+' ! '+row.j,row.reply,()=>wait(140,quip?remark:next))
   if(!enabled){epoch++;wait(1450,next)}
  }
 }
@@ -230,12 +269,12 @@ ui.sound.onclick=()=>{
  ui.sound.setAttribute('aria-label',enabled?'Couper le son':'Activer le son')
 }
 function finish(){
- cancel();change('end');screen('end');fx('end')
+ direct?.close();direct=null;cancel();change('end');screen('end');fx('end')
  ui.total.textContent=score
  ui.summary.textContent=score>record?'Nouveau record !':'Bravo !'
  record=Math.max(record,score)
  try{localStorage.alfaRecord=record}catch{}
- ui.detail.textContent=score+' / '+history.length+' • Meilleure série de '+best
+ ui.detail.textContent=score+' / '+history.length+' • Série de '+best+' • En direct '+history.filter(x=>x.live).length
  ui.history.replaceChildren(...history.map(x=>{
   const div=document.createElement('div')
   div.textContent=(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard+' — '+x.via+' '+x.ms+' ms'
@@ -243,7 +282,7 @@ function finish(){
   return div
  }))
 }
-function home(){cancel();change('home');screen('home')}
+function home(){direct?.close();direct=null;cancel();change('home');screen('home');ui.studio.textContent='Nouvelle série au prochain départ'}
 ui.homeBtn.onclick=home
 function openDialog(){
  const playing=!ui.round.hidden
