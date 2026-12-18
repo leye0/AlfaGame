@@ -1,6 +1,6 @@
 import {checkTranscript,prompts,rotation} from './reprompt.mjs'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs'
-import {microphone,transcribe} from './microphone.mjs?oral=2'
+import {microphone,transcribe} from './microphone.mjs?vad=1'
 import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
 import {decode} from './audio.mjs'
@@ -18,6 +18,8 @@ let transcription=null,notice=''
 const input=$('#round input'),dialog=$('dialog')
 let mic=!!SR&&window.isSecureContext,enabled=true,token=null,pack=[]
 let phase='home',deck=[],idx,score,combo,best,history,row,remaining,stamp,epoch=0,errors=0
+const responseLimit=8000
+let responseLeft=responseLimit,retried=false,speaking=false
 let direct,recent=[],misses=0,banter
 let nickname='',intro=null,greeting='',greeted=false
 function personalize(name){
@@ -172,6 +174,7 @@ function warm(){
  for(const x of deck.slice(idx,idx+4)){preload(x.audio);preload(x.reply)}
 }
 function closeMic(){
+ speaking=false
  transcription?.abort();transcription=null
  recorder.disarm()
  ui.listen.classList.remove('live','recording');level(0)
@@ -241,7 +244,9 @@ const wait=(ms,fn)=>{const id=epoch;setTimeout(()=>{if(epoch===id)fn()},ms)}
 function change(next){
  const now=performance.now()
  if(['question','listen'].includes(phase))remaining-=now-stamp
+ if(phase==='listen')responseLeft-=now-stamp
  phase=next;stamp=now
+ if(phase!=='listen')delete ui.origin.dataset.seconds
  const locked=!['question','listen'].includes(phase)
  for(const el of [ui.repeat,ui.mode,ui.listen,$('form button')])el.disabled=locked
  ui.pass.disabled=locked
@@ -256,14 +261,26 @@ function paint(){
  ui.bar.style.width=Math.max(0,ms/1800)+'%'
  if(ms<=0&&['question','listen'].includes(phase))finish()
 }
+function expireResponse(){
+ if(phase!=='listen')return
+ const left=responseLeft-(performance.now()-stamp)
+ ui.origin.dataset.seconds=Math.max(0,Math.ceil(left/1000))+' s'
+ if(left>0)return
+ // Allow a word started just before the deadline to finish.
+ if(speaking&&left> -1200)return
+ if(recorder.recording&&left> -1700){recorder.send();return}
+ if(recorder.flush())return
+ answer(['Temps écoulé'],true)
+}
 let lastTick=0
 setInterval(()=>{
  if(!['question','listen'].includes(phase))return
  paint()
+ expireResponse()
  const now=performance.now()
  if(now-lastTick>(remaining-(now-stamp)<10000?500:1000)){
   lastTick=now
-  if(remaining-(now-stamp)<10000)fx('tick')
+  if(!mic&&remaining-(now-stamp)<10000)fx('tick')
   else if(!mic)fx('beat')
  }
 },50)
@@ -323,6 +340,7 @@ function ask(correction=null){
  if(phase==='end')return
  const advance=!deck[idx].chosen
  if(advance){
+  responseLeft=responseLimit;retried=false
   const picked=direct.take(idx,deck[idx],combo,misses)
   deck[idx]={...picked,chosen:true}
   if(!picked.live&&picked.a==='Avocat')deck[idx].reply='take-chuckle.mp3'
@@ -352,9 +370,11 @@ function ask(correction=null){
 function listen(){
  if(!['listen','question'].includes(phase))return
  stop();change('listen')
+ if(responseLeft<=0)return expireResponse()
  if(!mic)return
  closeMic()
  const armed=recorder.arm(submitAudio,()=>{
+  speaking=true
   ui.listen.querySelector('b').textContent='Je t’entends…'
   ui.feedback.textContent='Réponse détectée'
  },level,reason=>{
@@ -366,6 +386,13 @@ function listen(){
  ui.feedback.textContent='Je t’écoute · Parle ou touche Enregistrer'
 }
 function repeatRequest(){
+ if(retried||responseLeft<1500){
+  change('listen')
+  listen()
+  if(phase==='listen'&&mic)ui.feedback.textContent='Je t’écoute'
+  return
+ }
+ retried=true
  change('retry')
  const id=epoch,line=nextPrompt()
  try{localStorage.alfaPrompt=(prompts.indexOf(line)+1)%prompts.length}catch{}
@@ -410,6 +437,7 @@ ui.listen.onclick=()=>{
  if(recorder.recording)return recorder.send()
  const fail=()=>{if(phase==='listen'){listen();ui.feedback.textContent='Enregistrement impossible. Réessaie ou utilise le clavier.'}}
  if(!recorder.record(submitAudio,fail))return fail()
+ speaking=true
  ui.listen.classList.add('recording')
  ui.listen.querySelector('b').textContent='Envoyer'
  ui.feedback.textContent='Parle maintenant · Envoi automatique après 3,6 s'

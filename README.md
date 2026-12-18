@@ -45,3 +45,9 @@ Les jingles, pulsations et signaux sont créés avec Web Audio. Les applaudissem
 - `node --test test.mjs` contrôle les lettres et la tolérance de la dictée.
 - Le workflow Plateau mobile teste Chrome avec un micro simulé et actualise les captures. Pour reproduire localement, installer Playwright Python et Chrome, démarrer le serveur, puis lancer `python smoke.py`.
 - `node benchmark.mjs` effectue des requêtes payantes sur six cas synthétiques par modèle avec la clé du serveur. Les mesures excluent la reconnaissance vocale et la connexion mobile.
+
+### Détection locale et limite de réponse
+
+AlfaGame intègre le moteur WebRTC de [libfvad-wasm 2.0.6](https://github.com/OzymandiasTheGreat/libfvad-wasm) dans `web/fvad.mjs`, avec la notice de licence. Le navigateur analyse des trames de 20 ms à 16 kHz. Il attend 120 ms de voix sur 240 ms et conserve le début du mot. À défaut de WebAssembly, le seuil de niveau sonore demande 180 ms. La fin automatique attend 680 ms sans voix et au moins 1,3 s depuis l’ouverture de l’écoute. La limite de capture reste de 3,6 s.
+
+Chaque lettre dispose de huit secondes de réponse après la lecture. La transcription, la pause et la relance ne consomment pas ce délai. Une réponse déjà en cours peut se terminer pendant 1,2 s supplémentaires. Une transcription suspecte déclenche au plus une relance vocale, uniquement si le délai restant atteint 1,5 s. Le silence seul fait passer la question à l’expiration du délai.

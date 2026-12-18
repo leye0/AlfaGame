@@ -20,14 +20,19 @@ with sync_playwright() as pw:
   await ctx.resume()
   const out=ctx.createMediaStreamDestination()
   window.track=out.stream.getAudioTracks()[0]
-  window.say=(word)=>{
+  window.say=(word,duration=.32)=>{
    window.mockText=word
-   const tone=ctx.createOscillator()
-   tone.connect(out);tone.start();tone.stop(ctx.currentTime+.24)
+   const tone=ctx.createBufferSource(),r=ctx.sampleRate
+   tone.buffer=ctx.createBuffer(1,Math.round(r*duration),r)
+   const data=tone.buffer.getChannelData(0)
+   for(let i=0;i<data.length;i++)data[i]=.18*Math.sin(i*2*Math.PI*(180+60*i/r)/r)+.07*Math.sin(i*2*Math.PI*620/r)
+   tone.connect(out);tone.start()
   }
   return out.stream
  }""")
+ calls=[]
  def stt(route):
+  calls.append(p.evaluate('window.mockText'))
   request=route.request.post_data_json
   assert request['input_audio']['format']=='wav'
   assert request['input_audio']['data'].startswith('UklG')
@@ -57,15 +62,21 @@ with sync_playwright() as pw:
  p.wait_for_selector('.live')
  p.screenshot(path='docs/plateau.jpg',quality=91)
  before=p.inner_text('#question')
- for i,phrase in enumerate(['Merci !','Sous-titrage Société Radio-Canada'],1):
-  p.evaluate('(word)=>say(word)',phrase)
-  p.wait_for_function("i=>played.some(url=>url.includes('reprompt-'+i+'.mp3'))",arg=i)
-  p.wait_for_selector('.live')
-  assert p.inner_text('#question')==before and p.inner_text('#letter')=='A'
-  assert p.evaluate('opens')==1 and not p.inner_text('#last').strip()
- print('OK deux relances sonores, micro unique et question conservée')
- p.evaluate("say('zoo')")
- p.wait_for_function("document.querySelector('#last').textContent.includes('→')")
+ p.evaluate("say('Merci',.055)")
+ p.wait_for_timeout(1450)
+ assert calls==[] and p.is_visible('#listen.live')
+ p.evaluate("say('Merci !')")
+ p.wait_for_function("played.some(url=>url.includes('reprompt-1.mp3'))")
+ p.wait_for_selector('.live')
+ p.evaluate("say('Sous-titrage Société Radio-Canada')")
+ p.wait_for_function("document.querySelector('#feedback').textContent==='Je t’écoute'")
+ assert p.inner_text('#question')==before and p.inner_text('#letter')=='A'
+ assert p.evaluate("new Set(played.filter(url=>url.includes('reprompt-'))).size")==1
+ assert p.evaluate('opens')==1 and not p.inner_text('#last').strip()
+ assert len(calls)==2
+ p.wait_for_function("document.querySelector('#last').textContent.includes('Temps écoulé')",timeout=6700)
+ assert len(calls)==2
+ print('OK bruit ignoré, relance unique, expiration sans remise à zéro')
  assert p.inner_text('#rail .miss span')
  p.screenshot(path='docs/erreur.jpg',quality=91)
  assert p.inner_text('#letter')=='B'
@@ -111,7 +122,7 @@ with sync_playwright() as pw:
   p.wait_for_selector('.live')
   if letter=='C':
    p.evaluate("say('Subtitles by Amara.org')")
-   p.wait_for_function("document.querySelector('#feedback').textContent.includes('mal entendu')")
+   p.wait_for_function("document.querySelector('#feedback').textContent.includes('Pourriez-vous')")
    p.wait_for_selector('.live')
    assert p.inner_text('#combo')=='1' and p.inner_text('#score')=='1'
   p.evaluate('(word)=>say(word)',word)

@@ -53,8 +53,11 @@ with sync_playwright() as pw:
    const dest=ctx.createMediaStreamDestination()
    window.track=dest.stream.getAudioTracks()[0]
    window.burst=()=>{
-    const osc=ctx.createOscillator()
-    osc.connect(dest);osc.start();osc.stop(ctx.currentTime+.26)
+    const tone=ctx.createBufferSource(),r=ctx.sampleRate
+    tone.buffer=ctx.createBuffer(1,Math.round(r*.32),r)
+    const data=tone.buffer.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=.18*Math.sin(i*2*Math.PI*(180+60*i/r)/r)+.07*Math.sin(i*2*Math.PI*620/r)
+    tone.connect(dest);tone.start()
    }
    ctx.resume()
    return dest.stream
@@ -71,7 +74,7 @@ with sync_playwright() as pw:
  for letter in ['B','C']:
   p.wait_for_selector('.live')
   p.evaluate('burst()')
-  p.wait_for_function("document.querySelector('#letter').textContent==='"+letter+"'")
+  p.wait_for_function("document.querySelector('#letter').textContent==='"+letter+"'",timeout=5000)
  assert p.evaluate('opens')==1
  p.tap('#pause')
  p.wait_for_timeout(400)

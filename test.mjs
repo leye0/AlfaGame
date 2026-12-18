@@ -60,18 +60,37 @@ test('la direction artistique est placée entre le mot et la chute',()=>{
 })
 
 import {segment} from './web/microphone.mjs'
-test('le silence ne déclenche pas de requête, la réponse forme un WAV mono 16 kHz',()=>{
- let clip,starts=0
- const input=segment(48000,data=>clip=data,()=>starts++)
- const frames=(n,v)=>{for(let i=0;i<n;i++)input(new Float32Array(1024).fill(v))}
- frames(80,0)
- assert.equal(starts,0)
- frames(10,.1);frames(3,0);frames(10,.1)
- assert.equal(clip,undefined)
- frames(16,0)
- assert.equal(starts,1)
- assert.equal(new DataView(clip.buffer).getUint32(24,true),16000)
- assert.equal(new DataView(clip.buffer).getUint32(40,true),clip.length-44)
+import {createVad} from './web/fvad.mjs'
+test('WebRTC VAD : silence, bruit bref, réponse immédiate et pause entre syllabes',()=>{
+ assert.ok(createVad())
+ for(const rate of [16000,44100,48000]){
+  const clips=[]
+  let starts=0
+  const input=segment(rate,data=>clips.push(data),()=>starts++)
+  function feed(ms,voice=false){
+   const samples=new Float32Array(Math.round(rate*ms/1000))
+   if(voice)for(let i=0;i<samples.length;i++)samples[i]=.18*Math.sin(i*2*Math.PI*(180+60*i/rate)/rate)+.07*Math.sin(i*2*Math.PI*620/rate)
+   for(let i=0;i<samples.length;i+=1024)input(samples.subarray(i,i+1024))
+  }
+  feed(2000);feed(60,true);feed(1200)
+  assert.equal(starts,0)
+  assert.equal(clips.length,0)
+  feed(240,true);feed(480);feed(240,true);feed(500)
+  assert.equal(clips.length,0)
+  feed(300)
+  assert.equal(starts,1)
+  assert.equal(clips.length,1)
+  const view=new DataView(clips[0].buffer)
+  assert.equal(view.getUint32(24,true),16000)
+  assert.equal(view.getUint32(40,true),clips[0].length-44)
+  assert.ok(clips[0].length>48000)
+  const immediate=segment(rate,()=>clips.push(true),()=>{})
+  immediate(Float32Array.from({length:rate*.24},(_,i)=>.18*Math.sin(i*2*Math.PI*(180+60*i/rate)/rate)+.07*Math.sin(i*2*Math.PI*620/rate)))
+  immediate(new Float32Array(rate*.85))
+  assert.equal(clips.length,1)
+  immediate(new Float32Array(rate*.3))
+  assert.equal(clips.length,2)
+ }
 })
 import {phonetic,similarity,oralVerdict} from './web/phonetics.mjs'
 test('micro : seuils inclusifs, Levenshtein normalisé par la plus grande longueur',()=>{

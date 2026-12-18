@@ -118,3 +118,4 @@ dialog p{margin:22px 0}
 #forget{font-size:14px;padding:12px 6px;background:none;color:var(--mint)}
 #warning:empty{min-height:12px;padding:0}
 #memoryStatus{font-size:14px;color:var(--gold)}
+#origin[data-seconds]::after{content:" · " attr(data-seconds);color:var(--gold);font-variant-numeric:tabular-nums}

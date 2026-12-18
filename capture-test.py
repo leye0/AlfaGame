@@ -44,4 +44,4 @@ with sync_playwright() as pw:
  p.tap('#pause');p.tap('#quit')
  assert p.evaluate("opens===1 && track.readyState==='ended'")
  assert os.path.exists('/tmp/from-browser.wav')
- print('CAPTURE navigateur, audio automatique et manuel OK')
+ print('CAPTURE navigateur, WebRTC VAD, audio automatique et manuel OK')

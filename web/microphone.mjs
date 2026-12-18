@@ -1,3 +1,4 @@
+import {createVad} from './fvad.mjs'
 // Hold the same stream for the whole round. No samples leave the browser
 // until a short utterance has been detected in an active response window.
 export function wav(samples,rate){
@@ -27,42 +28,68 @@ export async function transcribe(token,bytes,signal,format='wav'){
  if(!r.ok)throw Object.assign(Error('Transcription HTTP '+r.status),{status:r.status})
  return String((await r.json()).text||'').trim()
 }
+// WebRTC VAD takes exactly 20 ms of 16 kHz signed PCM, independently
+// of the browser's sample rate and AudioWorklet block boundaries.
 export function segment(rate,emit,onSpeech){
- let frames=[],voiced=0,silence=0,total=0,started=false,floor=.0006
- return data=>{
-  let sq=0
-  for(const n of data)sq+=n*n
-  const energy=Math.sqrt(sq/data.length)
-  const loud=energy>Math.max(.0012,Math.min(.025,floor*2.3))
-  if(!started&&!loud)floor=.92*floor+.08*energy
-  frames.push(data);total+=data.length
-  if(loud){voiced+=data.length;silence=0}
-  else silence+=data.length
-  if(!started&&voiced>=rate*.055){started=true;onSpeech()}
-  if(!started){
-   if(silence>rate*.08)voiced=0
-   while(total>rate*.26&&frames.length>1)total-=frames.shift().length
-   return
-  }
-  if(silence<rate*.32&&total<rate*3.6)return
-  const samples=new Float32Array(total)
-  let offset=0
-  for(const f of frames){samples.set(f,offset);offset+=f.length}
+ const vad=createVad(),frame=new Float32Array(Math.round(rate/50)),pcm=new Int16Array(320)
+ const frames=[],votes=[]
+ let pos=0,elapsed=0,started=false,finished=false,quiet=0
+ function finish(){
+  if(!started||finished)return false
+  finished=true
+  const samples=new Float32Array(frames.length*frame.length)
   let peak=.001
+  frames.forEach((f,i)=>{samples.set(f,i*frame.length)})
   for(const n of samples)peak=Math.max(peak,Math.abs(n))
   if(peak<.22){
    const gain=Math.min(16,.65/peak)
    for(let i=0;i<samples.length;i++)samples[i]*=gain
   }
   emit(wav(samples,rate))
+  return true
  }
+ function analyse(){
+  elapsed+=20
+  let sq=0
+  for(let i=0,j=0;i<320;i++){
+   const end=Math.floor((i+1)*frame.length/320),first=j
+   let sum=0
+   while(j<end)sum+=frame[j++]
+   const v=sum/(end-first)
+   sq+=v*v
+   pcm[i]=Math.max(-1,Math.min(1,v))*32767
+  }
+  const level=Math.sqrt(sq/320)
+  // Ignore the VAD's trailing positive frames if the signal is already silent.
+  const voice=vad?vad(pcm)&&level>.0015:level>.009
+  frames.push(frame.slice())
+  if(!started){
+   if(frames.length>22)frames.shift()
+   votes.push(Number(voice))
+   if(votes.length>12)votes.shift()
+   if(votes.reduce((a,b)=>a+b,0)<(vad?6:9))return
+   started=true;onSpeech()
+  }
+  quiet=voice?0:quiet+20
+  if((quiet>=680&&elapsed>=1300)||frames.length>=180)finish()
+ }
+ function feed(data){
+  for(let offset=0;offset<data.length&&!finished;){
+   const count=Math.min(data.length-offset,frame.length-pos)
+   frame.set(data.subarray(offset,offset+count),pos)
+   offset+=count;pos+=count
+   if(pos===frame.length){pos=0;analyse()}
+  }
+ }
+ feed.finish=finish
+ return feed
 }
 const loaded=new WeakMap()
 export function microphone(){
- let stream,node,source,ctx,reader,version=0,pending,manual,limit,watch
+ let stream,node,source,ctx,reader,detect,version=0,pending,manual,limit,watch
  const live=()=>stream?.getAudioTracks()[0]?.readyState==='live'
  function disarm(){
-  reader=null
+  reader=detect=null
   clearTimeout(limit);clearTimeout(watch)
   const old=manual;manual=null
   if(old?.state==='recording')old.stop()
@@ -129,7 +156,7 @@ export function microphone(){
  function arm(cb,onSpeech,meter,quiet){
   if(!live())return false
   disarm();resume()
-  const detect=ctx&&segment(ctx.sampleRate,bytes=>{disarm();cb(bytes)},onSpeech)
+  detect=ctx&&segment(ctx.sampleRate,bytes=>{disarm();cb(bytes)},onSpeech)
   let peak=0,frames=0
   reader=data=>{
    let sq=0
@@ -177,6 +204,7 @@ export function microphone(){
   if(manual?.state==='recording')manual.stop()
  }
  return {open,arm,record,send,live,resume,disarm,release,
+  flush(){return detect?.finish()||false},
   get recording(){return !!manual},
   pause(value){disarm();stream?.getAudioTracks().forEach(t=>t.enabled=!value);if(!value)resume()}
  }
