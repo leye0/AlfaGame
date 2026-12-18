@@ -356,3 +356,50 @@ test('Le public attend la voix, monte en douceur et respecte une interruption',a
   assert.deepEqual(ramps,[[0,0],[.32,.6]])
  }finally{[globalThis.Audio,globalThis.window]=prev}
 })
+
+
+test('Une validation tardive survit au rechargement et ne sert qu’une fois',async t=>{
+ const data=new Map()
+ const old=Object.getOwnPropertyDescriptors(globalThis)
+ for(const [key,value] of Object.entries({
+  localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},
+  document:{documentElement:{lang:'fr-CA'}}
+ })){
+  Object.defineProperty(globalThis,key,{configurable:true,value})
+  t.after(()=>{if(old[key])Object.defineProperty(globalThis,key,old[key]);else delete globalThis[key]})
+ }
+ let online=true
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  if(url.endsWith('speech'))return new Response(new Uint8Array(1024))
+  if(!online)throw Error('hors ligne')
+  if(!JSON.parse(opts.body).stream)return approveBatch(opts)
+  const content='Agenda|Où peut-on noter tous ses rendez-vous ?|Bien joué Léon !|\nBoussole|Quel instrument indique le nord en toutes circonstances ?|Bravo !|'
+  return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\n')
+ })
+ const start=()=>studio('test',[],async data=>data,()=>{},'Léon')
+ const fixed={a:'Avocat',l:'A',q:'Indice fixe'}
+ let feed=start()
+ assert.equal(feed.take(0,fixed),fixed)
+ await feed.ready()
+ feed.close()
+ online=false
+ document.documentElement.lang='fr-FR'
+ feed=start()
+ await feed.ready()
+ assert.equal(feed.take(0,fixed),fixed)
+ feed.close()
+ document.documentElement.lang='fr-CA'
+ feed=start()
+ await feed.ready()
+ const a=feed.take(0,fixed)
+ assert.equal(a.a,'Agenda')
+ assert.equal(a.live,true)
+ assert.ok(a.audio)
+ assert.doesNotMatch(a.j,/Léon/)
+ assert.equal(feed.take(1,fixed).a,'Boussole')
+ feed.close()
+ feed=start()
+ await feed.ready()
+ assert.equal(feed.take(0,fixed),fixed)
+ feed.close()
+})

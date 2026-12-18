@@ -116,12 +116,41 @@ export function scripts(x){
  return ['Lettre '+x.l+' ! '+x.q,x.a+' ! '+x.j]
 }
 
+// Store only reviewed text. Audio buffers belong to the current playback session.
+function reserve(recent,clues){
+ const key='alfaUnused.v1.'+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')
+ let items=[]
+ function save(){
+  try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}
+ }
+ function add({a,q,j,variants=[]}){
+  const x=parseLine([a,q,j,variants[0]].join('|'),letters,new Set(recent))
+  if(!x||clues.has(clean(q))||items.some(y=>clean(y.a)===clean(a)||clean(y.q)===clean(q)))return
+  if(items.filter(y=>y.l===x.l).length<4)items.push(x)
+ }
+ try{
+  const saved=JSON.parse(globalThis.localStorage.getItem(key))
+  if(Array.isArray(saved))for(const x of saved.slice(0,104)){
+   if(x&&[x.a,x.q,x.j].every(v=>typeof v==='string')&&Array.isArray(x.variants))add(x)
+  }
+ }catch{}
+ return {
+  get items(){return items},
+  keep(x){add(x);save()},
+  consume(x){
+   items=items.filter(y=>clean(y.a)!==clean(x.a)&&clean(y.q)!==clean(x.q))
+   save()
+  }
+ }
+}
+
 // One rolling window per round. A late result never replaces a clue already shown.
 export function studio(token,recent,decode,notify,nickname="",history=[]){
  const controller=new AbortController(),signal=controller.signal
  const used=new Set()
  const clues=new Set(history.map(item=>clean(item.q)))
- const excluded=new Set(recent),slots=new Map(),pending=[],groups=[]
+ const bank=reserve(recent,clues)
+ const excluded=new Set([...recent,...bank.items.map(x=>clean(x.a))]),slots=new Map(),pending=[],groups=[]
  let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0
  const count=()=>[...slots.values()].filter(x=>x.audio).length
  function update(){if(!signal.aborted)notify(count(),failures,created)}
@@ -136,12 +165,15 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    })).finally(()=>{workers--;update();pump()})
   }
  }
+ function queue(pos,x){
+  used.add(clean(x.a));excluded.add(clean(x.a));clues.add(clean(x.q))
+  slots.set(pos,x);pending.push([pos,x]);pump();update()
+ }
  async function write(){
   if(signal.aborted||busy||!groups.length)return
-  const [start,n]=groups.shift()
+  const [start,n,group]=groups.shift()
   if(start+n<=cursor)return write()
   busy=true
-  const group=Array.from({length:n},(_,i)=>letters[(start+i)%26]).join('')
   const missing=()=>[...group].filter((_,i)=>start+i>=cursor&&!slots.has(start+i)).join('')
   const generate=async (lettersWanted,second)=>{
    const avoid=new Set(excluded)
@@ -155,28 +187,40 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    }
    await questions(token,lettersWanted,avoid,"intermédiaire",signal,x=>{
     const pos=start+group.indexOf(x.l)
-    if(signal.aborted||pos<cursor||slots.has(pos)||clues.has(clean(x.q))||used.has(clean(x.a)))return
+    if(signal.aborted||slots.has(pos)||clues.has(clean(x.q))||used.has(clean(x.a)))return
+    // Never replay a previous player's personalized punchline.
+    bank.keep(nickname&&clean(x.j).includes(clean(nickname))?{...x,j:'Et voilà !'}:x)
+    if(pos<cursor){excluded.add(clean(x.a));return}
     created++
-    used.add(clean(x.a));excluded.add(clean(x.a));clues.add(clean(x.q))
-    slots.set(pos,x);pending.push([pos,x]);pump();update()
+    queue(pos,x)
    },nickname)
   }
   try{
-   await generate(group,false)
+   if(missing())await generate(missing(),false)
    if(missing()&&!signal.aborted)await generate(missing(),true)
    failures=missing().length===group.length?failures+1:0
   }catch{failures++}
   busy=false;update();write()
+ }
+ function schedule(start,n){
+  // Make saved questions available even while an earlier request is stalled.
+  const group=Array.from({length:n},(_,i)=>letters[(start+i)%26]).join('')
+  for(const [i,l] of [...group].entries()){
+   if(start+i<cursor)continue
+   const saved=bank.items.find(x=>x.l===l&&!used.has(clean(x.a))&&!clues.has(clean(x.q)))
+   if(saved)queue(start+i,{...saved})
+  }
+  groups.push([start,n,group])
  }
  function fill(){
   if(signal.aborted||scheduled>=104||failures>=6)return
   const gap=cursor+10-scheduled
   if(gap>=4){
    const n=Math.min(gap,104-scheduled)
-   groups.push([scheduled,n]);scheduled+=n;write()
+   schedule(scheduled,n);scheduled+=n;write()
   }
  }
- groups.push([0,4]);scheduled=4;fill()
+ schedule(0,4);scheduled=4;fill()
  return {
   async ready(){
    const start=performance.now()
@@ -189,6 +233,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    const x=slots.get(i)
    slots.delete(i);cursor=i+1
    const picked=x||fallback
+   bank.consume(picked)
    used.add(clean(picked.a));clues.add(clean(picked.q))
    excluded.add(clean(picked.a))
    fill();update()

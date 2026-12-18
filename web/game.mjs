@@ -4,7 +4,7 @@ import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?salle=1'
 import {captureMode} from './audio.mjs?light=1'
-import {studio,voice,needsMedia} from './live.mjs?radio=1'
+import {studio,voice,needsMedia} from './live.mjs?reserve=1'
 import {decode} from './audio.mjs?light=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
@@ -83,7 +83,7 @@ function prepare(){
  direct?.close()
  ui.studio.textContent='Préparation des questions…'
  direct=studio(token,recent,decode,(n,errors,created)=>{
-  ui.studio.textContent=created?created+' question'+(created>1?'s':'')+' · '+n+' / 10 en audio':errors?'Série prête':'Préparation des questions…'
+  ui.studio.textContent=errors?'Génération incomplète · '+n+' en audio':created||n?n+' / 10 en audio':'Préparation des questions…'
   if(phase==='start'&&!deck.length)ui.question.textContent=ui.studio.textContent
  },nickname,seenClues)
 }
@@ -588,6 +588,8 @@ function finish(){
   try{localStorage.alfaRecord=record}catch{}
   ui.detail.textContent=score+' / '+history.length+' • Série de '+best
  }
+ const generated=history.filter(x=>x.live).length
+ ui.detail.append(document.createElement('br'),'Questions générées · '+generated+' / Réserve fixe · '+(history.length-generated))
  ui.history.replaceChildren(...history.map(x=>{
   const div=document.createElement('div')
   div.textContent=(players.length===2?x.player+' · ':'')+(x.ok?'✓ ':'✕ ')+x.a+' · '+x.heard
