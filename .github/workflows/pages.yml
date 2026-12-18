@@ -1,0 +1,39 @@
+name: Publier AlfaGame sur GitHub Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['web/**','.github/workflows/pages.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la configuration de Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pages" --jq '[.html_url,.build_type,.source.branch,.source.path]'
+      - uses: actions/configure-pages@v5
+      - name: Vérifier le jeu statique
+        run: |
+          test -s web/vault.json
+          test -s web/index.html
+          node --test test.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+      - uses: actions/deploy-pages@v4
+        id: publish
+      - name: Vérifier la version publique
+        run: |
+          curl --fail --silent --show-error --location --retry 3 '${{ steps.publish.outputs.page_url }}' | grep -F 'game.mjs'
