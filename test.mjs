@@ -225,15 +225,16 @@ test('MiMo remplace les mots et indices récents sans exemples imposés',async t
 })
 
 import {generate,portrait} from './web/players.mjs'
-test('Muse : deux portraits puis quatre retouches isolées, reprise partielle',async()=>{
+test('Klein produit deux portraits puis quatre retouches isolées, reprise partielle',async()=>{
  const players=['Ana','Luc'].map((name,side)=>({name,side,faces:{},photo:'selfie'+side}))
  const requests=[],pending=[]
  const original=globalThis.fetch
  try{
   globalThis.fetch=async(url,options)=>{
    assert.ok(url.endsWith('/v1/images'))
-   const {prompt,input_references,model}=JSON.parse(options.body)
-   assert.equal(model,'meta/muse-image')
+   const {prompt,input_references,model,resolution}=JSON.parse(options.body)
+   assert.equal(model,'black-forest-labs/flux-3-image-klein')
+   assert.equal(resolution,'768')
    const n=requests.push([{text:prompt},...input_references])
    return new Promise(resolve=>pending.push(()=>resolve({ok:n!==4,json:async()=>({data:[{media_type:'image/jpeg',b64_json:String(n)}]})})))
   }

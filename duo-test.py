@@ -7,6 +7,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(12000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
+ p.add_init_script("if(!localStorage.alfaPlayers)localStorage.alfaPlayers=JSON.stringify({fast:false})")
  p.goto('http://127.0.0.1:3000')
  colors=['#155dec','#b91045','#1be','#246','#f78','#b12']
  pics=p.evaluate("""colors=>colors.map(color=>{
@@ -32,6 +33,8 @@ with sync_playwright() as pw:
   p.set_input_files('#file'+str(i),{'name':'test.png','mimeType':'image/png','buffer':base64.b64decode(pics[i].split(',')[1])})
   p.wait_for_selector('#preview'+str(i))
  p.tap('#keys');p.tap('#sound')
+ assert p.locator('#fast,#muse').count()==0
+ assert p.evaluate("!('fast' in JSON.parse(localStorage.alfaPlayers))")
  p.tap('#make');p.tap('#playNow')
  p.wait_for_selector('#round')
  p.wait_for_selector('#face1')

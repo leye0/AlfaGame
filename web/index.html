@@ -23,7 +23,7 @@
 <div id="photoStatus" role="status"></div>
 <div class="choice"><button id="quebec">Québec</button><button id="france">France</button></div>
 <div class="choice"><button id="mic">Micro</button><button id="keys">Clavier</button></div>
-<div id="disclosure" hidden><div class="choice" aria-label="Création des portraits"><button id="fast">Klein · rapide</button><button id="muse">Muse</button></div><p>Chaque photo et prénom seront envoyés au modèle choisi via OpenRouter. Trois images payantes par personne, conservées dans ce navigateur. La photo originale n’est pas sauvegardée par le jeu.</p></div>
+<div id="disclosure" hidden><p>Pour créer les portraits, le jeu envoie chaque photo et le prénom associé au générateur via OpenRouter. Trois images payantes par personne, conservées dans ce navigateur. La photo originale n’est pas sauvegardée par le jeu.</p></div>
 <button class="primary" id="make" hidden></button><button class="primary" id="play" disabled>Jouer en solo</button>
 <div><button class="link" id="testSound">Tester le son</button><button class="link" id="logout">Oublier le mot de passe</button></div>
 <div id="memoryStatus" role="status" hidden></div><div id="studio" hidden></div>
@@ -74,5 +74,5 @@
 </form>
 <p>Jouer lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?radio=1"></script>
+<script type="module" src="game.mjs?portraits=5"></script>
 </body></html>

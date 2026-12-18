@@ -185,7 +185,6 @@ progress{accent-color:var(--mint)}
 #home:has(.seat #remove0:not([hidden])) .blue:has(+[hidden]){flex-wrap:wrap;justify-content:center}
 #home .blue:has(+[hidden]) #remove0{width:100%;padding:3px}
 #playNow{margin-top:24px;font-size:16px}
-#disclosure .choice{margin:0 auto 10px;font-size:15px}
 #origin[data-bonus]::before{content:attr(data-bonus);display:inline-block;padding:3px 6px;margin-right:6px;border-radius:8px;color:#08263d;background:var(--mint);letter-spacing:0}
 #soundCheck #checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #checks button{height:100%;font-size:14px;padding:13px 8px;min-width:0}

@@ -1,5 +1,5 @@
 import {hostBank,milestone} from './host.mjs'
-import {setup} from './players.mjs?duel=4'
+import {setup} from './players.mjs?portraits=5'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?salle=1'

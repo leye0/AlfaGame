@@ -2,7 +2,7 @@ import {profileStore} from './profile.mjs?duel=2'
 import {looks} from './looks.mjs'
 
 const colors=['bleu','rouge']
-export async function portrait(token,player,mood,signal,fast=false){
+export async function portrait(token,player,mood,signal){
  const edit=mood!=='neutral'
  const shade=colors[player.side]
  const instruction=edit?
@@ -13,7 +13,7 @@ export async function portrait(token,player,mood,signal,fast=false){
  const res=await fetch('https://openrouter.ai/api/v1/images',{
   method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(150000)]),
   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-  body:JSON.stringify({...(fast?{model:'black-forest-labs/flux-3-image-klein',resolution:'768'}:{model:'meta/muse-image'}),prompt:instruction,aspect_ratio:'1:1',input_references,response_format:'b64_json'})
+  body:JSON.stringify({model:'black-forest-labs/flux-3-image-klein',resolution:'768',prompt:instruction,aspect_ratio:'1:1',input_references,response_format:'b64_json'})
  })
  if(!res.ok)throw Error('Service indisponible ('+res.status+')')
  const image=(await res.json()).data?.[0]
@@ -55,7 +55,6 @@ async function square(src,size){
 export function setup(ui,getToken,redraw){
  let prefs={}
  try{prefs=JSON.parse(localStorage.alfaPlayers)||{}}catch{}
- let fast=prefs.fast!==false
  let count=prefs.count===2?2:1,controller
  const slots=[0,1].map(side=>{
   const field=side?ui.nickname2:ui.nickname
@@ -90,8 +89,6 @@ export function setup(ui,getToken,redraw){
  const needs=p=>!!(p.photo||p.faces.neutral)&&!(p.faces.happy&&p.faces.angry)
  function refresh(){
   const work=active().some(needs)
-  ui.fast.setAttribute('aria-pressed',fast)
-  ui.muse.setAttribute('aria-pressed',!fast)
   ui.duel.setAttribute('aria-pressed',count===2)
   ui.solo.setAttribute('aria-pressed',count===1)
   ui.red.hidden=count===1
@@ -116,7 +113,7 @@ export function setup(ui,getToken,redraw){
    ui['remove'+p.side].hidden=!src
    ui['remove'+p.side].textContent=p.photo?'Annuler la photo':'Effacer le portrait'
   }
-  try{localStorage.alfaPlayers=JSON.stringify({count,lang,fast,names:slots.map(p=>p.field.value.trim())})}catch{}
+  try{localStorage.alfaPlayers=JSON.stringify({count,lang,names:slots.map(p=>p.field.value.trim())})}catch{}
  }
  async function load(p){
   const id=++p.revision
@@ -140,8 +137,6 @@ export function setup(ui,getToken,redraw){
   }
   return true
  }
- ui.fast.onclick=()=>{fast=true;refresh()}
- ui.muse.onclick=()=>{fast=false;refresh()}
  ui.playNow.onclick=()=>{
   ui.progress.close()
   ui.play.click()
@@ -158,7 +153,7 @@ export function setup(ui,getToken,redraw){
   ui.cancelBatch.onclick=()=>controller?.abort()
   try{
    await generate(batch,async(p,m)=>{
-    const url=await portrait(getToken(),p,m,signal,fast)
+    const url=await portrait(getToken(),p,m,signal)
     signal.throwIfAborted()
     return url
    },(m,n,total)=>{
