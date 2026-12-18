@@ -83,7 +83,7 @@ function prepare(){
  direct?.close()
  ui.studio.textContent='Préparation des questions…'
  direct=studio(token,recent,decode,(n,errors,created)=>{
-  ui.studio.textContent=errors?'Génération incomplète · '+n+' en audio':created||n?n+' / 10 en audio':'Préparation des questions…'
+  ui.studio.textContent=errors||created||n?(errors?'Génération incomplète · ':'')+n+' / 10 en audio':'Préparation des questions…'
   if(phase==='start'&&!deck.length)ui.question.textContent=ui.studio.textContent
  },nickname,seenClues)
 }
