@@ -1,4 +1,4 @@
-name: Évaluation des devinettes au Québec et en France
+name: Devinettes en direct au Québec et en France
 on:
   workflow_dispatch:
   push:
