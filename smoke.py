@@ -82,6 +82,24 @@ with sync_playwright() as pw:
  assert not errors,errors
  print('OK micro, clavier, pause, dictée, score')
 
+ # Rejouer les quatre premières lettres avec un arbitre qui refuse tout.
+ p.unroute('**/pack.json')
+ fixtures=[dict(l=a[0],a=a,q='Question '+a,j='') for a in ['Arbre','Ballon','Carotte','Dent']]
+ p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
+ p.evaluate("localStorage.removeItem('alfaRecent')")
+ p.reload();unlock()
+ p.click('#sound');p.click('#play')
+ for word,letter in zip(['arbre','allons','carotte','dans'],'BCDE'):
+  p.wait_for_selector('.live')
+  p.evaluate('(word)=>say(word)',word)
+  p.wait_for_function("letter=>document.querySelector('#letter').textContent===letter",arg=letter)
+ assert p.inner_text('#score')=='4' and p.inner_text('#combo')=='4'
+ assert p.locator('#rail .hit').count()==4
+ assert not errors,errors
+ print('OK 4/4 au micro, allons → Ballon, dans → Dent')
+ p.unroute('**/pack.json')
+ p.route('**/pack.json',lambda r:r.fulfill(json=[]))
+
  p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]}))
  routes()
  p.clock.install()

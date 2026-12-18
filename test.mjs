@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {base,letters,match,near} from './web/base.mjs'
+import {base,letters,match,near,oralMatch} from './web/base.mjs'
 const edition=JSON.parse(readFileSync('edition.json'))
 test('deux questions par initiale dans chaque série',()=>{
  for(const set of [base,edition]){
@@ -74,4 +74,12 @@ test('le silence ne déclenche pas de requête, la réponse forme un WAV mono 16
  assert.equal(starts,1)
  assert.equal(new DataView(clip.buffer).getUint32(24,true),16000)
  assert.equal(new DataView(clip.buffer).getUint32(40,true),clip.length-44)
+})
+test('micro : homophones et début de mot coupé',()=>{
+ for(const [a,text] of [['Ballon','Allons !'],['Ballon','allon'],['Dent','dans'],['Dent',"d’en"],['Dent','je dirais dans.'],['Verre','vert'],['Mer','maire'],['Bateau','ateau']]){
+  assert.ok(oralMatch({a},[text]),text)
+ }
+ for(const [a,text] of [['Ballon','balcon'],['Ballon','salon'],['Ballon','talon'],['Ballon','allons voir'],['Dent','don'],['Dent','vent'],['Dent','an'],['Marteau','manteau']]){
+  assert.equal(oralMatch({a},[text]),false,text)
+ }
 })

@@ -4,8 +4,8 @@ import {captureMode} from './audio.mjs'
 import {studio,voice} from './live.mjs'
 import {decode} from './audio.mjs'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs'
-import {letters,base,clean,match,near} from './base.mjs'
+import {judge} from './referee.mjs?oral=1'
+import {letters,base,clean,match,near,oralMatch} from './base.mjs?oral=1'
 import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
@@ -364,7 +364,7 @@ async function submitAudio(bytes,format='wav'){
  const {text,error}=await recognize(bytes,format)
  if(epoch!==id||phase!=='transcribe')return
  change('listen')
- if(text){errors=0;return answer([text])}
+ if(text){errors=0;return answer([text],false,true)}
  if(error&&++errors>=2)return fallback(error)
  listen()
  ui.feedback.textContent=error||'Son reçu, aucun mot reconnu. Réessaie.'
@@ -396,13 +396,14 @@ ui.mode.onclick=async()=>{
 ui.repeat.onclick=()=>{unlock();ask()}
 $('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())answer([input.value.trim()])}
 ui.pass.onclick=()=>answer([],true)
-async function answer(heard,skip=false){
+async function answer(heard,skip=false,spoken=false){
  if(!['listen','question'].includes(phase))return
  change('judge');cancel()
  if(remaining<=0)return finish()
  const id=epoch,start=performance.now()
  skip=skip||['passe','jepasse','suivant','suivante'].includes(clean(heard[0]||''))
  let ok=!skip&&match(row,heard),via='local'
+ if(spoken&&!skip&&!ok&&oralMatch(row,heard)){ok=true;via='phonétique'}
  if(!skip&&!ok){
   if(token){
    ui.feedback.textContent='« '+heard[0]+' » …'
