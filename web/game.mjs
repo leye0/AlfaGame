@@ -479,7 +479,7 @@ async function answer(heard,skip=false,spoken=false){
  ui.score.textContent=score;ui.combo.textContent=combo
  session('playback');fx(ok?'good':'bad')
  ui.last.className=ok?'hit':'miss'
- ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?'Passé':'✕  '+heard[0].slice(0,24))+'  →  '+row.a
+ ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?(heard[0]==='Temps écoulé'?'Temps écoulé':'Passé'):'✕  '+heard[0].slice(0,24))+'  →  '+row.a
  const quip=banter?.buf&&banter.positive===ok&&enabled?banter:null
  const correction=ok?(quip?{text:quip.text,caption:quip.text,file:quip.buf}:null):
   {text:row.a+' ! '+row.j,caption:row.j,file:row.reply}
