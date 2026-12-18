@@ -18,5 +18,4 @@ jobs:
           python audio-smoke.py chrome
       - run: |
           python -m playwright install --with-deps webkit
-          node server.mjs &
           python audio-smoke.py webkit
