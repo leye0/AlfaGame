@@ -43,37 +43,42 @@ console.log('Définitions MiMo',rows.length)
 const {base}=await import('./web/base.mjs')
 for(const x of base)if(!rows.some(y=>y.a===x.a))rows.push(x)
 if(!rows.length)throw Error('Aucune question')
-const names='a bé cé dé e effe gé ache i ji ka elle aime enne o pé ku erre esse té u vé double-vé ix i-grec zède'.split(' ')
-async function voice(row,format,reply=false){
- const r=await api('audio/speech',{model:'hexgrad/kokoro-82m',voice:'ff_siwis',
-  input:reply?row.a+' ! '+row.j:'Lettre '+names[letters.indexOf(row.l)]+'. '+row.q,response_format:format})
- let b=Buffer.from(await r.arrayBuffer())
- if(b.length<900||r.headers.get('content-type')?.includes('json'))throw Error('Son invalide')
- if(format==='pcm'){
-  const h=Buffer.from('524946460000000057415645666d74201000000001000100c05d000080bb0000020010006461746100000000','hex')
-  h.writeUInt32LE(b.length+36,4);h.writeUInt32LE(b.length,40)
-  b=Buffer.concat([h,b])
- }
- row[reply?'reply':'audio']='data:audio/'+(format==='pcm'?'wav':'mpeg')+';base64,'+b.toString('base64')
-}
-let fmt='mp3'
-try{await voice(rows[0],fmt)}catch(e){
- console.warn(e.message); fmt='pcm'
- try{await voice(rows[0],fmt)}catch(e){console.warn(e.message);fmt=null}
-}
-if(fmt){
- const queue=[...rows.slice(1).map(x=>[x,false]),...rows.map(x=>[x,true])]
- async function worker(){
-  while(queue.length){const [row,reply]=queue.shift(); await voice(row,fmt,reply).catch(e=>console.warn(e.message))}
- }
- await Promise.all([worker(),worker(),worker()])
-}
-console.log(rows.length,'questions,',rows.filter(x=>x.audio).length,'voix',rows.filter(x=>x.reply).length,'répliques')
-for(const [i,x] of rows.entries()){
- for(const k of ['audio','reply'])if(x[k]){
-  const file='clip-'+i+'-'+k+(fmt==='pcm'?'.wav':'.mp3')
-  writeFileSync('web/'+file,Buffer.from(x[k].split(',')[1],'base64'))
-  x[k]=file
+import {scripts} from './web/live.mjs'
+import {model as speechModel,drama} from './web/drama.mjs'
+const queue=rows.flatMap((row,i)=>scripts(row).map((input,k)=>({row,i,k,body:drama(input,k?'reply':'question')})))
+const bytes=queue.reduce((n,x)=>n+Buffer.byteLength(x.body.input),0)
+const price=(await (await fetch('https://openrouter.ai/api/v1/models?output_modalities=speech')).json()).data?.find(x=>x.id===speechModel)?.pricing
+console.log('DRAMA bytes',bytes,'catalog',price)
+const ids=[]
+async function worker(){
+ while(queue.length){
+  const {row,i,k,body}=queue.shift()
+  for(let attempt=0;attempt<3;attempt++){
+   try{
+    const r=await api('audio/speech',body)
+    const b=Buffer.from(await r.arrayBuffer())
+    if(b.length<1500||r.headers.get('content-type')?.includes('json'))throw Error('Audio invalide')
+    const field=k?'reply':'audio'
+    row[field]='clip-'+i+'-'+field+'.mp3'
+    writeFileSync('web/'+row[field],b)
+    if(!ids.length)console.log('DRAMA price headers',Array.from(r.headers.keys()).filter(x=>/cost|usage|bill/.test(x)))
+    ids.push([r.headers.get('x-generation-id'),Buffer.byteLength(body.input)])
+    break
+   }catch(e){
+    if(attempt===2||/HTTP 40[123]/.test(e.message))throw e
+    await new Promise(resolve=>setTimeout(resolve,1500*(attempt+1)))
+   }
+  }
  }
 }
+await Promise.all([worker(),worker(),worker(),worker()])
+console.log(rows.length,'questions,',ids.length,'extraits')
 writeFileSync('web/pack.json',JSON.stringify(rows,null,1))
+for(const [id,size] of ids.slice(0,3)){
+ if(!id)continue
+ try{
+  const r=await fetch('https://openrouter.ai/api/v1/generation?id='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+key}})
+  const d=(await r.json()).data
+  console.log('DRAMA lookup',r.status,size,'USD',d?.total_cost,'per million',d?.total_cost*1e6/size)
+ }catch{}
+}

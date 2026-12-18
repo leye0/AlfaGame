@@ -1,5 +1,5 @@
+import {drama} from './drama.mjs'
 import {letters,clean} from './base.mjs'
-const names='a bé cé dé e effe gé ache i ji ka elle aime enne o pé ku erre esse té u vé double-vé ix i-grec zède'.split(' ')
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
   method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(timeout)]),
@@ -49,14 +49,14 @@ La première lettre du mot doit correspondre. Nom courant ou lieu connu. Niveau 
   if(line)accept(line)
  }finally{await reader.cancel().catch(()=>{})}
 }
-export async function voice(token,input,signal){
- const r=await post(token,'audio/speech',{model:'hexgrad/kokoro-82m',voice:'ff_siwis',input,response_format:'mp3'},signal,9000)
+export async function voice(token,input,signal,style){
+ const r=await post(token,'audio/speech',drama(input,style),signal,16000)
  const data=await r.arrayBuffer()
  if(data.byteLength<900||r.headers.get('content-type')?.includes('json'))throw Error('Audio invalide')
  return data
 }
 export function scripts(x){
- return ['Lettre '+names[letters.indexOf(x.l)]+'. '+x.q,x.a+' ! '+x.j]
+ return ['Lettre '+x.l+' ! '+x.q,x.a+' ! '+x.j]
 }
 
 // One rolling window per round. A late result never replaces a clue already shown.
@@ -67,11 +67,11 @@ export function studio(token,recent,decode,notify){
  const count=()=>[...slots.values()].filter(x=>x.audio&&x.reply).length
  function update(){if(!signal.aborted)notify(count(),failures)}
  function pump(){
-  while(workers<3&&pending.length&&!signal.aborted){
+  while(workers<2&&pending.length&&!signal.aborted){
    const [pos,x]=pending.shift()
    if(pos<cursor)continue
    workers++
-   Promise.all(scripts(x).map(s=>voice(token,s,signal).then(decode))).then(([audio,reply])=>{
+   Promise.all(scripts(x).map((s,i)=>voice(token,s,signal,i?'reply':'question').then(decode))).then(([audio,reply])=>{
     if(!signal.aborted&&pos>=cursor)Object.assign(x,{audio,reply})
    }).catch(()=>{failures++}).finally(()=>{workers--;update();pump()})
   }
