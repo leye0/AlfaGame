@@ -222,6 +222,7 @@ with sync_playwright() as pw:
  assert 'couronne' in p.inner_text('#question')
  p.evaluate("say('ananas')")
  p.wait_for_function("document.querySelector('#letter').textContent==='B'")
+ p.wait_for_selector("#listen.live")
  assert 'mammifère' in p.inner_text('#question')
  assert p.inner_text('#rail .hit span')=='Ananas'
  assert p.evaluate("played.some(x=>x.startsWith('blob:'))")
