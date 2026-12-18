@@ -1,16 +1,16 @@
 import {setup} from './players.mjs?duel=4'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
-import {microphone,transcribe} from './microphone.mjs?tempo=1'
-import {captureMode} from './audio.mjs?tempo=1'
+import {microphone,transcribe} from './microphone.mjs?salle=1'
+import {captureMode} from './audio.mjs?salle=1'
 import {studio,voice} from './live.mjs?tempo=1'
-import {decode} from './audio.mjs?tempo=1'
+import {decode} from './audio.mjs?salle=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?tempo=1'
+import {applause,hush,warmCrowd,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?salle=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
@@ -39,13 +39,21 @@ function standings(){
   if(url&&img.src!==url)img.src=url
   if(!url)img.removeAttribute('src')
  }
+ ui.round.dataset.side=duo?(active?'red':'blue'):'solo'
  ui.playerName.hidden=!duo
  ui.playerName.textContent=duo?'À toi, '+players[active].name+' !':players[0].name
 }
 function result(ok){
  const p=players[active]
  if(ok){score++;p.points++}
- else active=(active+1)%players.length
+ else if(players.length===2){
+  active=1-active
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const direction=active?1:-1
+   ui.playerName.animate([{translate:(-48*direction)+'px 0',opacity:.4},{translate:(5*direction)+'px 0',offset:.65},{translate:'0 0'}],{duration:420,easing:'ease-out'})
+   ui['p'+(active+1)].animate([{scale:1},{scale:1.13},{scale:1},{scale:1.07},{scale:1}],{duration:740})
+  }
+ }
  p.mood=ok?'happy':'angry'
  clearTimeout(p.reset)
  p.reset=setTimeout(()=>{if(players.includes(p)){p.mood='neutral';standings()}},1900)
@@ -149,11 +157,23 @@ loadProfile().catch(()=>{ui.forget.hidden=false}).then(async saved=>{
   await login(saved.password,true,true)
  }else ui.gate.showModal()
 })
-ui.testSound.onclick=()=>ui.soundCheck.showModal()
+ui.testSound.onclick=()=>{
+ unlock()
+ ui.testCrowd.disabled=true
+ warmCrowd().then(()=>{ui.testCrowd.disabled=false})
+ ui.soundCheck.showModal()
+}
+function tryEffect(effect){
+ endCheck();release();stop();hush()
+ if(!enabled)ui.sound.click()
+ unlock();effect()
+}
+ui.testCrowd.onclick=()=>tryEffect(()=>applause())
+ui.testBuzz.onclick=()=>tryEffect(()=>fx('bad'))
 ui.closeSound.onclick=()=>ui.soundCheck.close()
 ui.soundCheck.onclose=()=>{
  if(phase!=='home')return
- stop();endCheck();ui.testVoice.textContent='▶ Voix'
+ stop();hush();endCheck();ui.testVoice.textContent='▶ Voix'
  if(recorder.live())checkTimer=setTimeout(()=>{if(phase==='home')release()},15000)
 }
 function mode(value){
@@ -237,7 +257,7 @@ async function recognize(bytes,format){
 ui.testMic.onclick=async()=>{
  if(!ui.checkStatus.hidden&&recorder.live()){endCheck();release();return}
  if(!SR){ui.checkStatus.hidden=false;ui.checkStatus.textContent=micProblem();return}
- stop();endCheck();mode(true)
+ stop();hush();endCheck();mode(true)
  const id=checking
  ui.checkStatus.hidden=false
  ui.checkStatus.textContent='Ouverture du micro…'
@@ -405,7 +425,7 @@ function listen(){
  // Also reveal on intentional interruption, mute or unavailable audio.
  ui.question.textContent=row.q
  const prefix=recorder.leadIn()
- stop();change('listen')
+ stop();hush();change('listen')
  if(responseLeft<=0)return expireResponse()
  if(!mic)return
  closeMic()
@@ -535,9 +555,13 @@ async function answer(heard,skip=false,audio=null){
  history.push({player:players[active].name,a:row.a,live:row.live,ok,via,ms:Math.round(performance.now()-start),heard:heard[0]||'Passé'})
  combo=ok?combo+1:0;best=Math.max(best,combo)
  misses=ok?0:misses+1
+ const firstPoint=ok&&players[active].points===0
+ const takesLead=ok&&players.length===2&&players[active].points===players[1-active].points&&score>0
  result(ok)
  ui.combo.textContent=combo
- session('playback');fx(ok?'good':'bad')
+ session('playback')
+ fx(ok?'good':skip&&heard[0]!=='Temps écoulé'?'pass':'bad')
+ if(ok&&(firstPoint||takesLead||combo===3||combo%5===0||players.length===1&&record>0&&score===record+1))applause()
  ui.last.dataset.verdict=via
  ui.last.className=ok?'hit':'miss'
  ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?(heard[0]==='Temps écoulé'?'Temps écoulé':'Passé'):'✕  '+heard[0].slice(0,24))+'  →  '+row.a
@@ -550,6 +574,7 @@ async function answer(heard,skip=false,audio=null){
  ask(correction)
 }
 ui.testVoice.onclick=()=>{
+ hush()
  if(!ui.checkStatus.hidden){endCheck();release()}
  if(!enabled)ui.sound.click()
  unlock()
@@ -593,6 +618,7 @@ function finish(){
  }))
 }
 function home(){
+ hush()
  for(const p of players){clearTimeout(p.reset);p.preview=null}
  players=[]
  ui.face1.removeAttribute('src');ui.face2.removeAttribute('src')
@@ -603,7 +629,7 @@ function openDialog(){
  if(playing){
   if(phase==='judge'){wait(80,()=>{if(document.hidden&&!dialog.open)openDialog()});return}
  
-  recorder.pause(true);cancel();change('paused')
+  hush();recorder.pause(true);cancel();change('paused')
  }
  ui.title.textContent=playing?'En pause':'Comment jouer'
  ui.rules.hidden=playing;ui.quit.hidden=!playing

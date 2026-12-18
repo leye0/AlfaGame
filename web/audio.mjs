@@ -23,10 +23,50 @@ export function unlock(){
  session('playback')
  context()?.resume().catch(()=>{})
 }
+// One shuffled cycle per pool. Never repeat the clip at a cycle boundary.
+export function cycle(files,random=Math.random){
+ let pool=[],last
+ return ()=>{
+  if(!pool.length)pool=[...files]
+  const choices=pool.length===1?pool:pool.filter(x=>x!==last)
+  last=choices[Math.floor(random()*choices.length)]
+  pool.splice(pool.indexOf(last),1)
+  return last
+ }
+}
+const short=[1,2,3,4].map(n=>'public-'+n+'.mp3')
+const long=['public-5.mp3','public-6.mp3','public.mp3']
+const cheer=cycle(short),ovation=cycle(long)
+let crowd,crowdGain
+export function warmCrowd(){
+ return Promise.all([...short,...long].map(preload))
+}
+export function hush(){
+ if(!crowd)return
+ const t=ctx.currentTime
+ crowdGain.gain.cancelScheduledValues(t)
+ crowdGain.gain.setTargetAtTime(0,t,.018)
+ crowd.stop(t+.09)
+ crowd=crowdGain=null
+}
+export function applause(final=false){
+ if(!enabled)return
+ unlock();hush()
+ const file=final?ovation():cheer()
+ const clip=buffers.get(file)?.buffer
+ if(!clip||!ctx)return
+ const node=crowd=ctx.createBufferSource()
+ crowdGain=ctx.createGain()
+ crowdGain.gain.value=final ? .85 : .46
+ node.buffer=clip
+ node.connect(crowdGain).connect(ctx.destination)
+ node.onended=()=>{if(node===crowd)crowd=crowdGain=null}
+ node.start()
+}
 export function startCrowd(){
  if(!enabled)return
- unlock()
- player.src='public.mp3'
+ unlock();hush();warmCrowd()
+ player.src=ovation()
  player.play().catch(()=>{})
 }
 export async function decode(data){
@@ -36,10 +76,12 @@ export async function decode(data){
  return {blob,buffer}
 }
 export function preload(file){
- if(typeof file!=='string'||!file||buffers.has(file))return
- buffers.set(file,null)
- fetch(file).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(decode)
- .then(clip=>buffers.set(file,clip)).catch(()=>buffers.delete(file))
+ if(typeof file!=='string'||!file)return
+ if(buffers.has(file))return buffers.get(file)
+ const loading=fetch(file).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(decode)
+ .then(clip=>{buffers.set(file,clip);return clip}).catch(()=>{buffers.delete(file)})
+ buffers.set(file,loading)
+ return loading
 }
 function play(buf,rate=1,volume=1){
  const node=ctx.createBufferSource(),gain=ctx.createGain()
@@ -49,7 +91,7 @@ function play(buf,rate=1,volume=1){
 }
 export function mute(){
  enabled=!enabled
- if(!enabled){const cb=done;stop();cb?.()}
+ if(!enabled){hush();const cb=done;stop();cb?.()}
  else unlock()
  return enabled
 }
@@ -73,6 +115,7 @@ export function speak(text,file,cb,onStart){
  function begin(){
   if(serial!==id||started)return
   started=true
+  if(crowdGain)crowdGain.gain.setTargetAtTime(.18,ctx.currentTime,.035)
   onStart?.()
  }
  const retry=document.getElementById('retryAudio')
@@ -138,10 +181,27 @@ function note(hz,delay,duration,vol=.06,type='sine',to=hz){
 }
 export function fx(name){
  if(!enabled||!ctx)return
- if(name==='bad'){note(190,0,.19,.04,'triangle',78);note(134,0,.18,.025,'sawtooth',70);return}
+ if(name==='bad'){
+  // Two close brass-like reeds with a soft cut, audible on small speakers.
+  const t=ctx.currentTime,env=ctx.createGain(),filter=ctx.createBiquadFilter()
+  filter.type='lowpass';filter.frequency.value=1550
+  filter.connect(env).connect(ctx.destination)
+  env.gain.setValueAtTime(0,t)
+  env.gain.linearRampToValueAtTime(.092,t+.012)
+  env.gain.linearRampToValueAtTime(.064,t+.22)
+  env.gain.linearRampToValueAtTime(0,t+.33)
+  for(const hz of [147,154]){
+   const reed=ctx.createOscillator()
+   reed.type='square';reed.frequency.setValueAtTime(hz,t)
+   reed.frequency.linearRampToValueAtTime(hz*.87,t+.3)
+   reed.connect(filter);reed.start(t);reed.stop(t+.34)
+  }
+  return
+ }
+ if(name==='pass'){note(520,0,.13,.05,'sine',330);return}
  if(name==='tick'){note(1360,0,.08,.025);return}
  if(name==='beat'){note(95,0,.29,.038,'sine',48);note(330,.23,.1,.009);return}
  const seq={start:[330,494,660,784,988],good:[784,1175],end:[392,494,587,784,988,1175,1568]}[name]
  seq.forEach((f,i)=>{note(f,i*.079,.42,.065,'triangle');note(f/2,i*.079,.39,.045)})
- if(name==='end'&&buffers.get('public.mp3')?.buffer)play(buffers.get('public.mp3').buffer,1,.5)
+ if(name==='end')applause(true)
 }

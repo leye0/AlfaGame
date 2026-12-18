@@ -187,3 +187,25 @@ progress{accent-color:var(--mint)}
 #playNow{margin-top:24px;font-size:16px}
 #disclosure .choice{margin:0 auto 10px;font-size:15px}
 #origin[data-bonus]::before{content:attr(data-bonus);display:inline-block;padding:3px 6px;margin-right:6px;border-radius:8px;color:#08263d;background:var(--mint);letter-spacing:0}
+#soundCheck #checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#checks button{height:100%;font-size:14px;padding:13px 8px;min-width:0}
+#testCrowd{background:#15597a}
+#testBuzz{background:#912148}
+#round[data-side=blue]{--side:#1056bf;--rim:#63eaff}
+#round[data-side=red]{--side:#be1245;--rim:#ff91a5}
+#round:not([data-side=solo]) #playerName{
+ width:min(100%,510px);max-width:100%;padding:6px 28px;border-radius:10px;
+ background:linear-gradient(90deg,#150f3d,var(--side) 32% 68%,#150f3d);
+ border:1px solid var(--rim);box-shadow:0 0 14px color-mix(in srgb,var(--side) 55%,transparent);
+ color:white;text-shadow:0 1px 3px #0008;font-weight:900;font-size:clamp(15px,2.35dvh,21px);
+ position:relative;line-height:1.15
+}
+#round[data-side=blue] #playerName::before,#round[data-side=red] #playerName::after{
+ content:'';width:11px;height:11px;position:absolute;top:50%;border:solid var(--gold);border-width:3px 3px 0 0
+}
+#round[data-side=blue] #playerName::before{left:8%;transform:translateY(-50%) rotate(-135deg)}
+#round[data-side=red] #playerName::after{right:8%;transform:translateY(-50%) rotate(45deg)}
+#round:not([data-side=solo]) .podium:not(.turn){filter:saturate(.65);opacity:.75}
+#round .podium.turn{box-shadow:0 0 0 3px var(--gold),0 0 28px var(--team)}
+#round:not([data-side=solo]) .orb:after{background:radial-gradient(ellipse at 50% 36%,var(--side),#210f56 77%)}
+@media(max-height:760px){#round:not([data-side=solo]) #playerName{padding-block:3px}#round:not([data-side=solo]) #rail{--step:clamp(32px,5.45dvh,42px)}}

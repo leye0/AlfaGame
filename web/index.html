@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090624">
 <title>AlfaGame • Le grand alphabet</title>
-<link rel="stylesheet" href="style.css?tempo=1">
+<link rel="stylesheet" href="style.css?salle=1">
 <body>
 <div class="stage"><div class="lights"></div><div class="floor"></div></div>
 <main inert>
@@ -45,7 +45,7 @@
  <use href="#flake" x="9" y="37"/><use href="#flake" x="157" y="40"/>
  <path fill="white" d="M28 3 30 10 37 12 30 14 28 21 26 14 19 12 26 10ZM145 47 147 53 152 55 147 57 145 62 143 57 138 55 143 53Z"/>
 </svg><span class="iceLabel">Ⅱ PAUSE</span></span><div class="podium red" id="p2" hidden><span id="name2"></span><b id="score2">0</b><img id="face2" alt="" hidden></div><div id="streak">SÉRIE<b id="combo">0</b></div></div>
-<div id="playerName" hidden></div><div class="track"><div id="bar"></div></div>
+<div id="playerName" role="status" aria-live="polite" hidden></div><div class="track"><div id="bar"></div></div>
 <div id="board"><div id="rail" aria-label="Alphabet et résultats"></div><div id="clue"><div id="origin"></div><div id="wheel"><div class="orb"></div><b id="letter">A</b></div>
 
 <h2 id="question"></h2></div></div><div id="last" role="status"></div>
@@ -57,7 +57,7 @@
 <section id="end" hidden><div class="over">✦ &nbsp; FIN DU CHRONO &nbsp; ✦</div><h1 id="total"></h1><h2 id="summary"></h2><p id="detail"></p><div id="history"></div><button class="primary" id="again">Rejouer ↻</button><button id="homeBtn">Accueil</button></section>
 </main>
 <dialog><h2 id="title"></h2><p id="rules">Trouve un mot qui commence par la lettre affichée. Tu as huit secondes pour répondre après la lecture. Si la dictée ou l’arbitre ne comprend pas ta voix, tu récupères deux secondes une seule fois par question. Chaque bonne réponse vaut un point. En duel, vous partagez trois minutes. Une bonne réponse te laisse la main. Une erreur, une passe ou la fin du délai donne la main à l’autre joueur. Après Z, on repart à A.<br><br>En mode micro, parle quand le bouton devient turquoise. Si la jauge reste vide, touche « Enregistrer », parle, puis touche « Envoyer ». Dis « je passe » pour entendre la solution. Touche le micro pour couper la lecture et répondre plus vite.<br><br>Le micro reste ouvert pendant la partie. Le jeu garde les 150 dernières millisecondes de la question pour capter le début de ta réponse. Les extraits sont envoyés à Whisper via OpenRouter. En cas de doute, Gemini réécoute le même extrait. Le chrono s’arrête pendant les blagues et la vérification. Le clavier coupe le micro.<br><br><small>Prononciations et accords adaptés de <a style="color:inherit" href="https://www.lexique.org/databases/Lexique383/" target="_blank" rel="noopener">Lexique 3.83</a>, B. New, C. Pallier et coll. Extrait compressé sous <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</small></p><button class="primary" id="resume">Compris</button><button id="quit">Quitter la partie</button></dialog>
-<dialog id="soundCheck" aria-label="Tester le son"><h2>Essai sonore</h2><div id="checks"><button id="testMic">Tester le micro</button><button id="testVoice">▶ Voix</button></div>
+<dialog id="soundCheck" aria-label="Tester le son"><h2>Essai sonore</h2><div id="checks"><button id="testMic">Tester le micro</button><button id="testVoice">▶ Voix</button><button id="testCrowd">Applaudissements</button><button id="testBuzz">Buzzer</button></div>
 <div id="checkStatus" role="status" hidden></div><button class="link" id="closeSound">Fermer</button></dialog>
 <dialog id="progress" aria-label="Création des portraits"><h2>En loge</h2><p id="wave"></p><progress id="gauge"></progress><br><button class="primary" id="playNow">Jouer sans attendre ▶</button><br><button class="link" id="cancelBatch">Interrompre</button></dialog>
 <dialog id="gate" aria-labelledby="gateTitle">
@@ -74,5 +74,5 @@
 </form>
 <p>Jouer lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?tempo=1"></script>
+<script type="module" src="game.mjs?salle=1"></script>
 </body></html>

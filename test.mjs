@@ -275,3 +275,30 @@ test('Une voix trop faible pour être une réponse ne déclenche pas la dictée'
   assert.deepEqual([starts,sent],[1,1])
  }
 })
+
+test('Départ anticipé : 80 ms avant la fin puis 80 ms après, sans déclenchement sur la voix seule',()=>{
+ for(const rate of [16000,44100,48000]){
+  const sound=Float32Array.from({length:rate*.16},(_,i)=>.2*Math.sin(i*2*Math.PI*(180+60*i/rate)/rate)+.08*Math.sin(i*2*Math.PI*620/rate))
+  const lead=new Float32Array(rate*.15)
+  lead.set(sound.slice(0,rate*.08),rate*.07)
+  let sent=0
+  for(const speech of [false,true]){
+   const feed=segment(rate,()=>sent++,()=>{},lead)
+   if(speech)feed(sound.slice(rate*.08))
+   feed(new Float32Array(2*rate))
+   assert.equal(sent,Number(speech))
+  }
+ }
+})
+test('Public : une rotation complète, aucune répétition entre les cycles',async()=>{
+ const old=globalThis.Audio
+ try{
+  globalThis.Audio=class {setAttribute(){}}
+  const {cycle}=await import('./web/audio.mjs')
+  const next=cycle([1,2,3,4],()=>.99)
+  const result=Array.from({length:16},next)
+  for(let i=0;i<16;i+=4)assert.equal(new Set(result.slice(i,i+4)).size,4)
+  assert.ok(result.every((x,i)=>x!==result[i-1]))
+  for(let i=1;i<=6;i++)assert.ok(readFileSync('web/public-'+i+'.mp3').length>10000)
+ }finally{globalThis.Audio=old}
+})

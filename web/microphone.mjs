@@ -57,8 +57,7 @@ export function segment(rate,emit,onSpeech,lead=null){
   }else emit(wav(samples,rate))
   return true
  }
- function analyse(){
-  elapsed+=20
+ function measure(){
   let sq=0
   for(let i=0,j=0;i<320;i++){
    const end=Math.floor((i+1)*frame.length/320),first=j
@@ -71,12 +70,28 @@ export function segment(rate,emit,onSpeech,lead=null){
   const level=Math.sqrt(sq/320)
   // Ignore the VAD's trailing positive frames if the signal is already silent.
   const voice=vad?vad(pcm)&&level>.003:level>.009
+  return voice?level:0
+ }
+ // Count a continuous onset straddling the host/player boundary. Never emit
+ // from the ring alone. Keep post-roll votes separate from the pre-roll.
+ let early=0
+ if(lead?.length&&vad){
+  for(let off=lead.length%frame.length;off+frame.length<=lead.length;off+=frame.length){
+   frame.set(lead.subarray(off,off+frame.length))
+   early=measure()>=minRms?Math.min(3,early+1):0
+  }
+ }
+ function analyse(){
+  elapsed+=20
+  const level=measure(),voice=level>0
   frames.push(frame.slice())
   if(!started){
    if(frames.length>22)frames.shift()
-   votes.push(voice?level:0)
+   votes.push(level)
    if(votes.length>12)votes.shift()
-   if(votes.filter(Boolean).length<(vad?6:9)||votes.filter(v=>v>=minRms).length<4)return
+   if(!voice||elapsed>120)early=0
+   if(votes.filter(Boolean).length+early<(vad?6:9))return
+   if(votes.filter(v=>v>=minRms).length<Math.max(3,4-early))return
    started=true;onSpeech()
   }
   quiet=voice?0:quiet+20

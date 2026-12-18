@@ -40,7 +40,7 @@ Le workflow « Variété et précision des questions MiMo » contrôle deux sér
 
 La première édition relue est dans edition.json. La réserve est dans web/base.mjs. Le workflow [Studio AlfaGame](../../actions/workflows/studio.yml) lancé manuellement génère une nouvelle sélection avec MiMo Pro et enregistre questions et répliques françaises avec Fish Audio Drama 3. Une exécution utilise le crédit OpenRouter et remplace les clips sur main. Relire les questions générées avant de jouer avec d’autres personnes. Pour réenregistrer l’édition relue avec une clé locale, lancer `node --env-file=.env generate.mjs --edition`. Les clips manquants utilisent la synthèse vocale du navigateur.
 
-Les jingles, pulsations et signaux sont créés avec Web Audio. Les applaudissements proviennent de [Applause i, thore, domaine public](https://commons.wikimedia.org/wiki/File:Applause_i.ogg), extrait de quatre secondes avec fondu.
+Les jingles, pulsations et signaux sont créés avec Web Audio. Les applaudissements proviennent de deux prises de thore dans le domaine public, [Applause I](https://commons.wikimedia.org/wiki/File:Applause_i.ogg) et [Applause II](https://commons.wikimedia.org/wiki/File:Applause_ii.ogg). Le programme alterne quatre extraits courts pour les points marquants et trois extraits longs en début et fin de partie. La voix de l’animateur atténue les applaudissements, qui s’arrêtent à l’écoute du joueur.
 
 ## Vérification
 

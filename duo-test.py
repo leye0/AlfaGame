@@ -57,6 +57,8 @@ with sync_playwright() as pw:
  p.wait_for_selector('#p1.turn')
  assert p.inner_text('#score')=='1'
  p.tap('#pass');p.wait_for_selector('#p2.turn')
+ assert p.get_attribute('#round','data-side')=='red'
+ assert p.get_attribute('#playerName','role')=='status'
  assert p.inner_text('#score2')=='0' and 'Luc' in p.inner_text('#playerName')
  if engine=='chrome':p.screenshot(path='docs/duo.jpg',quality=90)
  p.tap('#pause');p.tap('#quit')

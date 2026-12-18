@@ -20,20 +20,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Vérifier la configuration de Pages
+        id: config
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/pages" --jq '[.html_url,.build_type,.source.branch,.source.path]'
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.build_type' > /tmp/pages-type; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages" -f build_type=workflow --jq '.build_type' > /tmp/pages-type || true
+          fi
+          if grep -qx workflow /tmp/pages-type; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Pages indisponible. Choisir GitHub Actions dans Settings > Pages puis relancer ce workflow."
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then exit 1; fi
+          fi
       - uses: actions/configure-pages@v5
+        if: steps.config.outputs.ready == 'true'
       - name: Vérifier le jeu statique
         run: |
           test -s web/vault.json
           test -s web/index.html
           node --test test.mjs
       - uses: actions/upload-pages-artifact@v4
+        if: steps.config.outputs.ready == 'true'
         with:
           path: web
       - uses: actions/deploy-pages@v4
+        if: steps.config.outputs.ready == 'true'
         id: publish
       - name: Vérifier la version publique
+        if: steps.config.outputs.ready == 'true'
         run: |
           curl --fail --silent --show-error --location --retry 3 '${{ steps.publish.outputs.page_url }}' | grep -F 'game.mjs'
