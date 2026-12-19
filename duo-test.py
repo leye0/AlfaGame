@@ -64,5 +64,10 @@ with sync_playwright() as pw:
  assert p.inner_text('#score2')=='0' and 'Luc' in p.inner_text('#playerName')
  if engine=='chrome':p.screenshot(path='docs/duo.jpg',quality=90)
  p.tap('#pause');p.tap('#quit')
+ assert p.locator('#saved0 option').all_text_contents()==['Mes joueurs','Ana','Luc']
+ red=p.get_attribute('#preview1','src')
+ p.select_option('#saved0','Luc')
+ p.wait_for_function("src=>document.querySelector('#preview0').src===src",arg=red)
+ assert p.input_value('#nickname')=='Luc'
  assert len(calls)==6 and not errors,errors
  print(engine,'OK duel et portraits')

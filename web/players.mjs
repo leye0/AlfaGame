@@ -80,7 +80,7 @@ export function setup(ui,getToken,redraw){
    select.value=''
    player.photo=null
    ui.photoStatus.textContent=''
-   load(player)
+   return load(player)
   }
   field.oninput=()=>load(player)
   ui['file'+side].onchange=async e=>{
