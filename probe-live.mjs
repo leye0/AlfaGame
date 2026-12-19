@@ -13,22 +13,14 @@ for(let round=0;round<2;round++){
   log('request',group)
   const r=await actual(url,opts)
   if(!r.ok){log('ERROR',group,r.status);return r}
-  const raw=await r.text()
-  if(req.stream){
-   let lines=''
-   for(const line of raw.split('\n'))if(line.startsWith('data:')&&!line.includes('[DONE]')){
-    const d=JSON.parse(line.slice(5))
-    lines+=d.choices?.[0]?.delta?.content||''
-    if(d.error)log('STREAM ERROR',d.error.code)
-   }
-   log('MiMo',group,JSON.stringify(lines.slice(0,1100)))
-  }else log('review',JSON.stringify(req.messages[1].content),JSON.stringify(JSON.parse(raw).choices?.[0]?.message?.content))
-  return new Response(raw)
+  return r
+
  }
  const feed=studio(process.env.OPENROUTER_API_KEY,[...recent],async()=>true,()=>{},'Alex')
  await feed.ready()
  log('ready')
  for(let i=0;i<10;i++){
+  await feed.waitFor(i)
   const x=await feed.take(i,{...base[i]})
   served.push([x.l,x.a,!!x.live])
   await sleep(1100)
