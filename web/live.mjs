@@ -1,7 +1,7 @@
-import {textModel} from './referee.mjs?ds=1'
+import {textModel} from './referee.mjs?quiz=4'
 import {profileStore} from './profile.mjs?duel=2'
-import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=3'
-import {drama} from './drama.mjs?quiz=3'
+import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=4'
+import {drama} from './drama.mjs?quiz=4'
 import {base,letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
@@ -53,14 +53,14 @@ export async function review(token,items,excluded,signal,emit){
  if(!items.length||signal.aborted)return
  const language=globalThis.document?.documentElement.lang==='fr-FR'?'France':'Québec'
  const system=render('review',{region:language,oral:render('oral')})
- const input=items.map(({q},i)=>(i+1)+'|'+q).join('\n')
+ const input=items.map(({q,l},i)=>(i+1)+'|'+q+' La réponse commence par la lettre '+l+'.').join('\n')
  const response=await post(token,'chat/completions',{
   model:textModel,temperature:0,max_tokens:500,reasoning:{enabled:false},provider:{sort:'latency'},
   messages:[{role:'system',content:system},{role:'user',content:input}]
  },signal,4500)
  const result=(await response.json()).choices?.[0]?.message?.content
  if(typeof result!=='string'||signal.aborted)return
- // The reviewer sees neither the initial nor the proposed answer or punchline.
+ // Give the reviewer the same initial as the player, without revealing the solution.
  const replies=new Map()
  for(const line of result.split('\n')){
   const [id,answer,...extra]=line.trim().split('|').map(x=>x.trim())
@@ -137,7 +137,7 @@ export function scripts(x){
 
 // Store only reviewed text. Audio buffers belong to the current playback session.
 function reserve(recent,clues,verify){
- const key='alfaUnused.quiz3.'+(verify?'reviewed.'+textModel+'.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
+ const key='alfaUnused.quiz4.'+(verify?'reviewed.'+textModel+'.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
  let items=[]
  function save(){
   try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}

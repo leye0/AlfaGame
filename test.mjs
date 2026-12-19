@@ -36,18 +36,19 @@ function approveBatch(opts){
  const rows=JSON.parse(opts.body).messages[1].content.split('\n')
  const known={'Où peut-on noter tous ses rendez-vous ?':'Agenda','Quel instrument indique le nord en toutes circonstances ?':'Boussole','Quel objet perd sa mine sur le papier ?':'Crayon','Quelle pièce peut faire tomber toutes les autres ?':'Domino'}
  const content=rows.map(row=>{
-  const [id,q]=row.split('|')
+  const [id,clue]=row.split('|')
+  const q=clue.split(' La réponse commence')[0]
   return id+'|'+(known[q]||q.match(/en ([A-Z]) /)?.[1]+'nom')
  }).join('\n')
  return Response.json({choices:[{message:{content}}]})
 }
-test('Révision sans cible ni initiale : cœur élimine santé, aucun remplacement du réviseur',async t=>{
+test('Révision avec initiale et sans cible : cœur élimine santé, aucun remplacement du réviseur',async t=>{
  const q='Quel organe pompe le sang partout dans le corps ?'
  const items=[{l:'S',a:'Santé',q,j:'Formidable !'},base[0],base[1],base[2],base[3]]
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   const input=JSON.parse(opts.body).messages[1].content
-  assert.equal(input,items.map(({q},i)=>(i+1)+'|'+q).join('\n'))
-  assert.doesNotMatch(input,/Santé|Formidable|Athènes|S[|]/)
+  assert.equal(input,items.map(({q,l},i)=>(i+1)+'|'+q+' La réponse commence par la lettre '+l+'.').join('\n'))
+  assert.doesNotMatch(input,/Santé|Formidable|Athènes/)
   return Response.json({choices:[{message:{content:'1|Cœur\n2|Athenes\n3|OK\n4|Cervantès|Autre question ?|Bravo !\n5|Danube\n5|NON'}}]})
  })
  const output=[]
@@ -423,7 +424,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=3'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=4'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{

@@ -1,15 +1,15 @@
-import {setupSettings,cueKey} from './settings.mjs?quiz=3'
-import {announcements} from './announcements.mjs?ds=1'
+import {setupSettings,cueKey} from './settings.mjs?quiz=4'
+import {announcements} from './announcements.mjs?quiz=4'
 import {hostBank,milestone} from './host.mjs'
-import {setup} from './players.mjs?quiz=3'
+import {setup} from './players.mjs?quiz=4'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
 import {captureMode,lowerQuestion} from './audio.mjs?voice=2'
-import {studio,voice,needsMedia} from './live.mjs?ds=1'
+import {studio,voice,needsMedia} from './live.mjs?quiz=4'
 import {decode} from './audio.mjs?voice=2'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?ds=1'
+import {judge} from './referee.mjs?quiz=4'
 import {letters,base,clean,match,numberedVerdict,checkIdentity} from './base.mjs?quiz=3'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
@@ -245,7 +245,7 @@ function change(next){
  const analyzing=phase==='transcribe'||phase==='judge'
  if(analyzing&&ui.origin.dataset.seconds)ui.origin.dataset.seconds=Math.max(0,Math.ceil(responseLeft/1000))+' s'
  else if(phase!=='listen')delete ui.origin.dataset.seconds
- ui.round.classList.toggle('clockPaused',analyzing||['paused','loading','banter','retry'].includes(phase))
+ ui.round.classList.toggle('clockPaused',analyzing||['paused','generating','loading','banter','retry'].includes(phase))
  if(analyzing)paint()
  ui.round.classList.toggle('banter',phase==='banter')
  const locked=!['banter','question','listen'].includes(phase)
@@ -347,20 +347,26 @@ function drawRail(advance){
   }else ui.rail.querySelector('.current').animate([{scale:'.86'},{scale:'1'}],{duration:190})
  }
 }
-function ask(correction=null){
+async function ask(correction=null){
  cancel();change(correction&&enabled?'banter':'loading');paint()
  if(remaining<=0)return finish()
  if(phase==='end')return
  const advance=!deck[idx].chosen
  if(advance){
   responseLeft=responseLimit;retried=false;credited=false;delete ui.origin.dataset.bonus
+  const turn=epoch
+  change('generating')
+  ui.feedback.textContent='Préparation de la question…'
+  await direct.waitFor(idx)
+  if(turn!==epoch)return
+  change(correction&&enabled?'banter':'loading')
   // Only clone the shared reserve. A live row may still receive its clips.
   deck[idx]=direct.take(idx,{...deck[idx]},combo,misses,enabled)
   deck[idx].chosen=true
   remember(deck[idx]);if(idx>0)anticipate()
  }
  row=deck[idx];warm()
- ui.origin.textContent=players.length===2?(active?'● ROUGE':'● BLEU'):'● EN JEU'
+ ui.origin.textContent=players.length===2?(active?'● ROUGE':'● BLEU'):row.live?'● EN JEU':'● RÉSERVE'
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   ui.letter.animate([{scale:'.78'},{scale:'1.08'},{scale:'1'}],{duration:250})
  }
