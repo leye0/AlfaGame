@@ -1,6 +1,6 @@
-import {cueKey} from './settings.mjs?quiz=6'
+import {cueKey} from './settings.mjs?quiz=7'
 import {profileStore} from './profile.mjs?duel=2'
-import {voice} from './live.mjs?quiz=6'
+import {voice} from './live.mjs?quiz=7'
 import {decode} from './audio.mjs?voice=2'
 
 export const endings=[

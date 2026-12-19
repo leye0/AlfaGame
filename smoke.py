@@ -141,7 +141,7 @@ with sync_playwright() as pw:
  assert not errors,errors
  print('OK micro, clavier, pause, dictée, score')
 
- # Seules les deux transcriptions sous les seuils doivent atteindre le juge.
+ # La réécoute reçoit uniquement le son, sans accès à la solution.
  import json
  judged=[]
  def referee(route):
@@ -149,11 +149,11 @@ with sync_playwright() as pw:
   if not request.get('model','').startswith('google/'):
    return route.fallback()
   parts=request['messages'][1]['content']
-  assert parts[1]['type']=='input_audio' and parts[1]['input_audio']['data'].startswith('UklG')
-  data=json.loads(parts[0]['text'])
-  judged.append((data['cible'],data['transcriptions'][0]))
-  verdict='2' if data['transcriptions'][0]=='*Bruit de bruit*' else '1'
-  if verdict=='2':
+  assert len(parts)==1 and parts[0]['type']=='input_audio' and parts[0]['input_audio']['data'].startswith('UklG')
+  text=p.evaluate('window.mockText')
+  judged.append(text)
+  verdict={'allons':'ballon','*Bruit de bruit*':'[INAUDIBLE]','tiens carotte je crois':'carotte'}[text]
+  if verdict=='[INAUDIBLE]':
    assert timers()==frozen[0]
    p.wait_for_timeout(1600)
    assert timers()==frozen[0]
@@ -205,7 +205,7 @@ with sync_playwright() as pw:
   assert p.inner_text('#score')==score
  p.click('#mode')
  print('OK numéros obligatoires au clavier et au micro')
- assert judged==[('Ballon','allons'),('Carotte','*Bruit de bruit*'),('Carotte','tiens carotte je crois')],judged
+ assert judged==['allons','*Bruit de bruit*','tiens carotte je crois'],judged
  p.unroute('**/chat/completions')
  print('OK 6/6 micro et clavier, flexions locales et réécoute audio et réponse incertaine')
  p.unroute('**/pack.json')
@@ -214,6 +214,11 @@ with sync_playwright() as pw:
  p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]}))
  routes()
  p.route('**/audio/speech',short_voice)
+ def wrong_answer(route):
+  if route.request.post_data_json.get('model','').startswith('google/'):
+   return route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'réponse simulée'}}]})
+  return route.fallback()
+ p.route('**/chat/completions',wrong_answer)
  p.clock.install()
  p.reload();p.wait_for_selector('main:not([inert])')
  p.click('#play');p.click('#sound')
@@ -222,7 +227,8 @@ with sync_playwright() as pw:
  p.wait_for_selector('.live')
  assert p.evaluate("localStorage.alfaInput==='microphone'")
  p.evaluate("say('réponse simulée')")
- p.wait_for_function("document.querySelector('#score').textContent==='1'")
+ p.wait_for_function("document.querySelector('#letter').textContent==='B'")
+ assert p.inner_text('#score')=='0' and 'réponse simulée' in p.inner_text('#last')
  p.wait_for_selector('.live')
  p.click('#pause')
  remaining=p.inner_text('time')
@@ -235,6 +241,7 @@ with sync_playwright() as pw:
  assert p.evaluate('opens')==1 and p.evaluate('track.readyState')=='ended'
  assert not errors,errors
  print('OK arbitrage simulé, chrono et bilan')
+ p.unroute('**/chat/completions',wrong_answer)
  # Exercise streaming, both audio clips, and the exact letter order without spending credit.
  p.unroute('**/audio/speech')
  p.unroute('https://openrouter.ai/**')

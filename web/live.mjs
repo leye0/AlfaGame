@@ -1,7 +1,7 @@
-import {textModel} from './referee.mjs?quiz=6'
+import {textModel} from './referee.mjs?quiz=7'
 import {profileStore} from './profile.mjs?duel=2'
-import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=6'
-import {drama} from './drama.mjs?quiz=6'
+import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=7'
+import {drama} from './drama.mjs?quiz=7'
 import {base,letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{

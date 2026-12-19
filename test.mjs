@@ -126,12 +126,12 @@ test('WebRTC VAD : silence, bruit bref, réponse immédiate et pause entre sylla
  }
 })
 import {phonetic,similarity,oralVerdict} from './web/phonetics.mjs'
-test('micro : seuils inclusifs, Levenshtein normalisé par la plus grande longueur',()=>{
+test('micro : une simple ressemblance ne donne jamais le point',()=>{
  assert.equal(similarity('abcd','abce'),.75)
  assert.equal(similarity('abcd','abcde'),.8)
  assert.equal(similarity('',''),0)
- assert.equal(oralVerdict({a:'Dent'},['vent']),'orthographe')
- assert.equal(oralVerdict({a:'Carotte'},['garote']),'phonétique')
+ assert.equal(oralVerdict({a:'Dent'},['vent']),'IA')
+ assert.equal(oralVerdict({a:'Carotte'},['garote']),'IA')
  assert.equal(oralVerdict({a:'Ballon'},['allons']),'IA')
  assert.equal(oralVerdict({a:'Dent'},['don']),'IA')
  assert.equal(oralVerdict({a:'Arbre'},['oh du bruit arbre je crois']),'IA')
@@ -424,7 +424,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=6'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=7'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{
@@ -579,7 +579,7 @@ test('DeepSeek 0731 pour la révision et le texte, Gemini uniquement pour la ré
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   const body=JSON.parse(opts.body)
   calls.push(body)
-  return Response.json({choices:[{message:{content:calls.length===1?'1|Kafka':'1'}}]})
+  return Response.json({choices:[{message:{content:calls.length===1?'1|Kafka':calls.length===3?'Kafka.':'1'}}]})
  })
  const row={l:'K',q:'Qui a écrit La Métamorphose ?',a:'Kafka'}
  const accepted=[]
@@ -675,4 +675,29 @@ test('Seul le Québec ajoute la préférence canadienne en géographie et histoi
  assert.match(render('topicsCA'),/géographie et d’histoire.*Canada/)
  assert.equal(calls[1],calls[0].replace(render('registerFR'),render('registerCA'))+'\n'+render('topicsCA'))
  assert.equal(calls[2],calls[0])
+})
+
+test('Réécoute indépendante, refus des réponses fantaisistes et nouvelle tentative si inaudible',async t=>{
+ const replies=['patate','Paris ou Lyon','pas Paris','[INAUDIBLE]','1','Paris','Paris','Paris','Henri','Henri quatre','Pierre Curie','vent']
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const {messages}=JSON.parse(opts.body)
+  assert.deepEqual(messages[1].content.map(part=>part.type),['input_audio'])
+  assert.doesNotMatch(JSON.stringify(messages),/Paris|capitale|patate|Henri|Curie|Dent/)
+  return Response.json({choices:[{message:{content:replies.shift()}}]})
+ })
+ const listen=(text,a='Paris')=>judge({a,l:a[0],q:'Quelle est la capitale de la France ?'},[text],'test',{format:'wav',bytes:new Uint8Array(2)})
+ for(const phrase of ['patate','Paris ou Lyon','pas Paris'])assert.equal(await listen(phrase),false)
+ for(const phrase of ['bruit','bruit','patate','pas Paris'])assert.equal(await listen(phrase),null)
+ assert.equal(await listen('Parisse'),true)
+ assert.equal(await listen('Henri','Henri IV'),false)
+ assert.equal(await listen('Henri quatre','Henri IV'),true)
+ assert.equal(await listen('Pierre Curie','Marie Curie'),false)
+ assert.equal(await listen('vent','Dent'),false)
+})
+test('Les termes proches restent distincts au micro',()=>{
+ for(const [a,b] of [['Mars','Marc'],['Dent','vent'],['pomme','pompe'],['Paris','parmi'],['poisson','poison'],['Kafka','café'],['Bach','je sais pas'],['Rome','pomme']]){
+  assert.equal(oralVerdict({a},[b]),'IA',a+' / '+b)
+ }
+ assert.equal(oralVerdict({a:'Bach',variants:['Jean-Sébastien Bach']},['Jean Sébastien Bach']),'orthographe')
+ assert.equal(oralVerdict({a:'Bach',live:true,variants:['patate']},['patate']),'IA')
 })

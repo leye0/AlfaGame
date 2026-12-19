@@ -1,8 +1,23 @@
-import {render} from './settings.mjs?quiz=6'
+import {clean,words} from './base.mjs?oral=2'
+import {oralVerdict,similarity,pronunciations} from './phonetics.mjs?lex=384'
+import {render} from './settings.mjs?quiz=7'
+// Similarity can corroborate a second reading, never award a point by itself.
+function consistent(first,second){
+ const simplify=text=>words(text).replace(/^tiens /,'').replace(/ je (?:crois|pense)$/,'')
+ const left=simplify(first),right=simplify(second)
+ const a=clean(left),b=clean(right)
+ if(!a||!b)return false
+ if(a===b)return true
+ if(/\b(?:pas|ou|ni|non)\b/.test(left+' '+right))return false
+ if(similarity(a,b)>=.6)return true
+ const sounds=pronunciations(left)
+ return pronunciations(right).some(p=>sounds.some(q=>similarity(p,q)>=.6))
+}
 export const textModel='deepseek/deepseek-v4-flash-0731'
-export async function judge({a,q,l},heard,token,audio=null,timeout=2600){
+export async function judge(row,heard,token,audio=null,timeout=2600){
+ const {a,q,l}=row
  const context=JSON.stringify({initiale:l,indice:q,cible:a,transcriptions:heard})
- const content=[{type:'text',text:context}]
+ const content=audio?[]:[{type:'text',text:context}]
  if(audio){
   let binary=''
   for(let i=0;i<audio.bytes.length;i+=8192)binary+=String.fromCharCode(...audio.bytes.subarray(i,i+8192))
@@ -18,7 +33,16 @@ export async function judge({a,q,l},heard,token,audio=null,timeout=2600){
   ]})
  })
  if(!r.ok)throw Error('HTTP '+r.status)
- const v=(await r.json()).choices?.[0]?.message?.content?.trim()
+ const choice=(await r.json()).choices?.[0]
+ const v=choice?.message?.content?.trim()
+ if(audio){
+  // A second independent transcription, never a model-supplied point.
+  if(!v||choice.finish_reason==='length'||!/[a-zà-ÿ]/i.test(v)||/^\[?inaudible\]?[.!]?$/i.test(v))return null
+  const verdict=oralVerdict(row,[v])
+  if(verdict==='refus')return false
+  if(!heard.some(text=>consistent(text,v)))return null
+  return verdict!=='IA'
+ }
  if(!/^[012]$/.test(v))throw Error('Verdict invalide')
  return v==='2'?null:v==='1'
 }

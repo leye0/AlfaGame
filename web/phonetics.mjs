@@ -1,4 +1,4 @@
-import {words,clean} from './base.mjs?oral=2'
+import {words,clean,match,checkIdentity,numberedVerdict} from './base.mjs?oral=2'
 import {entries,sameInflection} from './lexique.mjs'
 // One symbol per sound. Uppercase vowels represent nasals, J/W are glides.
 function pronounce(word){
@@ -68,10 +68,13 @@ export function similarity(a,b){
  return 1-row[b.length]/Math.max(a.length,b.length)
 }
 export function oralVerdict(row,heard){
- const target=clean(row.a)
- if(heard.some(text=>similarity(target,clean(text))>=.75))return 'orthographe'
+ const numbered=numberedVerdict(row.a,heard)
+ if(numbered!==null)return numbered?'numéro':'refus'
+ if(!clean(row.a))return 'IA'
+ if(match(row.live?{a:row.a}:row,heard))return 'orthographe'
+ if(checkIdentity(row.a,heard))return 'IA'
  if(heard.some(text=>sameInflection(row.a,text)))return 'lexique'
- const sounds=pronunciations(row.a)
- if(heard.some(text=>pronunciations(text).some(p=>sounds.some(q=>similarity(q,p)>=.80))))return 'phonétique'
+ const sounds=pronunciations(row.a).filter(Boolean)
+ if(heard.some(text=>pronunciations(text).some(p=>sounds.includes(p))))return 'phonétique'
  return 'IA'
 }
