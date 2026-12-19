@@ -1,13 +1,17 @@
-import {clean} from './base.mjs?oral=2'
+import {clean,words} from './base.mjs?oral=2'
 import {oralVerdict,similarity,pronunciations} from './phonetics.mjs?lex=384'
 import {render} from './settings.mjs?quiz=7'
 // Similarity can corroborate a second reading, never award a point by itself.
 function consistent(first,second){
- const a=clean(first),b=clean(second)
+ const simplify=text=>words(text).replace(/^tiens /,'').replace(/ je (?:crois|pense)$/,'')
+ const left=simplify(first),right=simplify(second)
+ const a=clean(left),b=clean(right)
  if(!a||!b)return false
- if(a===b||similarity(a,b)>=.6)return true
- const sounds=pronunciations(first)
- return pronunciations(second).some(p=>sounds.some(q=>similarity(p,q)>=.6))
+ if(a===b)return true
+ if(/\b(?:pas|ou|ni|non)\b/.test(left+' '+right))return false
+ if(similarity(a,b)>=.6)return true
+ const sounds=pronunciations(left)
+ return pronunciations(right).some(p=>sounds.some(q=>similarity(p,q)>=.6))
 }
 export const textModel='deepseek/deepseek-v4-flash-0731'
 export async function judge(row,heard,token,audio=null,timeout=2600){
