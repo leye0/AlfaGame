@@ -1,5 +1,6 @@
+import {cueKey} from './settings.mjs'
 import {profileStore} from './profile.mjs?duel=2'
-import {voice} from './live.mjs?reserve=1'
+import {voice} from './live.mjs?settings=1'
 import {decode} from './audio.mjs?duck=1'
 
 export const endings=[
@@ -30,6 +31,8 @@ function pick(lines,clips){
 
 export function announcements(token,players){
  const lang=document.documentElement.lang
+ const variant=cueKey(lang)
+ const current=()=>document.documentElement.lang===lang&&variant===cueKey(lang)
  const clips=new Map()
  const ending=pick(endings)
  const turns=players.length===2?players.map(p=>handoffs(p.name)):[]
@@ -39,15 +42,15 @@ export function announcements(token,players){
  async function prepare(text,key){
   let data=await profileStore('readonly',s=>s.get(key)).catch(()=>null)
   if(!data){
-   if(document.documentElement.lang!==lang)return
+   if(!current())return
    data=await voice(token,text,AbortSignal.timeout(16000),'cue')
    await profileStore('readwrite',s=>s.put(data,key)).catch(()=>{})
   }
   return decode(data)
  }
  async function worker(){
-  while(queue.length&&document.documentElement.lang===lang){
-   const text=queue.shift(),key='announcement:v1:'+lang+':'+text
+  while(queue.length&&current()){
+   const text=queue.shift(),key='announcement:v1:'+lang+variant+':'+text
    if(!pending.has(key))pending.set(key,prepare(text,key).finally(()=>pending.delete(key)))
    try{clips.set(text,await pending.get(key))}catch{/* Browser speech takes over. */}
   }

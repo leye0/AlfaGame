@@ -1,20 +1,22 @@
-import {announcements} from './announcements.mjs'
+import {setupSettings,cueKey} from './settings.mjs'
+import {announcements} from './announcements.mjs?settings=1'
 import {hostBank,milestone} from './host.mjs'
-import {setup} from './players.mjs?roster=1'
+import {setup} from './players.mjs?settings=1'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
 import {captureMode,lowerQuestion} from './audio.mjs?duck=1'
-import {studio,voice,needsMedia} from './live.mjs?reserve=1'
+import {studio,voice,needsMedia} from './live.mjs?settings=1'
 import {decode} from './audio.mjs?duck=1'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?duel=2'
+import {judge} from './referee.mjs?settings=1'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
 import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?duck=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
+setupSettings(ui)
 const SR=navigator.mediaDevices?.getUserMedia
 const recorder=microphone()
 let transcription=null,notice=''
@@ -100,7 +102,7 @@ function remember({a,q,l}){
 const prepareLine=hostBank(cycle)
 function anticipate(){
  const event=enabled?milestone({players,active,score,record,combo,misses}):null
- banter=prepareLine(event,players[active].name,document.documentElement.lang,
+ banter=prepareLine(event,players[active].name,document.documentElement.lang+cueKey(document.documentElement.lang),
   text=>voice(token,text,AbortSignal.timeout(8000)).then(decode))
 }
 let record=0
@@ -167,6 +169,7 @@ function mode(value){
 mode(mic)
 function screen(name){
  for(const k of ['home','round','end'])ui[k].hidden=name!==k
+ ui.settings.hidden=name!=='home'
  ui.sound.hidden=name!=='round';ui.pause.hidden=name!=='round';ui.help.hidden=name==='round'
  ui.record.textContent=record?'★ RECORD PERSONNEL · '+record:'★  MODE SOLO  ·  180 SECONDES'
 }

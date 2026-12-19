@@ -1,3 +1,4 @@
+import {render} from './settings.mjs'
 import {profileStore} from './profile.mjs?duel=2'
 import {looks} from './looks.mjs'
 
@@ -5,9 +6,7 @@ const colors=['bleu','rouge']
 export async function portrait(token,player,mood,signal){
  const edit=mood!=='neutral'
  const shade=colors[player.side]
- const instruction=edit?
-  'Modifie exclusivement mon expression sur ce portrait. Garde exactement le même personnage, le même cadrage, la même pose, les vêtements, la lumière, le fond et le badge avec son texte intact. Change seulement mes sourcils, mes yeux et ma bouche. Je suis '+(mood==='happy'?'très content de ma réussite, grand sourire rayonnant et yeux pétillants.':'fâché d’avoir raté ma réponse, sourcils froncés et moue de dépit comique.'):
-  'Image 1 : mon autoportrait, unique référence de mon identité. Image 2 : échantillons de décor en haut et de costume en bas. Dessine-moi en candidat chic de jeu télévisé en reprenant ce fond lumineux '+shade+' plein cadre et cette tenue de soirée avec veston et nœud papillon. Un seul portrait carré de face, du sommet des cheveux à mi-poitrine. Style illustration légèrement cartoon, volumes doux, traits très ressemblants, garde mon âge, mes cheveux et mes accessoires. Expression neutre, bouche fermée. Sur le revers du veston, épingle un grand badge rectangulaire '+shade+' lisible avec exactement '+JSON.stringify(player.name.toUpperCase())+' en lettres blanches. Aucun autre texte. Ni collage ni cadre.'
+ const instruction=render(mood,{couleur:shade,prenom:JSON.stringify(player.name.toUpperCase())})
  const images=edit?[player.faces.neutral]:[player.photo,looks[player.side]]
  const input_references=images.map(url=>({type:'image_url',image_url:{url}}))
  const res=await fetch('https://openrouter.ai/api/v1/images',{

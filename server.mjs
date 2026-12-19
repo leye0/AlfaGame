@@ -25,7 +25,7 @@ createServer(async(req,res)=>{
   }
   const path=req.url==='/'?'index.html':req.url.split('?')[0].slice(1)
   if(path==='pack.json')return send(200,pack)
-  if(!/^(index\.html|style\.css|(game|announcements|host|base|fvad|reprompt|lexique|phonetics|audio|cipher|referee|live|drama|microphone|capture|profile|players|looks)\.mjs|lexique383\.gz|vault\.json|public(?:-[1-6])?\.mp3|reprompt-[1-9]\.mp3|take-chuckle\.mp3|host-(cue|question|reply)\.mp3|clip-\d+-(reply|audio)\.(mp3|wav))$/.test(path))return send(404,null)
+  if(!/^(index\.html|style\.css|(game|settings|announcements|host|base|fvad|reprompt|lexique|phonetics|audio|cipher|referee|live|drama|microphone|capture|profile|players|looks)\.mjs|lexique383\.gz|vault\.json|public(?:-[1-6])?\.mp3|reprompt-[1-9]\.mp3|take-chuckle\.mp3|host-(cue|question|reply)\.mp3|clip-\d+-(reply|audio)\.(mp3|wav))$/.test(path))return send(404,null)
   const data=readFileSync('web/'+path)
   res.writeHead(200,{'Content-Type':types[path.split('.').pop()],'Cache-Control':'no-cache'})
   res.end(data)

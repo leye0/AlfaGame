@@ -403,3 +403,49 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  assert.equal(feed.take(0,fixed),fixed)
  feed.close()
 })
+
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs'
+import {questions,voice} from './web/live.mjs'
+import {judge} from './web/referee.mjs'
+test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ const data=new Map()
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)
+ }})
+ t.after(()=>{
+  savePrompts({})
+  if(old)Object.defineProperty(globalThis,'localStorage',old)
+  else delete globalThis.localStorage
+ })
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  calls.push(body.messages?.[0].content??body.prompt??body.input)
+  if(body.stream)return new Response('data: [DONE]\n')
+  if(body.prompt)return Response.json({data:[{b64_json:'AAAA',media_type:'image/png'}]})
+  if(body.input)return new Response(new Uint8Array(1024))
+  return Response.json({choices:[{message:{content:'1'}}]})
+ })
+ const signal=new AbortController().signal
+ const row={l:'A',a:'Arbre',q:'Question',j:'Bien'}
+ const changes={questions:'Test {{lettres}} {{oral}}',oral:'Radio',review:'Vérifie',judgeAudio:'Écoute',judgeText:'Lis',cue:'[calm] {{texte}}',neutral:'Photo {{prenom}} {{couleur}}'}
+ assert.throws(()=>savePrompts({cue:'Sans variable'}))
+ savePrompts(changes)
+ assert.notEqual(cueKey('fr-CA'),'')
+ await questions('test','AB',new Set(),'facile',signal,()=>{})
+ await review('test',[row],new Set(),signal,()=>{})
+ await judge(row,['Arbre'],'test')
+ await judge(row,['Arbre'],'test',{format:'wav',bytes:new Uint8Array(2)})
+ await portrait('test',{name:'Ana',side:0,photo:'test'},'neutral',signal)
+ await voice('test','Bravo !',signal,'cue')
+ assert.deepEqual(calls.slice(0,5),['Test AB Radio','Vérifie','Lis','Écoute','Photo "ANA" bleu'])
+ assert.match(calls[5],/\[calm\] Bravo !$/)
+ savePrompts({...changes,cue:templates.cue.body})
+ assert.equal(cueKey('fr-CA'),'')
+ assert.equal(render('oral'),'Radio')
+ assert.equal(JSON.parse(data.get('alfaPrompts.v1')).cue,undefined)
+ savePrompts({})
+ assert.equal(data.size,0)
+ assert.equal(render('oral'),templates.oral.body)
+})

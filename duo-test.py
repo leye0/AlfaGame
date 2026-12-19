@@ -27,6 +27,22 @@ with sync_playwright() as pw:
   r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'data':[{'media_type':'image/png','b64_json':pics[index].split(',')[1]}]})
  p.route('https://openrouter.ai/**',mock)
  p.fill('#password','test-only');p.tap('#enter')
+ p.tap('#settings')
+ original=p.input_value('#promptText')
+ p.fill('#promptText','Nouvelles questions {{lettres}}')
+ p.select_option('#promptList','cue')
+ p.fill('#promptText','[joyful] {{texte}}')
+ p.tap('#promptSave')
+ p.reload();p.wait_for_selector('main:not([inert])')
+ p.tap('#settings')
+ assert p.input_value('#promptText')=='Nouvelles questions {{lettres}}'
+ p.tap('#promptReset')
+ assert p.input_value('#promptText')==original
+ p.tap('#promptSave')
+ assert p.evaluate("JSON.parse(localStorage['alfaPrompts.v1']).cue")=='[joyful] {{texte}}'
+ p.tap('#settings');p.select_option('#promptList','cue')
+ p.tap('#promptReset');p.tap('#promptSave')
+ assert p.evaluate("!localStorage['alfaPrompts.v1']")
  p.tap('#duel');p.tap('#france')
  for i,name in enumerate(['Ana','Luc']):
   p.fill('#nickname2' if i else '#nickname',name)
