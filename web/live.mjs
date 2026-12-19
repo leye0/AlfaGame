@@ -1,3 +1,4 @@
+import {textModel} from './referee.mjs?ds=1'
 import {profileStore} from './profile.mjs?duel=2'
 import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=3'
 import {drama} from './drama.mjs?quiz=3'
@@ -54,7 +55,7 @@ export async function review(token,items,excluded,signal,emit){
  const system=render('review',{region:language,oral:render('oral')})
  const input=items.map(({q},i)=>(i+1)+'|'+q).join('\n')
  const response=await post(token,'chat/completions',{
-  model:'google/gemini-3.1-flash-lite',temperature:0,max_tokens:500,reasoning:{enabled:false},
+  model:textModel,temperature:0,max_tokens:500,reasoning:{enabled:false},provider:{sort:'latency'},
   messages:[{role:'system',content:system},{role:'user',content:input}]
  },signal,4500)
  const result=(await response.json()).choices?.[0]?.message?.content
@@ -134,7 +135,7 @@ export function scripts(x){
 
 // Store only reviewed text. Audio buffers belong to the current playback session.
 function reserve(recent,clues,verify){
- const key='alfaUnused.quiz3.'+(verify?'reviewed.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
+ const key='alfaUnused.quiz3.'+(verify?'reviewed.'+textModel+'.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
  let items=[]
  function save(){
   try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}

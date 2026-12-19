@@ -62,7 +62,7 @@
 <dialog id="promptDialog" aria-labelledby="promptTitle">
  <div class="promptHeading"><h2 id="promptTitle">Réglages des prompts</h2><button id="promptCancel" aria-label="Fermer sans enregistrer">×</button></div>
  <p>Les modifications s’appliquent aux prochains appels sur cet appareil. Garde le format de réponse demandé.</p>
- <label class="verifyQuestions"><input type="checkbox" id="reviewEnabled">Faire vérifier les réponses par Gemini</label>
+ <label class="verifyQuestions"><input type="checkbox" id="reviewEnabled">Faire vérifier les questions par DeepSeek</label>
  <select id="promptList" aria-label="Prompt à modifier"></select>
  <textarea id="promptText" aria-label="Texte du prompt" autocapitalize="off" spellcheck="false"></textarea>
  <div id="promptVars" aria-label="Insérer une variable"></div>
@@ -91,5 +91,5 @@
 </form>
 <p>Jouer lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?quiz=3"></script>
+<script type="module" src="game.mjs?ds=1"></script>
 </body></html>

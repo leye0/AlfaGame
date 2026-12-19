@@ -571,3 +571,29 @@ test('Un autre prénom dans un nom composé impose une vérification',()=>{
  assert.equal(checkIdentity('Victor Hugo',['Victor Hugo']),false)
  assert.equal(checkIdentity('Kafka',['Kafca']),false)
 })
+
+import {judge as serverJudge} from './judge.mjs'
+test('DeepSeek 0731 pour la révision et le texte, Gemini uniquement pour la réécoute',async t=>{
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  calls.push(body)
+  return Response.json({choices:[{message:{content:calls.length===1?'1|Kafka':'1'}}]})
+ })
+ const row={l:'K',q:'Qui a écrit La Métamorphose ?',a:'Kafka'}
+ const accepted=[]
+ await review('test',[row],new Set(),new AbortController().signal,x=>accepted.push(x))
+ assert.deepEqual(accepted,[row])
+ assert.equal(await judge(row,['caf ka'],'test'),true)
+ assert.equal(await judge(row,['caf ka'],'test',{format:'wav',bytes:new Uint8Array(2)}),true)
+ assert.equal(await serverJudge(row,['caf ka']),true)
+ const ds='deepseek/deepseek-v4-flash-0731'
+ assert.deepEqual(calls.map(x=>x.model),[ds,ds,'google/gemini-3.1-flash-lite',process.env.JUDGE_MODEL||ds])
+ assert.ok(calls[2].messages[1].content.some(x=>x.type==='input_audio'))
+ assert.deepEqual(calls.slice(0,3).map(x=>x.max_tokens),[500,128,32])
+ for(const body of calls.filter(x=>x.model===ds)){
+  assert.equal(body.reasoning.enabled,false)
+  assert.equal(body.provider.sort,'latency')
+  assert.ok(!JSON.stringify(body.messages).includes('input_audio'))
+ }
+})

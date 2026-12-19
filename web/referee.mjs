@@ -1,4 +1,5 @@
 import {render} from './settings.mjs?quiz=3'
+export const textModel='deepseek/deepseek-v4-flash-0731'
 export async function judge({a,q,l},heard,token,audio=null,timeout=2600){
  const context=JSON.stringify({initiale:l,indice:q,cible:a,transcriptions:heard})
  const content=[{type:'text',text:context}]
@@ -11,7 +12,7 @@ export async function judge({a,q,l},heard,token,audio=null,timeout=2600){
  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
   method:'POST',signal:AbortSignal.timeout(timeout),
   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-  body:JSON.stringify({model:'google/gemini-3.1-flash-lite',temperature:0,max_tokens:32,
+  body:JSON.stringify({model:audio?'google/gemini-3.1-flash-lite':textModel,temperature:0,max_tokens:audio?32:128,
    reasoning:{enabled:false},provider:{sort:'latency'},messages:[
    {role:'system',content:system},{role:'user',content}
   ]})
