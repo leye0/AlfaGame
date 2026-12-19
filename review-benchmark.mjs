@@ -63,7 +63,7 @@ async function run(model,offset){
   const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
    method:'POST',signal:AbortSignal.timeout(18000),redirect:'error',
    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-   body:JSON.stringify({model,temperature:0,max_tokens:500,reasoning:{enabled:false},provider:{sort:'latency'},messages:[{role:'system',content:system},{role:'user',content:input}]})
+   body:JSON.stringify({model,temperature:0,max_tokens:500,reasoning:model==='google/gemini-3.5-flash'?{effort:'minimal'}:{enabled:false},provider:{sort:'latency'},messages:[{role:'system',content:system},{role:'user',content:input}]})
   })
   if(!r.ok){report.error='HTTP '+r.status;return}
   const d=await r.json()
@@ -90,4 +90,4 @@ async function run(model,offset){
  }
 }
 // Interleave one request per model. Observe slow replies separately from the 4.5 s game deadline.
-for(let i=0;i<cases.length;i+=3)await Promise.all(models.map(m=>run(m,i)))
+for(let i=0;i<cases.length;i+=3)await Promise.all(models.filter(m=>!process.argv.includes('--flash-only')||m==='google/gemini-3.5-flash').map(m=>run(m,i)))
