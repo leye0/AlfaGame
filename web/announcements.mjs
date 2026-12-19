@@ -1,7 +1,7 @@
-import {cueKey} from './settings.mjs'
+import {cueKey} from './settings.mjs?culture=1'
 import {profileStore} from './profile.mjs?duel=2'
-import {voice} from './live.mjs?settings=1'
-import {decode} from './audio.mjs?duck=1'
+import {voice} from './live.mjs?culture=1'
+import {decode} from './audio.mjs?culture=1'
 
 export const endings=[
  'Et voilà, le temps est écoulé !',

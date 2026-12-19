@@ -1,19 +1,19 @@
-import {setupSettings,cueKey} from './settings.mjs'
-import {announcements} from './announcements.mjs?settings=1'
+import {setupSettings,cueKey} from './settings.mjs?culture=1'
+import {announcements} from './announcements.mjs?culture=1'
 import {hostBank,milestone} from './host.mjs'
-import {setup} from './players.mjs?settings=1'
+import {setup} from './players.mjs?culture=1'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
-import {captureMode,lowerQuestion} from './audio.mjs?duck=1'
-import {studio,voice,needsMedia} from './live.mjs?settings=1'
-import {decode} from './audio.mjs?duck=1'
+import {captureMode,lowerQuestion} from './audio.mjs?culture=1'
+import {studio,voice,needsMedia} from './live.mjs?culture=1'
+import {decode} from './audio.mjs?culture=1'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?settings=1'
-import {letters,base,clean,match} from './base.mjs?oral=2'
+import {judge} from './referee.mjs?culture=1'
+import {letters,base,clean,match} from './base.mjs?culture=1'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?duck=1'
+import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?culture=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 setupSettings(ui)
@@ -111,7 +111,7 @@ const lexical=loadLexique().catch(()=>{
  ui.lexStatus.textContent='Lexique indisponible. Prononciation approximative et arbitrage IA actifs.'
 })
 const ready=Promise.allSettled([
- fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p.filter(x=>!needsMedia(x.q))})
+ fetch('pack.json').then(r=>r.json()).then(p=>{if(Array.isArray(p))pack=p.filter(x=>x.q?.endsWith('?')&&!needsMedia(x.q))})
 ])
 
 ui.gate.oncancel=e=>e.preventDefault()
@@ -182,9 +182,8 @@ function shuffle(arr){
 }
 function build(){
  const sets=[...letters].map(l=>{
-  const avoid=new Set(['Ambre','Avoine','Faisan','Ivoire','Xénon','Xénophobie','Horizon','Whisky','Humain','Unique','Vie','Javel','Raclette','Ratatouille','Yéti','Écurie'])
-  const generated=shuffle(pack.filter(x=>x.l===l&&!avoid.has(x.a)))
-  const choices=generated.concat(shuffle(base.filter(x=>!needsMedia(x.q)&&x.l===l&&!avoid.has(x.a)&&!generated.some(y=>clean(y.a)===clean(x.a)))))
+  const generated=shuffle(pack.filter(x=>x.l===l))
+  const choices=generated.concat(shuffle(base.filter(x=>!needsMedia(x.q)&&x.l===l&&!generated.some(y=>clean(y.a)===clean(x.a)))))
   return choices.sort((a,b)=>recent.indexOf(clean(a.a))-recent.indexOf(clean(b.a)))
  })
  return Array.from({length:104},(_,i)=>{
@@ -356,7 +355,6 @@ function ask(correction=null){
   responseLeft=responseLimit;retried=false;credited=false;delete ui.origin.dataset.bonus
   const picked=direct.take(idx,deck[idx],combo,misses,enabled)
   deck[idx]={...picked,chosen:true}
-  if(!picked.live&&picked.a==='Avocat')deck[idx].reply='take-chuckle.mp3'
   remember(picked);if(idx>0)anticipate()
  }
  row=deck[idx];warm()

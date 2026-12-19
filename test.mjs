@@ -14,9 +14,10 @@ test('deux questions par initiale dans chaque série',()=>{
  }
 })
 test('dictée et faux positifs',()=>{
- assert.ok(match(base[0],['à vos cas']))
- assert.ok(match(base[0],['le chat','un avocat']))
- assert.ok(!match(base[0],['avocat ou arbre']))
+ const row={a:'Avocat',variants:['à vos cas']}
+ assert.ok(match(row,['à vos cas']))
+ assert.ok(match(row,['le chat','un avocat']))
+ assert.ok(!match(row,['avocat ou arbre']))
 })
 import {parseLine} from './web/live.mjs'
 test('filtrage des questions en direct',()=>{
@@ -33,19 +34,36 @@ test('filtrage des questions en direct',()=>{
 import {studio,review} from './web/live.mjs'
 function approveBatch(opts){
  const rows=JSON.parse(opts.body).messages[1].content.split('\n')
- return Response.json({choices:[{message:{content:rows.map(row=>row[0]+'|OK').join('\n')}}]})
+ const known={'Où peut-on noter tous ses rendez-vous ?':'Agenda','Quel instrument indique le nord en toutes circonstances ?':'Boussole','Quel objet perd sa mine sur le papier ?':'Crayon','Quelle pièce peut faire tomber toutes les autres ?':'Domino'}
+ const content=rows.map(row=>{
+  const [id,q]=row.split('|')
+  return id+'|'+(known[q]||q.match(/en ([A-Z]) /)?.[1]+'nom')
+ }).join('\n')
+ return Response.json({choices:[{message:{content}}]})
 }
-test('Révision indépendante : conservation, remplacement et refus',async t=>{
- t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'A|OK\nB|Berlin|Quelle ville est la capitale de l’Allemagne ?|Bravo !\nC|NON\nD|Rome|Quelle est la capitale de l’Italie ?|Oui !\nA|OK'}}]}))
+test('Révision sans cible ni initiale : cœur élimine santé, aucun remplacement du réviseur',async t=>{
+ const q='Quel organe pompe le sang partout dans le corps ?'
+ const items=[{l:'S',a:'Santé',q,j:'Formidable !'},base[0],base[1],base[2],base[3]]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const input=JSON.parse(opts.body).messages[1].content
+  assert.equal(input,items.map(({q},i)=>(i+1)+'|'+q).join('\n'))
+  assert.doesNotMatch(input,/Santé|Formidable|Athènes|S[|]/)
+  return Response.json({choices:[{message:{content:'1|Cœur\n2|Athenes\n3|OK\n4|Cervantès|Autre question ?|Bravo !\n5|Danube\n5|NON'}}]})
+ })
  const output=[]
- await review('test',[...letters.slice(0,4)].map(l=>({l,a:l})),new Set(),new AbortController().signal,x=>output.push(x.a))
- assert.deepEqual(output,['A','Berlin'])
+ await review('test',items,new Set(),new AbortController().signal,x=>output.push(x.a))
+ assert.deepEqual(output,['Athènes'])
+})
+test('La réserve contient 52 questions directes jouables sans image',()=>{
+ assert.equal(base.length,52)
+ for(const x of base)assert.ok(parseLine([x.a,x.q,x.j].join('|'),x.l,new Set()),x.q)
 })
 test('dix lettres en avance, passage de Z à A et exclusion des doublons',async t=>{
  const groups=[]
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   if(url.endsWith('speech'))return new Response(new Uint8Array(1024))
   if(!JSON.parse(opts.body).stream)return approveBatch(opts)
+  assert.equal(JSON.parse(opts.body).model,'xiaomi/mimo-v2.6-pro')
   const group=JSON.parse(opts.body).messages[0].content.match(/ordre : ([A-Z]+)/)[1]
   groups.push(group)
   const content=[...group].map(l=>l+'nom|Quel est le mot à découvrir en '+l+' ?|Une blague !|').join('\n')
@@ -309,9 +327,9 @@ import {hostBank,milestone,lines} from './web/host.mjs'
 test('Jeu à voix haute, même après révision',async t=>{
  for(const q of ['De quel bois est fait ce meuble ?', 'Quel pays montre cette carte ?', 'Quel est cet animal ?', 'Quel monument apparaît sur l’image ?', 'Quelle ville voyez-vous à l’écran ?', 'Identifie le portrait ci-dessous.', 'Quel artiste chante dans cet extrait ?'])assert.ok(needsMedia(q),q)
  for(const q of ['Quel peintre a réalisé la Joconde ?', 'Quelle est cette ville où se trouve la tour Eiffel ?', 'Il cache le soleil et stocke tes photos.'])assert.ok(!needsMedia(q),q)
- t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'A|OK\nB|Berlin|Quelle ville se trouve sur cette photo ?|Bravo !\nC|OK'}}]}))
+ t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'1|Anna\n2|Berlin\n3|Le Caire'}}]}))
  const output=[]
- await review('test',[{l:'A',q:'Qui est sur cette photo ?'},{l:'B'},{l:'C',q:'Quelle est la capitale de l’Égypte ?'}],new Set(),new AbortController().signal,x=>output.push(x.l))
+ await review('test',[{l:'A',a:'Anna',q:'Qui est sur cette photo ?'},{l:'B',a:'Berlin',q:'Quelle ville se trouve sur cette photo ?'},{l:'C',a:'Caire',q:'Quelle est la capitale de l’Égypte ?'}],new Set(),new AbortController().signal,x=>output.push(x.l))
  assert.deepEqual(output,['C'])
 })
 test('Félicitations adaptées au score et rotation après écoute',async()=>{
@@ -404,7 +422,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?culture=1'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{

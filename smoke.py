@@ -115,7 +115,7 @@ with sync_playwright() as pw:
  p.click('#mode')
  p.wait_for_selector('.live')
  assert p.evaluate("localStorage.alfaInput==='microphone'")
- p.evaluate("say('à vos cas')" if 'guacamole' in p.inner_text('#question') else "say('aiguille')")
+ p.evaluate("say('Athènes')" if 'Parthénon' in p.inner_text('#question') else "say('Argentine')")
  p.wait_for_function("document.querySelector('#score').textContent==='1'")
  assert not errors,errors
  print('OK micro, clavier, pause, dictée, score')
@@ -139,7 +139,7 @@ with sync_playwright() as pw:
   route.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':verdict}}]})
  p.route('**/chat/completions',referee)
  p.unroute('**/pack.json')
- fixtures=[dict(l=l,a=a,q='Question '+a,j='') for l,a in zip('ABCDEF',['Acteur','Ballon','Carotte','Dent','Époux','Fou'])]
+ fixtures=[dict(l=l,a=a,q='Question '+a+' ?',j='') for l,a in zip('ABCDEF',['Acteur','Ballon','Carotte','Dent','Époux','Fou'])]
  p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
  p.evaluate("localStorage.removeItem('alfaRecent');localStorage.removeItem('alfaClues')")
  p.reload();p.wait_for_selector('main:not([inert])')
@@ -219,7 +219,7 @@ with sync_playwright() as pw:
   if route.request.url.endswith('/speech'):
    return route.fulfill(headers=headers,body=buf.getvalue(),content_type='audio/wav')
   if not route.request.post_data_json.get('stream'):
-   return route.fulfill(headers=headers,json={'choices':[{'message':{'content':'A|OK\nB|OK'}}]})
+   return route.fulfill(headers=headers,json={'choices':[{'message':{'content':'1|Ananas\n2|Baleine'}}]})
   chunk=json.dumps({'choices':[{'delta':{'content':'Ananas|Quel fruit tropical porte une couronne verte ?|Quel roi !|\nBaleine|Quel grand mammifère marin souffle un jet ?|Ça souffle !|\n'}}]})
   route.fulfill(headers=headers,content_type='text/event-stream',body='data: '+chunk+'\n\ndata: [DONE]\n\n')
  p.route('https://openrouter.ai/**',direct)
@@ -244,7 +244,7 @@ with sync_playwright() as pw:
   return {remaining,playing,rate:a.playbackRate,countdown}
  }""")
  print('Micro ouvert pendant la question',timing)
- assert timing['playing'] and timing['rate']==1.2 and timing['remaining']>.45
+ assert timing['playing'] and timing['rate']==1.5 and timing['remaining']>.45
  assert not timing.get('countdown')
  p.wait_for_function("hostAudio.volume===0.5 && !hostAudio.paused && !hostAudio.ended",timeout=900)
  p.wait_for_function("window.finishedQuestion",timeout=2000)

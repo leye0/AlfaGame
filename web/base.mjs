@@ -1,56 +1,56 @@
 export const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-export const base=`Avocat|Il plaide à la cour et finit en guacamole.|Objection, votre honneur !|à vos cas
-Banc|On s’y assoit au parc, il nage en groupe.|Les poissons restent debout.
-Ciseaux|Deux lames et deux anneaux pour couper le papier.|Ça coupe court !
-Dent|De lait ou de sagesse, elle peut avoir une carie.|Même la sagesse fait mal.
-Escargot|Il déménage sans quitter sa coquille.|Il arrive demain !|est ce cargo
-Foudre|Elle frappe pendant l’orage ou au premier regard.|Quel coup de cœur !
-Guitare|On gratte ses six cordes pour jouer un accord.|Gare aux voisins !
-Hibou|Rapace nocturne avec des aigrettes sur la tête.|Lui aussi veille tard.
-Igloo|Abri en blocs de neige.|Chauffage déconseillé.|iglou
-Jumelles|Deux sœurs identiques pour voir au loin.|Je vois double !
-Kangourou|Sa poche transporte un petit en Australie.|Taxi avec poche !
-Lune|On y marche rarement, on y est souvent dans ses pensées.|On redescend sur Terre.
-Marteau|Il a une tête et enfonce les clous.|Ça frappe fort !
-Nuage|Il cache le soleil et stocke tes photos.|Mot de passe pluvieux.
-Oignon|Ses couches font pleurer le cuisinier.|Quelle histoire émouvante !|ognon
-Peigne|Il a des dents pour démêler les cheveux.|Pas besoin de dentiste.
-Quille|Au bowling, la boule la fait tomber.|Elle perd toujours pied.
-Réveil|Il sonne le matin et on le déteste le lundi.|Encore cinq minutes !
-Soleil|Étoile qui nous donne des coups de chaleur.|Crème solaire, vite !
-Timbre|On le colle sur une enveloppe pour l’expédier.|Il voyage collé.
-Uniforme|Tenue commune aux membres d’un corps de métier.|Tout le monde pareil !
-Volcan|Montagne qui crache de la lave.|Ça chauffe en studio !
-Wagon|Il suit la locomotive sur les rails.|Toujours à la traîne.
-Xylophone|On frappe ses lames de bois avec des maillets.|Pardon pour les voisins !
-Yoga|On y pratique la posture du chien tête en bas.|Respire, ça va aller.
-Zèbre|Équidé africain en pyjama rayé.|Le code-barres sauvage !
-Aiguille|Elle traverse le tissu en entraînant le fil.|Ça pique un peu !
-Boussole|Son aiguille indique le nord magnétique.|On garde le cap !
-Château|Demeure fortifiée du seigneur au Moyen Âge.|Gros budget de chauffage.|chat tôt
-Domino|Tuile de jeu à points qui tombe en cascade.|Et voilà le suivant !
-Éponge|Elle boit l’eau puis se laisse essorer.|Une vraie soif !
-Fourchette|Ses dents piquent la nourriture à table.|Quatre dents, quel appétit !
-Glaçon|Petit cube qui refroidit ton verre en fondant.|Carrière de courte durée.
-Horizon|Ligne où le ciel semble toucher la mer.|Il recule encore !
-Île|Terre entourée d’eau de tous côtés.|Piscine tout autour !
-Joker|Carte qui peut remplacer toutes les autres.|Quel beau passe-droit !
-Kiwi|Fruit à peau brune et oiseau de Nouvelle-Zélande.|À éplucher avec précaution.
-Livre|Il a une couverture et des pages.|Pas besoin d’oreiller.
-Miroir|Il te renvoie ton reflet dans la salle de bain.|Quelle belle réponse !
-Neige|Elle tombe en flocons et se ramasse à la pelle.|Bienvenue à Montréal !
-Oreiller|On y pose la tête pour dormir.|Pause sieste refusée !
-Parapluie|On l’ouvre au-dessus de soi pendant une averse.|Sauf par grand vent !
-Québec|Province canadienne dont la capitale porte le même nom.|On joue à domicile !
-Raisin|Il pousse en grappe sur la vigne.|Il finit parfois sec.
-Sablier|Il mesure le temps avec deux bulbes et du sable.|Retourne-moi ça !
-Tortue|Reptile à carapace qui bat le lièvre dans la fable.|Lentement mais sûrement !
-Usine|Lieu de fabrication industrielle à la chaîne.|Ça roule ici !
-Violon|Instrument à quatre cordes coincé sous le menton.|Un petit air triste ?
-Wifi|Réseau sans fil dont les invités demandent le mot de passe.|Essaie un deux trois.|wi fi
-Xénon|Gaz noble de symbole Xe.|Très chic, ce gaz.
-Yéti|Créature légendaire des neiges de l’Himalaya.|Photo floue garantie !
-Zoo|Parc où l’on peut admirer des animaux exotiques.|Le public rugit !`.split('\n').map(line=>{
+export const base=`Athènes|Dans quelle ville se trouve le Parthénon ?|Belle montée en perspective !
+Bach|Quel compositeur allemand a écrit les Concertos brandebourgeois ?|Du grand baroque !|Jean-Sébastien Bach
+Cervantès|Quel écrivain espagnol a créé Don Quichotte ?|Attention aux moulins !|Miguel de Cervantès
+Danube|Quel fleuve traverse Vienne, Bratislava et Budapest ?|Une valse au fil de l’eau !
+Édith|Quel était le prénom de la chanteuse surnommée la Môme Piaf ?|La vie en rose !
+Florence|Dans quelle ville italienne peut-on visiter la galerie des Offices ?|La Renaissance à chaque coin !
+Gagarine|Quel cosmonaute a été le premier humain dans l’espace ?|Un tour historique !|Youri Gagarine
+Hitchcock|Quel cinéaste a réalisé Fenêtre sur cour et Psychose ?|Fermez les rideaux !|Alfred Hitchcock
+Istanbul|Quelle ville portait autrefois le nom de Constantinople ?|Deux continents pour une ville !
+Jupiter|Autour de quelle planète gravitent Io, Europe, Ganymède et Callisto ?|Quelle belle compagnie !
+Kahlo|Quelle peintre mexicaine a signé La Colonne brisée ?|Un autoportrait bouleversant !|Frida Kahlo
+Lisbonne|Dans quelle capitale européenne se trouve la tour de Belém ?|Au bord du Tage !
+Molière|Quel dramaturge a créé le personnage d’Harpagon dans L’Avare ?|Pas un sou de perdu !
+Népal|De quel pays Katmandou est-elle la capitale ?|Prenez de la hauteur !
+Ottawa|Dans quelle ville se trouve le Musée des beaux-arts du Canada ?|Une capitale haute en couleur !
+Pasteur|Quel savant français a mis au point le premier vaccin contre la rage ?|Une avancée décisive !|Louis Pasteur
+Québec|Dans quelle ville les armées de Wolfe et de Montcalm se sont-elles affrontées ?|Sur les plaines d’Abraham !
+Ravel|Quel compositeur français a écrit le Boléro créé en 1928 ?|Tout en crescendo !|Maurice Ravel
+Saturne|Autour de quelle planète gravite Titan, exploré par la sonde Huygens ?|Un voyage avec anneaux !
+Tolkien|Quel écrivain a inventé la Terre du Milieu et les Hobbits ?|Un anneau pour tous !|J R R Tolkien
+Ulysse|Quel roi d’Ithaque affronte le cyclope Polyphème dans l’Odyssée ?|Pénélope a bien attendu !
+Venise|Dans quelle ville italienne le palais des Doges borde-t-il la place Saint-Marc ?|Arrivée en gondole !
+Waterloo|À quelle bataille Napoléon a-t-il subi sa défaite finale en 1815 ?|La fin des Cent-Jours !
+Xénon|Quel gaz noble porte le numéro atomique 54 ?|Une réponse lumineuse !
+Yukon|Dans quel territoire canadien se trouve la région aurifère du Klondike ?|Une vraie ruée vers l’or !
+Zola|Quel écrivain a publié J’accuse pour défendre Alfred Dreyfus ?|Une plume engagée !|Émile Zola
+Argentine|Quel pays partage les chutes d’Iguazú avec le Brésil ?|Une frontière spectaculaire !
+Bizet|Quel compositeur français a signé l’opéra Carmen ?|Place à la habanera !|Georges Bizet
+Curie|Quel nom de famille partageaient les découvreurs du radium, Marie et Pierre ?|Un duo rayonnant !
+Dalí|Quel surréaliste espagnol a peint La Persistance de la mémoire ?|Le temps se ramollit !|Salvador Dalí
+Équateur|À quel pays appartiennent les îles Galápagos ?|Darwin en a pris des notes !
+Fleming|Quel scientifique écossais a découvert la pénicilline en 1928 ?|Une moisissure bien utile !|Alexander Fleming
+Gibraltar|Quel détroit relie l’Atlantique à la Méditerranée ?|Entre deux continents !
+Hugo|Quel romancier a créé Jean Valjean et Javert ?|Quelle poursuite !|Victor Hugo
+Inde|Dans quel pays se trouve la ville sacrée de Varanasi ?|Sur les rives du Gange !
+Japon|Quel pays a accueilli les Jeux olympiques d’hiver de Nagano ?|La neige au soleil levant !
+Kafka|Quel auteur a imaginé la transformation de Gregor Samsa en insecte ?|Quel réveil !|Franz Kafka
+Louvre|Dans quel musée parisien est exposée la Victoire de Samothrace ?|Une arrivée triomphale !
+Monet|Quel peintre impressionniste a consacré une série aux nymphéas de Giverny ?|Reflets sur l’étang !|Claude Monet
+Norvège|Dans quel pays le prix Nobel de la paix est-il remis ?|Direction Oslo !
+Orwell|Quel écrivain a imaginé Big Brother dans le roman 1984 ?|On vous surveille !|George Orwell
+Pérou|Dans quel pays se trouve l’ancienne capitale inca de Cuzco ?|Au cœur des Andes !
+Quito|Quelle capitale sud-américaine se situe au pied du volcan Pichincha ?|À deux pas de l’équateur !
+Rodin|Quel sculpteur français a créé Le Penseur et Les Bourgeois de Calais ?|Ça donne à réfléchir !|Auguste Rodin
+Sydney|Quelle ville australienne a accueilli les Jeux olympiques d’été de 2000 ?|Au pied de l’opéra !
+Tamise|Quel fleuve londonien passe sous le pont de Westminster ?|Big Ben vous salue !
+Uruguay|Quel pays a remporté la première Coupe du monde masculine de football ?|À domicile en 1930 !
+Vivaldi|Quel compositeur vénitien a écrit les concertos des Quatre Saisons ?|Toute une année en musique !|Antonio Vivaldi
+Wagner|Quel compositeur allemand a écrit la Chevauchée des Walkyries ?|Les cuivres au galop !|Richard Wagner
+Xavier|Quel est le prénom du cinéaste québécois Dolan, réalisateur de Mommy ?|Du cinéma bien de chez nous !
+Yémen|De quel pays de la péninsule arabique Sanaa est-elle la capitale historique ?|Au sud de l’Arabie !
+Zurich|Quelle ville suisse abrite le siège de la FIFA ?|Le ballon rond a son adresse !`.split('\n').map(line=>{
  const [a,q,j,...variants]=line.split('|')
  return {a,q,j,variants,l:a.normalize('NFD')[0]}
 })

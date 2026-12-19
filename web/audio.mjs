@@ -1,5 +1,5 @@
 let ctx,source,enabled=true,serial=0,done,objectURL,timer
-const questionRate=1.2,overlap=1.3
+const questionRate=1.5,overlap=1.3
 let overlapTimer
 const player=new Audio()
 player.setAttribute('playsinline','')
@@ -209,7 +209,7 @@ export function speak(text,file,cb,onStart,onAnswerWindow){
   clearTimeout(timer)
   if(!window.speechSynthesis)return failed()
   const line=utterance=new SpeechSynthesisUtterance(text)
-  line.lang=document.documentElement.lang;line.rate=1.15*rate
+  line.lang=document.documentElement.lang;line.rate=onAnswerWindow?rate:1.15
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang===line.lang)||voices[0]||null
   line.onend=finish;line.onerror=e=>e.error==='not-allowed'?blocked():failed()

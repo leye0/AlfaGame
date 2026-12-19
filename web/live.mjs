@@ -1,5 +1,5 @@
-import {render,variantKey} from './settings.mjs'
-import {drama} from './drama.mjs?settings=1'
+import {render,variantKey} from './settings.mjs?culture=1'
+import {drama} from './drama.mjs?culture=1'
 import {letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
@@ -41,27 +41,30 @@ export async function review(token,items,excluded,signal,emit){
  if(!items.length||signal.aborted)return
  const language=globalThis.document?.documentElement.lang==='fr-FR'?'France':'Québec'
  const system=render('review',{region:language,oral:render('oral')})
- const input=items.map(({l,a,q,j})=>[l,a,q,j].join('|')).join('\n')
+ const input=items.map(({q},i)=>(i+1)+'|'+q).join('\n')
  const response=await post(token,'chat/completions',{
   model:'google/gemini-3.1-flash-lite',temperature:0,max_tokens:500,reasoning:{enabled:false},
   messages:[{role:'system',content:system},{role:'user',content:input}]
  },signal,4500)
  const result=(await response.json()).choices?.[0]?.message?.content
  if(typeof result!=='string'||signal.aborted)return
- const pending=new Map(items.map(item=>[item.l,item]))
+ // The reviewer sees neither the initial nor the proposed answer or punchline.
+ const replies=new Map()
  for(const line of result.split('\n')){
-  const [letter,...fields]=line.trim().split('|').map(x=>x.trim())
-  if(!pending.has(letter))continue
-  const item=fields.length===1&&fields[0]==='OK'?pending.get(letter):
-    fields.length===3?parseLine(fields.join('|'),letter,excluded):null
-  pending.delete(letter)
-  if(item&&!needsMedia(item.q))emit(item)
+  const [id,answer,...extra]=line.trim().split('|').map(x=>x.trim())
+  if(!/^[1-9]\d*$/.test(id))continue
+  replies.set(id,replies.has(id)||extra.length?null:answer)
  }
+ items.forEach((item,i)=>{
+  const answer=replies.get(String(i+1))
+  if(!answer||/^(NON|OK)$/i.test(answer)||needsMedia(item.q))return
+  if(clean(answer)===clean(item.a)&&!excluded.has(clean(item.a)))emit(item)
+ })
 }
 export async function questions(token,group,excluded,level,signal,emit,nickname=""){
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
- const angles=[...group].map(l=>l+' '+pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ const angles=[...group].map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
  const prompt=render('questions',{
   registre:render(globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'),
   oral:render('oral'),lettres:group,niveau:level,categories:angles.join(', '),exclusions:avoid.join(', '),
@@ -116,7 +119,7 @@ export function scripts(x){
 
 // Store only reviewed text. Audio buffers belong to the current playback session.
 function reserve(recent,clues){
- const key='alfaUnused.v1.'+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
+ const key='alfaUnused.culture2.'+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
  let items=[]
  function save(){
   try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}
@@ -183,7 +186,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
      for(const a of older)if(!used.has(a))avoid.delete(a)
     }
    }
-   await questions(token,lettersWanted,avoid,"intermédiaire",signal,x=>{
+   await questions(token,lettersWanted,avoid,"intermédiaire à soutenu",signal,x=>{
     const pos=start+group.indexOf(x.l)
     if(signal.aborted||slots.has(pos)||clues.has(clean(x.q))||used.has(clean(x.a)))return
     // Never replay a previous player's personalized punchline.
