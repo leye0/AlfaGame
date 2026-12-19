@@ -1,8 +1,8 @@
-import {textModel} from './referee.mjs?ds=1'
+import {textModel} from './referee.mjs?quiz=4'
 import {profileStore} from './profile.mjs?duel=2'
-import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=3'
-import {drama} from './drama.mjs?quiz=3'
-import {letters,clean} from './base.mjs'
+import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=4'
+import {drama} from './drama.mjs?quiz=4'
+import {base,letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
   method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(timeout)]),
@@ -53,14 +53,14 @@ export async function review(token,items,excluded,signal,emit){
  if(!items.length||signal.aborted)return
  const language=globalThis.document?.documentElement.lang==='fr-FR'?'France':'Québec'
  const system=render('review',{region:language,oral:render('oral')})
- const input=items.map(({q},i)=>(i+1)+'|'+q).join('\n')
+ const input=items.map(({q,l},i)=>(i+1)+'|'+q+' La réponse commence par la lettre '+l+'.').join('\n')
  const response=await post(token,'chat/completions',{
   model:textModel,temperature:0,max_tokens:500,reasoning:{enabled:false},provider:{sort:'latency'},
   messages:[{role:'system',content:system},{role:'user',content:input}]
  },signal,4500)
  const result=(await response.json()).choices?.[0]?.message?.content
  if(typeof result!=='string'||signal.aborted)return
- // The reviewer sees neither the initial nor the proposed answer or punchline.
+ // Give the reviewer the same initial as the player, without revealing the solution.
  const replies=new Map()
  for(const line of result.split('\n')){
   const [id,answer,...extra]=line.trim().split('|').map(x=>x.trim())
@@ -90,12 +90,12 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  function flush(){
   if(!batch.length)return
   const items=batch.splice(0)
-  checks.push(review(token,items,excluded,signal,emit).catch(()=>{}))
+  checks.push(review(token,items,excluded,signal,emit).catch(error=>error))
  }
  function accept(s){
   const item=parseLine(s.trim(),group,excluded)
-  if(!item||seen.has(item.l)||signal.aborted)return
-  seen.add(item.l)
+  if(!item||seen.has(clean(item.a))||signal.aborted)return
+  seen.add(clean(item.a))
   if(!verify)return emit(item)
   batch.push(item)
   if(batch.length===3)flush()
@@ -114,13 +114,15 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
     line+=JSON.parse(data).choices?.[0]?.delta?.content||''
     const lines=line.split('\n');line=lines.pop()
     lines.forEach(accept)
-    if(seen.size===group.length)return
+    if(seen.size>=group.length*2)return
    }
   }
   if(line)accept(line)
  }finally{
   flush()
-  await Promise.all([reader.cancel().catch(()=>{}),...checks])
+  reader.cancel().catch(()=>{})
+  const error=(await Promise.all(checks)).find(Boolean)
+  if(error)throw error
  }
 }
 export async function voice(token,input,signal,style){
@@ -135,7 +137,7 @@ export function scripts(x){
 
 // Store only reviewed text. Audio buffers belong to the current playback session.
 function reserve(recent,clues,verify){
- const key='alfaUnused.quiz3.'+(verify?'reviewed.'+textModel+'.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
+ const key='alfaUnused.quiz4.'+(verify?'reviewed.'+textModel+'.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
  let items=[]
  function save(){
   try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}
@@ -168,7 +170,8 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
  const clues=new Set(history.map(item=>clean(item.q)))
  const verify=reviewEnabled
  const bank=reserve(recent,clues,verify)
- const excluded=new Set([...recent,...bank.items.map(x=>clean(x.a))]),slots=new Map(),pending=[],groups=[]
+ const fixed=new Set(base.map(x=>clean(x.a)))
+ const excluded=new Set([...fixed,...recent,...bank.items.map(x=>clean(x.a))]),slots=new Map(),pending=[],groups=[]
  let cursor=0,scheduled=0,workers=0,writers=0,failures=0,created=0
  const count=()=>[...slots.values()].filter(x=>x.audio).length
  function update(){if(!signal.aborted)notify(count(),failures,created)}
@@ -207,11 +210,13 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
   used.add(clean(x.a));excluded.add(clean(x.a));clues.add(clean(x.q))
   slots.set(pos,x);pending.push([pos,x]);pending.sort((a,b)=>a[0]-b[0]);pump();update()
  }
+ const writing=new Set()
  async function write(){
   if(signal.aborted||writers>=2||!groups.length)return
   const [start,n,group]=groups.shift()
   if(start+n<=cursor)return write()
   writers++
+  for(let i=start;i<start+n;i++)writing.add(i)
   const missing=()=>[...group].filter((_,i)=>start+i>=cursor&&!slots.has(start+i)).join('')
   const generate=async (lettersWanted,second)=>{
    const avoid=new Set(excluded)
@@ -220,24 +225,27 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    if(second){
     for(const l of 'WXYZ'){
      const older=recent.filter(a=>a.startsWith(l.toLowerCase())).slice(0,-1)
-     for(const a of older)if(!used.has(a))avoid.delete(a)
+     for(const a of older)if(!used.has(a)&&!fixed.has(a))avoid.delete(a)
     }
    }
    await questions(token,lettersWanted,avoid,"intermédiaire à soutenu",signal,x=>{
     const pos=start+group.indexOf(x.l)
-    if(signal.aborted||slots.has(pos)||clues.has(clean(x.q))||used.has(clean(x.a)))return
+    if(signal.aborted||clues.has(clean(x.q))||used.has(clean(x.a)))return
     // Never replay a previous player's personalized punchline.
     bank.keep(nickname&&clean(x.j).includes(clean(nickname))?{...x,j:'Et voilà !'}:x)
-    if(pos<cursor){excluded.add(clean(x.a));return}
+    if(pos<cursor||slots.has(pos)){excluded.add(clean(x.a));return}
     created++
     queue(pos,x)
    },nickname,verify)
   }
-  try{
-   if(missing())await generate(missing(),false)
-   if(missing()&&!signal.aborted)await generate(missing(),true)
-   failures=missing().length===group.length?failures+1:0
-  }catch{failures++}
+  for(let attempt=0;attempt<3&&missing()&&!signal.aborted;attempt++){
+   try{await generate(missing(),attempt>0)}
+   catch(error){
+    if(signal.aborted||/^HTTP 4/.test(error.message)||attempt>0)break
+   }
+  }
+  failures=missing().length===group.length?failures+1:0
+  for(let i=start;i<start+n;i++)writing.delete(i)
   writers--;update();write()
  }
  function schedule(start,n){
@@ -251,7 +259,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
   groups.push([start,n,group])
  }
  function fill(){
-  if(signal.aborted||scheduled>=104||failures>=6)return
+  if(signal.aborted||scheduled>=104)return
   const gap=cursor+10-scheduled
   if(gap>=4){
    const n=Math.min(gap,104-scheduled)
@@ -266,6 +274,13 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    while(!signal.aborted&&performance.now()-start<4500){
     if((slots.get(0)?.audio&&slots.get(1)?.audio)||(!writers&&!groups.length&&!workers))break
     await new Promise(r=>setTimeout(r,70))
+   }
+  },
+  async waitFor(i,limit=3500){
+   const until=performance.now()+limit
+   while(!signal.aborted&&!slots.has(i)&&performance.now()<until&&
+    (writing.has(i)||groups.some(([start,n])=>start<=i&&i<start+n))){
+    await new Promise(resolve=>setTimeout(resolve,50))
    }
   },
   take(i,fallback,combo,misses,sound=true){

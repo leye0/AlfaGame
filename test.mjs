@@ -36,18 +36,19 @@ function approveBatch(opts){
  const rows=JSON.parse(opts.body).messages[1].content.split('\n')
  const known={'Où peut-on noter tous ses rendez-vous ?':'Agenda','Quel instrument indique le nord en toutes circonstances ?':'Boussole','Quel objet perd sa mine sur le papier ?':'Crayon','Quelle pièce peut faire tomber toutes les autres ?':'Domino'}
  const content=rows.map(row=>{
-  const [id,q]=row.split('|')
+  const [id,clue]=row.split('|')
+  const q=clue.split(' La réponse commence')[0]
   return id+'|'+(known[q]||q.match(/en ([A-Z]) /)?.[1]+'nom')
  }).join('\n')
  return Response.json({choices:[{message:{content}}]})
 }
-test('Révision sans cible ni initiale : cœur élimine santé, aucun remplacement du réviseur',async t=>{
+test('Révision avec initiale et sans cible : cœur élimine santé, aucun remplacement du réviseur',async t=>{
  const q='Quel organe pompe le sang partout dans le corps ?'
  const items=[{l:'S',a:'Santé',q,j:'Formidable !'},base[0],base[1],base[2],base[3]]
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   const input=JSON.parse(opts.body).messages[1].content
-  assert.equal(input,items.map(({q},i)=>(i+1)+'|'+q).join('\n'))
-  assert.doesNotMatch(input,/Santé|Formidable|Athènes|S[|]/)
+  assert.equal(input,items.map(({q,l},i)=>(i+1)+'|'+q+' La réponse commence par la lettre '+l+'.').join('\n'))
+  assert.doesNotMatch(input,/Santé|Formidable|Athènes/)
   return Response.json({choices:[{message:{content:'1|Cœur\n2|Athenes\n3|OK\n4|Cervantès|Autre question ?|Bravo !\n5|Danube\n5|NON'}}]})
  })
  const output=[]
@@ -423,7 +424,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=3'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=4'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{
@@ -596,4 +597,45 @@ test('DeepSeek 0731 pour la révision et le texte, Gemini uniquement pour la ré
   assert.equal(body.provider.sort,'latency')
   assert.ok(!JSON.stringify(body.messages).includes('input_audio'))
  }
+})
+
+test('La seconde proposition peut sauver une lettre pendant la révision',async t=>{
+ let release
+ const pending=new Promise(resolve=>{release=resolve})
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  if(url.endsWith('/speech'))return new Response(new Uint8Array(1024))
+  const body=JSON.parse(opts.body)
+  if(!body.stream){
+   await pending
+   return Response.json({choices:[{message:{content:'1|NON\n2|Aïda'}}]})
+  }
+  const content="Alpes|Quel massif borde la France ?|Bravo !\nAïda|Quel opéra de Verdi met en scène Radamès ?|Quel spectacle !\n"
+  return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n')
+ })
+ const feed=studio('test',[],async()=>true,()=>{})
+ t.after(()=>feed.close())
+ const pick=feed.waitFor(0).then(()=>feed.take(0,base[0]))
+ await new Promise(r=>setImmediate(r))
+ release()
+ assert.equal((await pick).a,'Aïda')
+})
+
+test('Le studio reprend après six lots indisponibles',async t=>{
+ let calls=0
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  if(url.endsWith('/speech'))return new Response(new Uint8Array(1024))
+  if(!JSON.parse(opts.body).stream)return approveBatch(opts)
+  if(++calls<=6)return new Response('',{status:429})
+  const content='Anom|Quel est le mot à découvrir en A ?|Bravo !\n'
+  return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n')
+ })
+ const feed=studio('test',[],async()=>true,()=>{})
+ t.after(()=>feed.close())
+ await feed.ready()
+ for(let i=0;i<26;i++){
+  feed.take(i,base[i])
+  await new Promise(r=>setImmediate(r))
+ }
+ await feed.waitFor(26)
+ assert.equal(feed.take(26,base[0]).a,'Anom')
 })
