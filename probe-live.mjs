@@ -11,6 +11,7 @@ import {transcribe} from './web/microphone.mjs'
 const lex=gunzipSync(readFileSync('web/lexique383.gz')).toString()
 await installLexique(lex);await next(lex)
 const key=process.env.OPENROUTER_API_KEY
+const actual=fetch;let transcript;globalThis.fetch=async (url,opts)=>{const r=await actual(url,opts);if(url.endsWith("completions")&&r.ok)transcript=(await r.clone().json()).choices?.[0]?.message?.content?.slice(0,55);return r}
 for(const [a,q,words] of [
  ['Paris','Quelle est la capitale de la France ?',['patate','Parme','j’aime la soupe','Paris']],
  ['Mars','Quelle planète surnomme-t-on la planète rouge ?',['marsupial','Marc','n’importe quoi','Mars']],
@@ -24,8 +25,8 @@ for(const [a,q,words] of [
    const bytes=readFileSync('/tmp/sample.wav')
    const heard=[await transcribe(key,bytes,AbortSignal.timeout(5500))]
    const score=async(fn,j)=>fn(row,heard)==='IA'?j(row,heard,key,{bytes,format:'wav'},6000).catch(()=>'error'):true
-   const results=await Promise.all([score(before,old),score(after,fresh)])
-   console.log('QUIZ',JSON.stringify([a,word,heard[0],...results]))
+   transcript=null;const results=[await score(after,fresh)]
+   console.log('QUIZ',JSON.stringify([a,word,heard[0],transcript,...results]))
   }catch(e){console.log('QUIZ failure',e.message.slice(0,70))}
  }
 }

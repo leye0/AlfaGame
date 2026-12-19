@@ -1,5 +1,14 @@
-import {oralVerdict} from './phonetics.mjs?lex=384'
+import {clean} from './base.mjs?oral=2'
+import {oralVerdict,similarity,pronunciations} from './phonetics.mjs?lex=384'
 import {render} from './settings.mjs?quiz=7'
+// Similarity can corroborate a second reading, never award a point by itself.
+function consistent(first,second){
+ const a=clean(first),b=clean(second)
+ if(!a||!b)return false
+ if(a===b||similarity(a,b)>=.6)return true
+ const sounds=pronunciations(first)
+ return pronunciations(second).some(p=>sounds.some(q=>similarity(p,q)>=.6))
+}
 export const textModel='deepseek/deepseek-v4-flash-0731'
 export async function judge(row,heard,token,audio=null,timeout=2600){
  const {a,q,l}=row
@@ -26,7 +35,9 @@ export async function judge(row,heard,token,audio=null,timeout=2600){
   // A second independent transcription, never a model-supplied point.
   if(!v||choice.finish_reason==='length'||!/[a-zà-ÿ]/i.test(v)||/^\[?inaudible\]?[.!]?$/i.test(v))return null
   const verdict=oralVerdict(row,[v])
-  return verdict!=='IA'&&verdict!=='refus'
+  if(verdict==='refus')return false
+  if(!heard.some(text=>consistent(text,v)))return null
+  return verdict!=='IA'
  }
  if(!/^[012]$/.test(v))throw Error('Verdict invalide')
  return v==='2'?null:v==='1'
