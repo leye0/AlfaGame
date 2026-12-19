@@ -31,6 +31,12 @@ export const templates={
   "body": "du Québec, français standard parlé au Québec, sans tournures typiques de France ni imitation folklorique",
   "required": []
  },
+ "topicsCA": {
+  "group": "Questions",
+  "title": "Québec · Géographie et histoire",
+  "body": "Pour les questions de géographie et d’histoire, privilégie les sujets qui concernent le Canada, sans exclure le reste du monde.",
+  "required": []
+ },
  "registerFR": {
   "group": "Questions",
   "title": "Français de France",

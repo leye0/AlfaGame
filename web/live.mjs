@@ -1,7 +1,7 @@
-import {textModel} from './referee.mjs?quiz=5'
+import {textModel} from './referee.mjs?quiz=6'
 import {profileStore} from './profile.mjs?duel=2'
-import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=5'
-import {drama} from './drama.mjs?quiz=5'
+import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=6'
+import {drama} from './drama.mjs?quiz=6'
 import {base,letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
@@ -77,11 +77,13 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
  const angles=[...group].map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ const france=globalThis.document?.documentElement.lang==='fr-FR'
+ const topics=france?'':render('topicsCA')
  const prompt=render('questions',{
-  registre:render(globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'),
+  registre:render(france?'registerFR':'registerCA'),
   oral:render('oral'),lettres:group,niveau:level,categories:angles.join(', '),exclusions:avoid.join(', '),
   personnalisation:nickname?render('personal',{prenom:JSON.stringify(nickname)}):''
- })
+ })+(topics?'\n'+topics:'')
  const res=await post(token,'chat/completions',{model:'xiaomi/mimo-v2.6-pro',stream:true,temperature:.65,
   reasoning:{enabled:false},provider:{sort:'latency'},max_tokens:1200,
   messages:[{role:'user',content:prompt}]},signal,20000)
@@ -137,7 +139,9 @@ export function scripts(x){
 
 // Store only reviewed text. Audio buffers belong to the current playback session.
 function reserve(recent,clues,verify){
- const key='alfaUnused.quiz4.'+(verify?'reviewed.'+textModel+'.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
+ const france=globalThis.document?.documentElement.lang==='fr-FR'
+ const regional=france?['registerFR']:['registerCA','topicsCA']
+ const key='alfaUnused.quiz4.'+(verify?'reviewed.'+textModel+'.':'direct.')+(france?'fr-FR':'fr-CA.canada1')+variantKey(['questions','review','oral','personal',...regional])
  let items=[]
  function save(){
   try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}

@@ -1,4 +1,4 @@
-import {render} from './settings.mjs?quiz=5'
+import {render} from './settings.mjs?quiz=6'
 export const textModel='deepseek/deepseek-v4-flash-0731'
 export async function judge({a,q,l},heard,token,audio=null,timeout=2600){
  const context=JSON.stringify({initiale:l,indice:q,cible:a,transcriptions:heard})

@@ -1,4 +1,4 @@
-import {render} from './settings.mjs?quiz=5'
+import {render} from './settings.mjs?quiz=6'
 export const model='fish-audio/drama-3'
 export const host='b23f534ea13e4165b602c571cca139e8'
 export function drama(input,style='cue'){

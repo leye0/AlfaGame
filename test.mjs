@@ -424,7 +424,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=5'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=6'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{
@@ -449,7 +449,7 @@ test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis 
  })
  const signal=new AbortController().signal
  const row={l:'A',a:'Arbre',q:'Question',j:'Bien'}
- const changes={questions:'Test {{lettres}} {{oral}}',oral:'Radio',review:'Vérifie',judgeAudio:'Écoute',judgeText:'Lis',cue:'[calm] {{texte}}',neutral:'Photo {{prenom}} {{couleur}}'}
+ const changes={questions:'Test {{lettres}} {{oral}}',topicsCA:'Canada',oral:'Radio',review:'Vérifie',judgeAudio:'Écoute',judgeText:'Lis',cue:'[calm] {{texte}}',neutral:'Photo {{prenom}} {{couleur}}'}
  assert.throws(()=>savePrompts({cue:'Sans variable'}))
  savePrompts(changes)
  assert.notEqual(cueKey('fr-CA'),'')
@@ -459,7 +459,7 @@ test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis 
  await judge(row,['Arbre'],'test',{format:'wav',bytes:new Uint8Array(2)})
  await portrait('test',{name:'Ana',side:0,photo:'test'},'neutral',signal)
  await voice('test','Bravo !',signal,'cue')
- assert.deepEqual(calls.slice(0,5),['Test AB Radio','Vérifie','Lis','Écoute','Photo "ANA" bleu'])
+ assert.deepEqual(calls.slice(0,5),['Test AB Radio\nCanada','Vérifie','Lis','Écoute','Photo "ANA" bleu'])
  assert.match(calls[5],/\[calm\] Bravo !$/)
  savePrompts({...changes,cue:templates.cue.body})
  assert.equal(cueKey('fr-CA'),'')
@@ -655,4 +655,24 @@ test('Le générateur et le réviseur autorisent George Orwell en G et Orwell en
  const accepted=[]
  await review('test',items,new Set(),new AbortController().signal,x=>accepted.push(x.a))
  assert.deepEqual(accepted,['George Orwell','Orwell'])
+})
+
+test('Seul le Québec ajoute la préférence canadienne en géographie et histoire',async t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+ const root={lang:'fr-FR'}
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:root}})
+ t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+ const calls=[]
+ t.mock.method(Math,'random',()=>0)
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  calls.push(JSON.parse(opts.body).messages[0].content)
+  return new Response('data: [DONE]\n')
+ })
+ for(root.lang of ['fr-FR','fr-CA','fr-FR']){
+  await questions('test','A',new Set(),'adulte',new AbortController().signal,()=>{})
+ }
+ assert.doesNotMatch(calls[0],/Canada/)
+ assert.match(render('topicsCA'),/géographie et d’histoire.*Canada/)
+ assert.equal(calls[1],calls[0].replace(render('registerFR'),render('registerCA'))+'\n'+render('topicsCA'))
+ assert.equal(calls[2],calls[0])
 })
