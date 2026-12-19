@@ -169,7 +169,7 @@ export function microphone(){
  async function connect(audio,onLost,id){
   ctx=audio
   resume()
-  const media=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
+  const media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:false})
   if(id!==version){media.getTracks().forEach(t=>t.stop());return}
   stream=media
   if(!live())throw Error('Aucune piste')

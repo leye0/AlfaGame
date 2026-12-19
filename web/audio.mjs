@@ -1,4 +1,6 @@
 let ctx,source,enabled=true,serial=0,done,objectURL,timer
+const questionRate=1.2,overlap=1.3
+let overlapTimer
 const player=new Audio()
 player.setAttribute('playsinline','')
 player.preload='auto'
@@ -87,6 +89,7 @@ export async function startCrowd(){
  if(!enabled)return
  unlock();hush();warmCrowd()
  player.src=ovation()
+ player.playbackRate=1
  let timeout
  try{
   await Promise.race([player.play(),new Promise((_,reject)=>{
@@ -124,6 +127,7 @@ export function mute(){
  return enabled
 }
 function detach(){
+ clearTimeout(overlapTimer)
  clearTimeout(timer)
  player.onended=player.onerror=player.onplaying=null
  player.pause()
@@ -135,11 +139,27 @@ export function stop(){
  if(source){source.onended=null;source.stop();source=null}
  window.speechSynthesis?.cancel()
 }
-export function speak(text,file,cb,onStart){
+export function speak(text,file,cb,onStart,onAnswerWindow){
  stop()
  if(!enabled){onStart?.();return cb()}
  unlock()
  const id=serial,clip=typeof file==='string'?buffers.get(file):file
+ const rate=onAnswerWindow?questionRate:1
+ let opened=false
+ function openWindow(){
+  if(id!==serial||opened)return
+  opened=true
+  clearTimeout(overlapTimer)
+  onAnswerWindow?.()
+ }
+ function followMedia(){
+  if(!onAnswerWindow||opened||id!==serial||fallbackUsed)return
+  clearTimeout(overlapTimer)
+  // Use actual playback progress, including pauses and buffering.
+  const remaining=(player.duration-player.currentTime)/rate
+  if(player.currentTime>=.12&&Number.isFinite(remaining)&&remaining<=overlap)return openWindow()
+  overlapTimer=setTimeout(followMedia,40)
+ }
  let started=false
  function begin(){
   if(serial!==id||started)return
@@ -162,11 +182,19 @@ export function speak(text,file,cb,onStart){
   clearTimeout(timer)
   if(!window.speechSynthesis)return failed()
   const line=new SpeechSynthesisUtterance(text)
-  line.lang=document.documentElement.lang;line.rate=1.15
+  line.lang=document.documentElement.lang;line.rate=1.15*rate
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang===line.lang)||voices[0]||null
   line.onend=finish;line.onerror=e=>e.error==='not-allowed'?blocked():failed()
-  line.onstart=()=>{clearTimeout(timer);begin()}
+  line.onstart=()=>{
+   if(id!==serial)return
+   clearTimeout(timer);begin()
+   // SpeechSynthesis has no duration. Use word boundaries when available.
+   if(onAnswerWindow)overlapTimer=setTimeout(openWindow,Math.max(150,1000*(text.length/(16*line.rate)-overlap)))
+  }
+  if(onAnswerWindow)line.onboundary=e=>{
+   if(e.charIndex>0&&text.slice(e.charIndex).trim().split(/\s+/).length<=4)openWindow()
+  }
   timer=setTimeout(()=>{if(!speechSynthesis.speaking)failed()},5000)
   speechSynthesis.speak(line)
  }
@@ -175,13 +203,15 @@ export function speak(text,file,cb,onStart){
   if(id!==serial||fallbackUsed)return
   fallbackUsed=true;detach()
   if(ctx?.state==='running'&&clip?.buffer){
-   source=play(clip.buffer);source.onended=finish;begin()
+   source=play(clip.buffer,rate);source.onended=finish;begin()
+   if(onAnswerWindow)overlapTimer=setTimeout(openWindow,Math.max(120,1000*(clip.buffer.duration/rate-overlap)))
   }else synthetic()
  }
  if(!file)return synthetic()
  // Keep a single media element across gestures and microphone interruptions on iOS.
  player.src=typeof file==='string'?file:(objectURL=URL.createObjectURL(clip.blob))
- player.playbackRate=1
+ player.preservesPitch=true
+ player.playbackRate=rate
  player.onended=finish;player.onerror=fallback
  // Only recover a stalled player. Duration metadata can be wrong on mobile.
  let lastTime=-1
@@ -196,7 +226,7 @@ export function speak(text,file,cb,onStart){
   if(id!==serial)return
   begin()
   clearTimeout(timer)
-  lastTime=-1;watch()
+  lastTime=-1;followMedia();watch()
  }
  timer=setTimeout(watch,3000)
  player.play().catch(e=>e.name==='NotAllowedError'?blocked():fallback())

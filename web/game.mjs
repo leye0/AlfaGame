@@ -2,16 +2,16 @@ import {hostBank,milestone} from './host.mjs'
 import {setup} from './players.mjs?portraits=5'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
-import {microphone,transcribe} from './microphone.mjs?salle=1'
-import {captureMode} from './audio.mjs?light=1'
+import {microphone,transcribe} from './microphone.mjs?early=1'
+import {captureMode} from './audio.mjs?early=1'
 import {studio,voice,needsMedia} from './live.mjs?reserve=1'
-import {decode} from './audio.mjs?light=1'
+import {decode} from './audio.mjs?early=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?light=1'
+import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?early=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
@@ -191,7 +191,9 @@ function build(){
 function warm(){
  for(const x of deck.slice(idx,idx+4)){preload(x.audio);preload(x.reply)}
 }
+let answerArmed=false
 function closeMic(){
+ answerArmed=false
  speaking=false
  transcription?.abort();transcription=null
  recorder.disarm()
@@ -367,7 +369,9 @@ function ask(correction=null){
   if(phase!=='question')return
   if(mic&&enabled)recorder.prime()
   ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
-  speak('Lettre '+row.l+'. '+row.q,row.audio,listen,()=>{ui.question.textContent=row.q})
+  speak('Lettre '+row.l+'. '+row.q,row.audio,listen,()=>{ui.question.textContent=row.q},()=>{
+   if(phase==='question'&&mic)armAnswer(recorder.leadIn())
+  })
  }
  if(correction&&enabled){
   ui.feedback.textContent=correction.caption
@@ -383,12 +387,20 @@ function listen(){
  if(!['listen','question','banter'].includes(phase))return
  // Also reveal on intentional interruption, mute or unavailable audio.
  ui.question.textContent=row.q
+ const wasReading=phase==='question'
  const prefix=recorder.leadIn()
  stop();hush();change('listen')
  if(responseLeft<=0)return expireResponse()
- if(!mic)return
+ // Do not reset a partially captured word when playback ends.
+ if(!mic||(answerArmed&&wasReading))return
+ armAnswer(prefix)
+}
+function armAnswer(prefix){
  closeMic()
  const armed=recorder.arm(submitAudio,()=>{
+  if(phase==='question'){
+   stop();hush();change('listen')
+  }
   speaking=true
   ui.listen.querySelector('b').textContent='Je t’entends…'
   ui.feedback.textContent='Réponse détectée'
@@ -396,6 +408,7 @@ function listen(){
   ui.feedback.textContent=reason==='muted'?'Micro interrompu. Touche Enregistrer.':'Pas de signal détecté. Touche Enregistrer.'
  },prefix)
  if(!armed)return fallback('Micro interrompu.')
+ answerArmed=true
  ui.listen.classList.add('live')
  ui.listen.querySelector('b').textContent='Enregistrer'
  ui.feedback.textContent='Je t’écoute · Parle ou touche Enregistrer'
@@ -457,6 +470,7 @@ function fallback(reason){
 }
 ui.listen.onclick=()=>{
  recorder.resume()
+ if(phase==='question'&&answerArmed)listen()
  if(phase==='question'||phase==='banter')return listen()
  if(phase!=='listen')return
  if(recorder.recording)return recorder.send()

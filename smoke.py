@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  document.addEventListener('playing', e=>window.played.push(e.target.src),true)
  window.NativeAudio=window.Audio
  window.Audio=class extends window.NativeAudio {
-  constructor(){super();this.addEventListener('playing',()=>{window.played.push(this.src);if(document.querySelector('#round.banter'))window.praiseAt=performance.now()})}
+  constructor(){super();this.addEventListener('playing',()=>{window.played.push(this.src);window.hostAudio=this;if(document.querySelector('#round.banter'))window.praiseAt=performance.now()})}
  }
  window.opens=0
  navigator.mediaDevices.getUserMedia=async ()=>{
@@ -70,7 +70,7 @@ with sync_playwright() as pw:
  p.click('#play')
  p.wait_for_selector('#letter')
  p.wait_for_timeout(1200)
- p.click('#listen')
+ if not p.is_visible('#listen.live'):p.click('#listen')
  p.wait_for_selector('.live')
  p.screenshot(path='docs/plateau.jpg',quality=91)
  before=p.inner_text('#question')
@@ -206,7 +206,7 @@ with sync_playwright() as pw:
  buf=io.BytesIO()
  with wave.open(buf,'wb') as wav:
   wav.setparams((1,2,16000,0,'NONE',''))
-  wav.writeframes(bytes(44800))
+  wav.writeframes(bytes(83200))
  p.add_init_script("""window.praiseAt=null;window.cheer=[]
  const original=AudioParam.prototype.linearRampToValueAtTime
  AudioParam.prototype.linearRampToValueAtTime=function(value,time){
@@ -233,7 +233,18 @@ with sync_playwright() as pw:
  assert p.inner_text('#name1')=='Éloïse'
  assert 'EN JEU' in p.inner_text('#origin')
  assert 'couronne' in p.inner_text('#question')
- p.evaluate("say('ananas')")
+ timing=p.evaluate("""()=>{
+  const a=window.hostAudio
+  const remaining=(a.duration-a.currentTime)/a.playbackRate
+  const playing=!a.paused&&!a.ended
+  const countdown=document.querySelector('#origin').dataset.seconds
+  say('ananas')
+  return {remaining,playing,rate:a.playbackRate,countdown}
+ }""")
+ print('Micro ouvert pendant la question',timing)
+ assert timing['playing'] and timing['rate']==1.2 and timing['remaining']>.45
+ assert not timing.get('countdown')
+ p.wait_for_function("window.hostAudio.paused",timeout=700)
  p.wait_for_function("document.querySelector('#letter').textContent==='B'")
  p.wait_for_selector("#listen.live")
  assert 'mammifère' in p.inner_text('#question')
