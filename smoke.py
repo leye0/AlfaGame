@@ -161,6 +161,7 @@ with sync_playwright() as pw:
  p.route('**/chat/completions',referee)
  p.unroute('**/pack.json')
  fixtures=[dict(l=l,a=a,q='Question '+a+' ?',j='') for l,a in zip('ABCDEF',['Acteur','Ballon','Carotte','Dent','Époux','Fou'])]
+ fixtures.extend(dict(l=l,a=a,q='Quel souverain pour la lettre '+l+' ?',j='') for l,a in zip('GHIJ',['George VI','Henri IV','Innocent III','Jean-Paul II']))
  p.route('**/pack.json',lambda r:r.fulfill(json=fixtures))
  p.evaluate("localStorage.removeItem('alfaRecent');localStorage.removeItem('alfaClues')")
  p.reload();p.wait_for_selector('main:not([inert])')
@@ -192,6 +193,18 @@ with sync_playwright() as pw:
  assert p.inner_text('#score')=='6'
  assert p.locator('#rail .hit').count()==4
  assert not errors,errors
+ for text,letter,score in [('George','H','6'),('Henry 4','I','7')]:
+  p.fill('#round input',text);p.press('#round input','Enter')
+  p.wait_for_function("l=>document.querySelector('#letter').textContent===l",arg=letter)
+  assert p.inner_text('#score')==score
+ p.click('#mode')
+ for text,letter,score in [('Innocent','J','7'),('Jean Paul deux','K','8')]:
+  p.wait_for_selector('.live')
+  p.evaluate('(word)=>say(word)',text)
+  p.wait_for_function("l=>document.querySelector('#letter').textContent===l",arg=letter)
+  assert p.inner_text('#score')==score
+ p.click('#mode')
+ print('OK numéros obligatoires au clavier et au micro')
  assert judged==[('Ballon','allons'),('Carotte','*Bruit de bruit*'),('Carotte','tiens carotte je crois')],judged
  p.unroute('**/chat/completions')
  print('OK 6/6 micro et clavier, flexions locales et réécoute audio et réponse incertaine')

@@ -423,7 +423,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs?culture=1'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=3'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{
@@ -526,4 +526,48 @@ test('La voix indisponible suspend la partie au lieu de démarrer le délai de r
   audio.speak('Une question ?',null,()=>events.push('écoute'),()=>events.push('lecture'),()=>{})
   assert.deepEqual(events,['audio-blocked'])
  }finally{[globalThis.Audio,globalThis.window]=prev}
+})
+
+import {numberedVerdict,checkIdentity} from './web/base.mjs'
+import {openQuestion} from './web/live.mjs'
+test('Un souverain doit être identifié par son nom et son numéro',()=>{
+ for(const a of ['Henri IV','Henry IV','Henri 4','Henri quatre','Henry iv']){
+  for(const s of ['Henry','Henri','Henri II','Henry 6','Henri VI','Henri trois','quatre','Louis IV','Henri IV ou V'])
+   assert.equal(numberedVerdict(a,[s]),false,s)
+  for(const s of ['Henri IV','Henry 4','Henri quatre','C’est Henri quatre !','le roi Henry IV'])
+   assert.equal(numberedVerdict(a,[s]),true,s)
+ }
+ assert.equal(numberedVerdict('Louis XIV',['Louis quatorze']),true)
+ assert.equal(numberedVerdict('Jean-Paul II',['Jean Paul deux']),true)
+ assert.equal(numberedVerdict('Jean XXIII',['Jean vingt-trois']),true)
+ assert.equal(numberedVerdict('François Ier',['François premier']),true)
+ assert.equal(numberedVerdict('Henri',['Henri']),null)
+})
+test('3 à 15 mots, ponctuation exclue et questions ouvertes',()=>{
+ for(const q of ['Qui gouverne ?','Qui a écrit ? ?',"L’auteur de La Métamorphose est-ce que c’est qui ?",
+  "Ce compositeur hongrois a-t-il été l’amant de la comtesse d’Agoult ?",
+  "Ce révolutionnaire a-t-il été poignardé dans sa baignoire ?","Est-ce que c’est qui ?",
+  'Qui '+('mot '.repeat(15))+'?'])assert.equal(openQuestion(q),false,q)
+ for(const q of ['Qui réalise Titanic ?', 'Qui réalise Titanic?', 'Qui a écrit La Métamorphose ?',
+  'Quel compositeur hongrois a écrit les Rhapsodies hongroises ?','Quel révolutionnaire fut poignardé dans sa baignoire ?',
+  "D’où vient l’origami ?",'Qui '+('mot '.repeat(14))+'?'])assert.ok(openQuestion(q),q)
+})
+test('Révision facultative : un seul appel MiMo et filtre local toujours actif',async t=>{
+ const calls=[],out=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  calls.push(body.model)
+  const content="Kafka|Qui a écrit La Métamorphose ?|Beau réveil !\nLiszt|Ce compositeur a-t-il écrit ces œuvres ?|Bravo !\n"
+  return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n')
+ })
+ await questions('test','KL',new Set(),'adulte',new AbortController().signal,x=>out.push(x.a),'',false)
+ assert.deepEqual(calls,['xiaomi/mimo-v2.6-pro'])
+ assert.deepEqual(out,['Kafka'])
+})
+
+test('Un autre prénom dans un nom composé impose une vérification',()=>{
+ assert.equal(checkIdentity('Marie Curie',['Pierre Curie']),true)
+ assert.equal(checkIdentity('Alexandre Dumas',['Dumas']),true)
+ assert.equal(checkIdentity('Victor Hugo',['Victor Hugo']),false)
+ assert.equal(checkIdentity('Kafka',['Kafca']),false)
 })

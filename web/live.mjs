@@ -1,6 +1,6 @@
 import {profileStore} from './profile.mjs?duel=2'
-import {render,variantKey} from './settings.mjs?culture=1'
-import {drama} from './drama.mjs?culture=1'
+import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=3'
+import {drama} from './drama.mjs?quiz=3'
 import {letters,clean} from './base.mjs'
 async function post(token,path,body,signal,timeout){
  const res=await fetch('https://openrouter.ai/api/v1/'+path,{
@@ -22,6 +22,16 @@ export function needsMedia(q){
  const unnamed=/^(?:quel(?:le)?s?|qui|que|comment|ou|a quel(?:le)?|de quel(?:le)?)\b.*\b(?:ce|cet|cette|ces) (?:\w+ ){0,2}\w+$/
  return unnamed.test(text)||direction.test(text)||display.test(text)||reference.test(text)||implicit.test(text)
 }
+// Count lexical tokens only. Apostrophes and internal hyphens join a single word.
+export function openQuestion(q){
+ if(!q||!q.endsWith('?')||q.indexOf('?')!==q.length-1)return false
+ const normalized=q.normalize('NFC').toLowerCase().replace(/[‐‑]/g,'-').replace(/’/g,"'")
+ const tokens=normalized.match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu)||[]
+ if(tokens.length<3||tokens.length>15)return false
+ const text=tokens.join(' ')
+ if(/\best-ce que c'est\b|\bc'est (?:qui|quoi)$/.test(text))return false
+ return /^(?:(?:à|au|aux|de|du|des|en|par|pour|sur|sous|dans|entre|avec|vers|chez|contre|après|avant|depuis|autour de|près de|au cours de|à partir de) |d')?(?:qui|quels?|quelles?|où|comment|que|quoi|lequel|laquelle|lesquels|lesquelles|auquel|auxquels|auxquelles|duquel|desquels|desquelles)(?: |$)|^qu'/.test(text)
+}
 export function parseLine(line,group,excluded){
  const [a,q,j,v='']=line.replace(/^\s*\|?\s*[A-Z]\s*\|\s*/u,'').replace(/^\s*\|/,'').replace(/^\s*(?:[-*•]|\d+[.)]|[A-Z]\s*[:.)–-])\s*/u,'').replaceAll('**','').split('|').map(s=>s.trim())
  const l=a?.normalize('NFD')[0]?.toUpperCase()
@@ -29,7 +39,7 @@ export function parseLine(line,group,excluded){
  // Calendar and numeric answers are ambiguous in an alphabet round.
  if(/^(?:quand\b|combien\b|(?:(?:en|à|depuis|durant) )?quel(?:le)?s? (?:jour|date|année|mois|siècle|heure|nombre|chiffre)s?\b)/iu.test(q))return
  if(needsMedia(q))return
- if(!q?.endsWith('?')||q.split(/\s+/).length<6||q.length>84||q.split(/\s+/).length>15||a.length>18||!j||j.length>52||wordsInClue(q,a))return
+ if(!openQuestion(q)||q.length>150||a.length>18||!j||j.length>52||wordsInClue(q,a))return
  return {a,l,q,j,live:true,variants:v&&v.length<=28?[v]:[]}
 }
 function wordsInClue(q,a){
@@ -62,7 +72,7 @@ export async function review(token,items,excluded,signal,emit){
   if(clean(answer)===clean(item.a)&&!excluded.has(clean(item.a)))emit(item)
  })
 }
-export async function questions(token,group,excluded,level,signal,emit,nickname=""){
+export async function questions(token,group,excluded,level,signal,emit,nickname="",verify=reviewEnabled){
  const avoid=[...excluded].filter(w=>group.includes(w[0]?.toUpperCase())).slice(-140)
  const pool=[...themes]
  const angles=[...group].map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
@@ -83,7 +93,11 @@ export async function questions(token,group,excluded,level,signal,emit,nickname=
  }
  function accept(s){
   const item=parseLine(s.trim(),group,excluded)
-  if(item&&!seen.has(item.l)){seen.add(item.l);batch.push(item);if(batch.length===3)flush()}
+  if(!item||seen.has(item.l)||signal.aborted)return
+  seen.add(item.l)
+  if(!verify)return emit(item)
+  batch.push(item)
+  if(batch.length===3)flush()
  }
  const reader=res.body.getReader()
  try{
@@ -119,8 +133,8 @@ export function scripts(x){
 }
 
 // Store only reviewed text. Audio buffers belong to the current playback session.
-function reserve(recent,clues){
- const key='alfaUnused.culture2.'+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
+function reserve(recent,clues,verify){
+ const key='alfaUnused.quiz3.'+(verify?'reviewed.':'direct.')+(globalThis.document?.documentElement.lang==='fr-FR'?'fr-FR':'fr-CA')+variantKey(['questions','review','oral','personal',globalThis.document?.documentElement.lang==='fr-FR'?'registerFR':'registerCA'])
  let items=[]
  function save(){
   try{globalThis.localStorage.setItem(key,JSON.stringify(items))}catch{}
@@ -151,7 +165,8 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
  const controller=new AbortController(),signal=controller.signal
  const used=new Set()
  const clues=new Set(history.map(item=>clean(item.q)))
- const bank=reserve(recent,clues)
+ const verify=reviewEnabled
+ const bank=reserve(recent,clues,verify)
  const excluded=new Set([...recent,...bank.items.map(x=>clean(x.a))]),slots=new Map(),pending=[],groups=[]
  let cursor=0,scheduled=0,workers=0,writers=0,failures=0,created=0
  const count=()=>[...slots.values()].filter(x=>x.audio).length
@@ -215,7 +230,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
     if(pos<cursor){excluded.add(clean(x.a));return}
     created++
     queue(pos,x)
-   },nickname)
+   },nickname,verify)
   }
   try{
    if(missing())await generate(missing(),false)

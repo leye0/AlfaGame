@@ -64,3 +64,44 @@ export function clean(s){
 export function match(row,heard){
  return [row.a,...(row.variants||[])].some(a=>heard.some(x=>clean(a)===clean(x)))
 }
+
+// A regnal number identifies the person. Never let fuzzy matching drop it.
+const romanUnits=['','i','ii','iii','iv','v','vi','vii','viii','ix']
+const smallNumbers='zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf'.split(' ')
+function spokenNumber(n){
+ if(n<20)return smallNumbers[n]
+ const tens=n<30?'vingt':'trente'
+ return n%10===0?tens:tens+(n%10===1?' et un':' '+smallNumbers[n%10])
+}
+const numerals=new Map()
+for(let n=1;n<=39;n++){
+ const roman='x'.repeat(Math.floor(n/10))+romanUnits[n%10]
+ for(const form of [roman,String(n),spokenNumber(n)])numerals.set(words(form),n)
+}
+for(const form of ['ier','1er','premier','ière','1re','première'])numerals.set(form,1)
+function numberedName(text){
+ const parts=words(text.replace(/(\p{L})(\d)/gu,'$1 $2')).split(' ')
+ for(let i=Math.max(1,parts.length-3);i<parts.length;i++){
+  const number=numerals.get(parts.slice(i).join(' '))
+  if(number){
+   const name=clean(parts.slice(0,i).join(' ').replace(/^(?:roi|reine|pape|empereur) /,''))
+   return {name:name==='henry'?'henri':name,number}
+  }
+ }
+}
+// null means that the ordinary spelling, phonetic and referee rules apply.
+export function numberedVerdict(target,heard){
+ if(!/\s/.test(target))return null
+ const expected=numberedName(target)
+ if(!expected)return null
+ return heard.some(text=>{
+  const given=numberedName(text)
+  return given?.number===expected.number&&given.name===expected.name
+ })
+}
+
+// Do not award a partial multi-part name by edit distance alone.
+export function checkIdentity(target,heard){
+ const names=target.match(/(?:^|[ ’'-])\p{Lu}\p{L}*/gu)||[]
+ return names.length>=2&&!heard.some(text=>clean(text)===clean(target))
+}

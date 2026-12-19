@@ -1,4 +1,4 @@
-import {render} from './settings.mjs?culture=1'
+import {render} from './settings.mjs?quiz=3'
 export async function judge({a,q,l},heard,token,audio=null,timeout=2600){
  const context=JSON.stringify({initiale:l,indice:q,cible:a,transcriptions:heard})
  const content=[{type:'text',text:context}]

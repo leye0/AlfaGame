@@ -28,6 +28,8 @@ with sync_playwright() as pw:
  p.route('https://openrouter.ai/**',mock)
  p.fill('#password','test-only');p.tap('#enter')
  p.tap('#settings')
+ assert p.is_checked('#reviewEnabled')
+ p.uncheck('#reviewEnabled')
  original=p.input_value('#promptText')
  p.fill('#promptText','Nouvelles questions {{lettres}}')
  p.select_option('#promptList','cue')
@@ -35,6 +37,8 @@ with sync_playwright() as pw:
  p.tap('#promptSave')
  p.reload();p.wait_for_selector('main:not([inert])')
  p.tap('#settings')
+ assert not p.is_checked('#reviewEnabled')
+ p.check('#reviewEnabled')
  assert p.input_value('#promptText')=='Nouvelles questions {{lettres}}'
  p.tap('#promptReset')
  assert p.input_value('#promptText')==original

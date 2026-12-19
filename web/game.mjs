@@ -1,16 +1,16 @@
-import {setupSettings,cueKey} from './settings.mjs?culture=1'
-import {announcements} from './announcements.mjs?voice=2'
+import {setupSettings,cueKey} from './settings.mjs?quiz=3'
+import {announcements} from './announcements.mjs?quiz=3'
 import {hostBank,milestone} from './host.mjs'
-import {setup} from './players.mjs?culture=1'
+import {setup} from './players.mjs?quiz=3'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
 import {captureMode,lowerQuestion} from './audio.mjs?voice=2'
-import {studio,voice,needsMedia} from './live.mjs?voice=2'
+import {studio,voice,needsMedia} from './live.mjs?quiz=3'
 import {decode} from './audio.mjs?voice=2'
 import {openBox} from './cipher.mjs'
-import {judge} from './referee.mjs?culture=1'
-import {letters,base,clean,match} from './base.mjs?culture=1'
+import {judge} from './referee.mjs?quiz=3'
+import {letters,base,clean,match,numberedVerdict,checkIdentity} from './base.mjs?quiz=3'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
 import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?voice=2'
@@ -528,9 +528,12 @@ async function answer(heard,skip=false,audio=null){
  if(remaining<=0)return finish()
  const id=epoch,start=performance.now()
  skip=skip||['passe','jepasse','suivant','suivante'].includes(clean(heard[0]||''))
- let ok=!skip&&!spoken&&(match(row,heard)||heard.some(text=>sameInflection(row.a,text))),via='local'
- if(!skip&&!ok){
-  const decision=spoken?oralVerdict(row,heard):'IA'
+ const numbered=skip?null:numberedVerdict(row.a,heard)
+ const identity=numbered===null&&checkIdentity(row.a,heard)
+ let ok=numbered??(!skip&&!spoken&&!identity&&(match(row,heard)||heard.some(text=>sameInflection(row.a,text))))
+ let via=numbered===null?'local':'numéro'
+ if(!skip&&!ok&&numbered===null){
+  const decision=spoken&&!identity?oralVerdict(row,heard):'IA'
   if(decision==='IA'&&token){
    if(spoken)ui.listen.querySelector('b').textContent='Analyse audio…'
    ui.feedback.textContent=spoken?'L’arbitre réécoute…':'L’arbitre vérifie…'
