@@ -67,11 +67,28 @@ with sync_playwright() as pw:
  p.screenshot(path='docs/accueil.jpg',quality=91)
  assert p.locator('#mic,#keys,#testSound,#soundCheck').count()==0
  assert p.get_attribute('#quebec','aria-pressed')=='true'
+ # Hold the actual reserve narration until after the clock would have ticked.
+ import wave,io
+ waiting=[]
+ def reserve_voice(route):
+  if 'Lettre A !' not in route.request.post_data_json['input']:return route.fallback()
+  waiting.append(route)
+ p.route('**/audio/speech',reserve_voice)
  p.click('#play')
- p.wait_for_selector('#letter')
- p.wait_for_timeout(1200)
- if not p.is_visible('#listen.live'):p.click('#listen')
+ p.wait_for_function("document.querySelector('#feedback').textContent.includes('Préparation de la voix')")
+ p.wait_for_timeout(1250)
+ assert len(waiting)==1 and p.inner_text('time')=='3:00'
+ assert timers()['paused'] and not p.inner_text('#question') and not p.is_visible('#listen.live')
+ wavbuf=io.BytesIO()
+ with wave.open(wavbuf,'wb') as wav:
+  wav.setparams((1,2,16000,0,'NONE',''))
+  wav.writeframes(bytes(16000))
+ waiting.pop().fulfill(headers={'Access-Control-Allow-Origin':'*'},body=wavbuf.getvalue(),content_type='audio/wav')
  p.wait_for_selector('.live')
+ p.wait_for_timeout(400)
+ assert p.inner_text('#question') and p.evaluate("played.some(x=>x.startsWith('blob:'))")
+ p.unroute('**/audio/speech',reserve_voice)
+ print('OK réserve : chrono et micro suspendus avant lecture')
  p.screenshot(path='docs/plateau.jpg',quality=91)
  before=p.inner_text('#question')
  p.evaluate("say('Merci',.055)")

@@ -236,7 +236,8 @@ test('MiMo remplace les mots et indices récents sans exemples imposés',async t
  })
  const feed=studio('test',['arbre'],async data=>data,()=>{},'',[{l:'B',q:'Indice que nous avons déjà entendu ici !'}])
  await feed.ready()
- assert.match(calls[1],/ordre : AB\./)
+ assert.match(calls[1],/ordre : EFGHIJ\./)
+ assert.ok(calls.some(prompt=>/ordre : AB\./.test(prompt)))
  assert.ok(calls.every(p=>!/(xylophone|maternelle|primaire|exemples|miaule|banane)/i.test(p)))
  assert.deepEqual([0,1,2,3].map(i=>feed.take(i,{a:'réserve',q:'indice'},0,0).a),['Agenda','Boussole','Crayon','Domino'])
  feed.close()
@@ -466,4 +467,63 @@ test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis 
  savePrompts({})
  assert.equal(data.size,0)
  assert.equal(render('oral'),templates.oral.body)
+})
+
+test('Les deux lots partent ensemble et la lecture attend le bon clip en cours',async t=>{
+ const batches=[],audio=[]
+ const tick=()=>new Promise(r=>setImmediate(r))
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  if(body.stream)return new Promise(resolve=>batches.push({resolve,prompt:body.messages[0].content}))
+  if(!url.endsWith('/speech'))return approveBatch(opts)
+  if(body.input.includes('Lettre '))return new Promise(resolve=>audio.push({resolve,text:body.input}))
+  return new Response(new Uint8Array(1024))
+ })
+ const feed=studio('test',[],async bytes=>new Uint8Array(bytes)[0],()=>{})
+ t.after(()=>feed.close())
+ assert.equal(batches.length,2)
+ const send=(index,group)=>{
+  const content=[...group].map(l=>l+'nom|Quel est le mot à découvrir en '+l+' ?|Bravo !').join('\n')
+  batches[index].resolve(new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n'))
+ }
+ send(1,'EFGHIJ')
+ await tick()
+ send(0,'ABCD')
+ await tick()
+ const a=feed.take(0,base[0])
+ assert.equal(a.a,'Anom')
+ const job=feed.narrate(a)
+ assert.equal(feed.narrate(a),job)
+ const first=audio.filter(x=>x.text.includes('Lettre A !'))
+ assert.equal(first.length,1)
+ first[0].resolve(new Response(new Uint8Array(1024).fill(42)))
+ assert.equal(await job,42)
+ assert.equal(a.audio,42)
+ assert.equal(await feed.narrate(a),42)
+ for(const held of audio)held.resolve(new Response(new Uint8Array(1024)))
+})
+test('Un échec de synthèse pour une question de secours permet de réessayer',async t=>{
+ let attempts=0
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  if(!url.endsWith('/speech'))return new Response('')
+  assert.match(JSON.parse(opts.body).input,/Lettre A ! .*Parthénon/)
+  return ++attempts===1?new Response('',{status:503}):new Response(new Uint8Array(1024))
+ })
+ const feed=studio('test',[],async()=>({clip:true}),()=>{})
+ t.after(()=>feed.close())
+ const x={...base[0]}
+ assert.equal(await feed.narrate(x),null)
+ assert.ok((await feed.narrate(x)).clip)
+ assert.equal(attempts,2)
+})
+test('La voix indisponible suspend la partie au lieu de démarrer le délai de réponse',async()=>{
+ const prev=[globalThis.Audio,globalThis.window]
+ try{
+  const events=[]
+  globalThis.Audio=class{setAttribute(){} pause(){}}
+  globalThis.window={dispatchEvent:e=>events.push(e.type)}
+  const audio=await import('./web/audio.mjs?blocked')
+  audio.speak('Une question ?',null,()=>events.push('écoute'),()=>events.push('lecture'),()=>{})
+  assert.deepEqual(events,['audio-blocked'])
+ }finally{[globalThis.Audio,globalThis.window]=prev}
 })

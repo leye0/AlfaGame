@@ -72,6 +72,7 @@
 <h2 id="audioTitle">Place au son !</h2>
 <p id="audioHint" role="status">Active le son pour entendre l’animateur.</p>
 <button class="primary" id="activate">Activer le son</button>
+<button class="link" id="noVoice" hidden>Continuer sans son</button>
 <button class="link" id="audioBack">Retour à l’accueil</button>
 </dialog>
 <dialog id="progress" aria-label="Création des portraits"><h2>En loge</h2><p id="wave"></p><progress id="gauge"></progress><br><button class="primary" id="playNow">Jouer sans attendre ▶</button><br><button class="link" id="cancelBatch">Interrompre</button></dialog>
@@ -89,5 +90,5 @@
 </form>
 <p>Jouer lance la génération sur ton crédit OpenRouter.<br>OpenRouter reçoit ton pseudo et tes réponses. En mode micro, les courts extraits de réponse sont transmis pour la dictée.</p>
 </dialog>
-<script type="module" src="game.mjs?culture=1"></script>
+<script type="module" src="game.mjs?voice=2"></script>
 </body></html>

@@ -1,3 +1,4 @@
+import {profileStore} from './profile.mjs?duel=2'
 import {render,variantKey} from './settings.mjs?culture=1'
 import {drama} from './drama.mjs?culture=1'
 import {letters,clean} from './base.mjs'
@@ -152,29 +153,53 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
  const clues=new Set(history.map(item=>clean(item.q)))
  const bank=reserve(recent,clues)
  const excluded=new Set([...recent,...bank.items.map(x=>clean(x.a))]),slots=new Map(),pending=[],groups=[]
- let cursor=0,scheduled=0,workers=0,busy=false,failures=0,created=0
+ let cursor=0,scheduled=0,workers=0,writers=0,failures=0,created=0
  const count=()=>[...slots.values()].filter(x=>x.audio).length
  function update(){if(!signal.aborted)notify(count(),failures,created)}
+ // A question can be selected while its audio is still queued or downloading.
+ // Share the same task with the player and keep the live row intact.
+ const requests=new WeakMap()
+ async function record(x){
+  const text=scripts(x)[0]
+  const key=!x.live&&globalThis.indexedDB?'reserveVoice:'+JSON.stringify(drama(text,'question')):null
+  let data=key?await profileStore('readonly',s=>s.get(key)).catch(()=>null):null
+  signal.throwIfAborted()
+  if(!data){
+   data=await voice(token,text,signal,'question')
+   if(key)profileStore('readwrite',s=>s.put(data,key)).catch(()=>{})
+  }
+  const clip=await decode(data)
+  if(!signal.aborted){x.audio=clip;update();return clip}
+ }
+ function narrate(x){
+  if(x.audio||signal.aborted)return Promise.resolve(x.audio)
+  if(!requests.has(x)){
+   const job=record(x).catch(()=>null).finally(()=>requests.delete(x))
+   requests.set(x,job)
+  }
+  return requests.get(x)
+ }
  function pump(){
-  while(workers<2&&pending.length&&!signal.aborted){
+  while(workers<4&&pending.length&&!signal.aborted){
    const [pos,x]=pending.shift()
    if(pos<cursor)continue
    workers++
-   Promise.allSettled(scripts(x).map(async(s,i)=>{
-    const clip=await voice(token,s,signal,i?'reply':'question').then(decode)
-    if(!signal.aborted){x[i?'reply':'audio']=clip;update()}
-   })).finally(()=>{workers--;update();pump()})
+   const reply=async()=>{
+    const clip=await voice(token,scripts(x)[1],signal,'reply').then(decode)
+    if(!signal.aborted){x.reply=clip;update()}
+   }
+   Promise.allSettled([narrate(x),reply()]).finally(()=>{workers--;pump()})
   }
  }
  function queue(pos,x){
   used.add(clean(x.a));excluded.add(clean(x.a));clues.add(clean(x.q))
-  slots.set(pos,x);pending.push([pos,x]);pump();update()
+  slots.set(pos,x);pending.push([pos,x]);pending.sort((a,b)=>a[0]-b[0]);pump();update()
  }
  async function write(){
-  if(signal.aborted||busy||!groups.length)return
+  if(signal.aborted||writers>=2||!groups.length)return
   const [start,n,group]=groups.shift()
   if(start+n<=cursor)return write()
-  busy=true
+  writers++
   const missing=()=>[...group].filter((_,i)=>start+i>=cursor&&!slots.has(start+i)).join('')
   const generate=async (lettersWanted,second)=>{
    const avoid=new Set(excluded)
@@ -201,7 +226,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    if(missing()&&!signal.aborted)await generate(missing(),true)
    failures=missing().length===group.length?failures+1:0
   }catch{failures++}
-  busy=false;update();write()
+  writers--;update();write()
  }
  function schedule(start,n){
   // Make saved questions available even while an earlier request is stalled.
@@ -221,12 +246,13 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    schedule(scheduled,n);scheduled+=n;write()
   }
  }
- schedule(0,4);scheduled=4;fill()
+ schedule(0,4);scheduled=4;write();fill()
  return {
+  narrate,
   async ready(){
    const start=performance.now()
    while(!signal.aborted&&performance.now()-start<4500){
-    if((slots.get(0)?.audio&&slots.get(1)?.audio)||(!busy&&!groups.length&&!workers))break
+    if((slots.get(0)?.audio&&slots.get(1)?.audio)||(!writers&&!groups.length&&!workers))break
     await new Promise(r=>setTimeout(r,70))
    }
   },

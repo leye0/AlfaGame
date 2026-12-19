@@ -198,10 +198,12 @@ export function speak(text,file,cb,onStart,onAnswerWindow){
  done=cb
  function finish(){
   if(serial!==id)return
+  if(onAnswerWindow&&!started)return blocked()
   stop();cb()
  }
  function failed(){
   if(serial!==id)return
+  if(onAnswerWindow)return blocked()
   finish()
  }
  function synthetic(){
@@ -222,7 +224,7 @@ export function speak(text,file,cb,onStart,onAnswerWindow){
   if(onAnswerWindow)line.onboundary=e=>{
    if(e.charIndex>0&&text.slice(e.charIndex).trim().split(/\s+/).length<=4)openWindow()
   }
-  timer=setTimeout(()=>{if(!speechSynthesis.speaking)failed()},5000)
+  timer=setTimeout(()=>{if(!started)failed()},5000)
   speechSynthesis.speak(line)
  }
  let fallbackUsed=false

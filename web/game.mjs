@@ -1,19 +1,19 @@
 import {setupSettings,cueKey} from './settings.mjs?culture=1'
-import {announcements} from './announcements.mjs?culture=1'
+import {announcements} from './announcements.mjs?voice=2'
 import {hostBank,milestone} from './host.mjs'
 import {setup} from './players.mjs?culture=1'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
-import {captureMode,lowerQuestion} from './audio.mjs?culture=1'
-import {studio,voice,needsMedia} from './live.mjs?culture=1'
-import {decode} from './audio.mjs?culture=1'
+import {captureMode,lowerQuestion} from './audio.mjs?voice=2'
+import {studio,voice,needsMedia} from './live.mjs?voice=2'
+import {decode} from './audio.mjs?voice=2'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?culture=1'
 import {letters,base,clean,match} from './base.mjs?culture=1'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?culture=1'
+import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?voice=2'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 setupSettings(ui)
@@ -245,7 +245,7 @@ function change(next){
  const analyzing=phase==='transcribe'||phase==='judge'
  if(analyzing&&ui.origin.dataset.seconds)ui.origin.dataset.seconds=Math.max(0,Math.ceil(responseLeft/1000))+' s'
  else if(phase!=='listen')delete ui.origin.dataset.seconds
- ui.round.classList.toggle('clockPaused',analyzing||phase==='banter'||phase==='retry')
+ ui.round.classList.toggle('clockPaused',analyzing||phase==='loading'||phase==='banter'||phase==='retry')
  if(analyzing)paint()
  ui.round.classList.toggle('banter',phase==='banter')
  const locked=!['banter','question','listen'].includes(phase)
@@ -348,14 +348,16 @@ function drawRail(advance){
  }
 }
 function ask(correction=null){
- cancel();change(correction&&enabled?'banter':'question');paint()
+ cancel();change(correction&&enabled?'banter':'loading');paint()
+ if(remaining<=0)return finish()
  if(phase==='end')return
  const advance=!deck[idx].chosen
  if(advance){
   responseLeft=responseLimit;retried=false;credited=false;delete ui.origin.dataset.bonus
-  const picked=direct.take(idx,deck[idx],combo,misses,enabled)
-  deck[idx]={...picked,chosen:true}
-  remember(picked);if(idx>0)anticipate()
+  // Only clone the shared reserve. A live row may still receive its clips.
+  deck[idx]=direct.take(idx,{...deck[idx]},combo,misses,enabled)
+  deck[idx].chosen=true
+  remember(deck[idx]);if(idx>0)anticipate()
  }
  row=deck[idx];warm()
  ui.origin.textContent=players.length===2?(active?'● ROUGE':'● BLEU'):'● EN JEU'
@@ -368,12 +370,22 @@ function ask(correction=null){
  ui.feedback.style.color='';ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
  ui.listen.querySelector('b').textContent='Répondre'
  if(!mic)input.focus({preventScroll:true})
- const read=()=>{
-  if(phase==='banter')change('question')
-  if(phase!=='question')return
-  if(mic&&enabled)recorder.prime()
-  ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
-  speak('Lettre '+row.l+'. '+row.q,row.audio,listen,()=>{ui.question.textContent=row.q},()=>{
+ const id=epoch
+ const voiceReady=enabled?direct.narrate(row):null
+ const read=async()=>{
+  if(id!==epoch||!['loading','banter'].includes(phase))return
+  change('loading')
+  if(!enabled)return listen()
+  ui.feedback.textContent='Préparation de la voix…'
+  const clip=await voiceReady
+  if(id!==epoch||phase!=='loading')return
+  if(mic)recorder.prime()
+  speak('Lettre '+row.l+'. '+row.q,clip,listen,()=>{
+   change('question')
+   ui.question.textContent=row.q
+   ui.feedback.textContent=mic?'Touche le micro pour répondre tout de suite.':notice
+   if(!mic)input.focus({preventScroll:true})
+  },()=>{
    if(phase==='question'&&mic)armAnswer(recorder.leadIn())
   })
  }
@@ -394,12 +406,14 @@ function ask(correction=null){
  }else read()
 }
 function listen(){
- if(!['listen','question','banter'].includes(phase))return
- // Also reveal on intentional interruption, mute or unavailable audio.
+ if(!['listen','question','banter','loading'].includes(phase))return
+ // Only a deliberate mute may skip the start of narration.
+ if(phase==='loading'&&enabled)return
  ui.question.textContent=row.q
  const wasReading=phase==='question'
  const prefix=recorder.leadIn()
  stop();hush();change('listen')
+ if(!mic)input.focus({preventScroll:true})
  if(earlyAnswer)return submitAudio(earlyAnswer)
  if(responseLeft<=0)return expireResponse()
  // Do not reset a partially captured word when playback ends.
@@ -565,11 +579,14 @@ function setSound(){
 }
 ui.sound.onclick=()=>{
  setSound()
+ if(!enabled&&phase==='loading')listen()
  if(enabled&&['question','listen'].includes(phase))ask()
 }
 let audioReady
-function showAudioGate(){
- ui.audioHint.textContent='Active le son pour entendre l’animateur.'
+function showAudioGate(failed=false){
+ ui.noVoice.hidden=!failed
+ ui.activate.textContent=failed?'Réessayer':'Activer le son'
+ ui.audioHint.textContent=failed?'La lecture de la question a échoué. Le chrono est en pause.':'Active le son pour entendre l’animateur.'
  if(!ui.audioGate.open)ui.audioGate.showModal()
 }
 async function requireAudio(){
@@ -580,8 +597,10 @@ async function requireAudio(){
  }
 }
 window.addEventListener('audio-blocked',()=>{
- if(!['question','banter','listen','retry','start'].includes(phase))return
- cancel();change('paused');showAudioGate()
+ if(!['loading','question','banter','listen','retry','start'].includes(phase))return
+ const failed=phase==='loading'||phase==='question'
+ if(failed&&row&&typeof row.audio!=='string')delete row.audio
+ cancel();change('paused');showAudioGate(failed)
 })
 ui.activate.onclick=async()=>{
  ui.activate.disabled=true
@@ -594,6 +613,11 @@ ui.activate.onclick=async()=>{
   else ask()
  }catch{ui.audioHint.textContent='Lecture bloquée. Autorise le son dans le navigateur et réessaie.'}
  finally{ui.activate.disabled=false}
+}
+ui.noVoice.onclick=()=>{
+ ui.audioGate.close()
+ if(enabled)setSound()
+ ask()
 }
 ui.audioBack.onclick=()=>{
  ui.audioGate.close();home()
