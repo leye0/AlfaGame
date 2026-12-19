@@ -238,15 +238,20 @@ with sync_playwright() as pw:
   const remaining=(a.duration-a.currentTime)/a.playbackRate
   const playing=!a.paused&&!a.ended
   const countdown=document.querySelector('#origin').dataset.seconds
+  window.finishedQuestion=false
+  a.addEventListener('ended',()=>window.finishedQuestion=true,{once:true})
   say('ananas')
   return {remaining,playing,rate:a.playbackRate,countdown}
  }""")
  print('Micro ouvert pendant la question',timing)
  assert timing['playing'] and timing['rate']==1.2 and timing['remaining']>.45
  assert not timing.get('countdown')
- p.wait_for_function("window.hostAudio.paused",timeout=700)
+ p.wait_for_function("hostAudio.volume===0.5 && !hostAudio.paused && !hostAudio.ended",timeout=900)
+ p.wait_for_function("window.finishedQuestion",timeout=2000)
+ print('Question terminée naturellement après passage à mi-volume')
  p.wait_for_function("document.querySelector('#letter').textContent==='B'")
  p.wait_for_selector("#listen.live")
+ assert p.evaluate('hostAudio.volume===1')
  assert 'mammifère' in p.inner_text('#question')
  assert p.inner_text('#rail .hit span')=='Ananas'
  delays=p.evaluate('window.cheer')

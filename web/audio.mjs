@@ -114,8 +114,33 @@ export function preload(file){
  buffers.set(file,loading)
  return loading
 }
+let mediaGain,bufferGain,utterance
+function prepareVolume(){
+ // Some mobile browsers ignore element volume. Route through Web Audio there.
+ if(mediaGain||ctx?.state!=='running')return
+ try{
+  player.volume=.5
+  if(player.volume===.5)return
+ }catch{}finally{try{player.volume=1}catch{}}
+ try{
+  const gain=ctx.createGain()
+  gain.connect(ctx.destination)
+  ctx.createMediaElementSource(player).connect(gain)
+  mediaGain=gain
+ }catch{}
+}
+function voiceVolume(value){
+ const gain=bufferGain||mediaGain
+ if(gain)gain.gain.value=value
+ else try{player.volume=value}catch{}
+ if(utterance)utterance.volume=value
+}
+export function lowerQuestion(){
+ voiceVolume(.5)
+}
 function play(buf,rate=1,volume=1){
  const node=ctx.createBufferSource(),gain=ctx.createGain()
+ bufferGain=gain
  node.buffer=buf;node.playbackRate.value=rate;gain.gain.value=volume
  node.connect(gain).connect(ctx.destination);node.start()
  return node
@@ -137,6 +162,8 @@ export function stop(){
  clearTimeout(cheerTimer)
  serial++;done=null;detach()
  if(source){source.onended=null;source.stop();source=null}
+ bufferGain=null;utterance=null
+ voiceVolume(1)
  window.speechSynthesis?.cancel()
 }
 export function speak(text,file,cb,onStart,onAnswerWindow){
@@ -181,7 +208,7 @@ export function speak(text,file,cb,onStart,onAnswerWindow){
   if(serial!==id)return
   clearTimeout(timer)
   if(!window.speechSynthesis)return failed()
-  const line=new SpeechSynthesisUtterance(text)
+  const line=utterance=new SpeechSynthesisUtterance(text)
   line.lang=document.documentElement.lang;line.rate=1.15*rate
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'))
   line.voice=voices.find(v=>v.lang===line.lang)||voices[0]||null
@@ -209,6 +236,7 @@ export function speak(text,file,cb,onStart,onAnswerWindow){
  }
  if(!file)return synthetic()
  // Keep a single media element across gestures and microphone interruptions on iOS.
+ if(onAnswerWindow)prepareVolume()
  player.src=typeof file==='string'?file:(objectURL=URL.createObjectURL(clip.blob))
  player.preservesPitch=true
  player.playbackRate=rate

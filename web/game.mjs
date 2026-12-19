@@ -3,15 +3,15 @@ import {setup} from './players.mjs?portraits=5'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
-import {captureMode} from './audio.mjs?early=1'
+import {captureMode,lowerQuestion} from './audio.mjs?duck=1'
 import {studio,voice,needsMedia} from './live.mjs?reserve=1'
-import {decode} from './audio.mjs?early=1'
+import {decode} from './audio.mjs?duck=1'
 import {openBox} from './cipher.mjs'
 import {judge} from './referee.mjs?duel=2'
 import {letters,base,clean,match} from './base.mjs?oral=2'
 import {oralVerdict} from './phonetics.mjs?lex=383'
 import {loadLexique,sameInflection} from './lexique.mjs'
-import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?early=1'
+import {cycle,cheerAfterSpeech,hush,startCrowd,session,unlock,preload,speak,stop,fx,mute} from './audio.mjs?duck=1'
 const $=selector=>document.querySelector(selector)
 const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]))
 const SR=navigator.mediaDevices?.getUserMedia
@@ -191,8 +191,9 @@ function build(){
 function warm(){
  for(const x of deck.slice(idx,idx+4)){preload(x.audio);preload(x.reply)}
 }
-let answerArmed=false
+let answerArmed=false,earlyAnswer=null
 function closeMic(){
+ earlyAnswer=null
  answerArmed=false
  speaking=false
  transcription?.abort();transcription=null
@@ -390,6 +391,7 @@ function listen(){
  const wasReading=phase==='question'
  const prefix=recorder.leadIn()
  stop();hush();change('listen')
+ if(earlyAnswer)return submitAudio(earlyAnswer)
  if(responseLeft<=0)return expireResponse()
  // Do not reset a partially captured word when playback ends.
  if(!mic||(answerArmed&&wasReading))return
@@ -397,10 +399,12 @@ function listen(){
 }
 function armAnswer(prefix){
  closeMic()
- const armed=recorder.arm(submitAudio,()=>{
-  if(phase==='question'){
-   stop();hush();change('listen')
-  }
+ const armed=recorder.arm(bytes=>{
+  // A short answer can finish before the host. Keep it until playback ends.
+  if(phase==='question')earlyAnswer=bytes
+  else submitAudio(bytes)
+ },()=>{
+  if(phase==='question')lowerQuestion()
   speaking=true
   ui.listen.querySelector('b').textContent='Je t’entends…'
   ui.feedback.textContent='Réponse détectée'
