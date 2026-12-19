@@ -424,7 +424,7 @@ test('Une validation tardive survit au rechargement et ne sert qu’une fois',as
  feed.close()
 })
 
-import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=4'
+import {templates,render,savePrompts,cueKey} from './web/settings.mjs?quiz=5'
 import {questions,voice} from './web/live.mjs'
 import {judge} from './web/referee.mjs'
 test('Les requêtes utilisent les prompts enregistrés et leurs variables, puis les originaux',async t=>{
@@ -638,4 +638,21 @@ test('Le studio reprend après six lots indisponibles',async t=>{
  }
  await feed.waitFor(26)
  assert.equal(feed.take(26,base[0]).a,'Anom')
+})
+
+test('Le générateur et le réviseur autorisent George Orwell en G et Orwell en O',async t=>{
+ for(const id of ['questions','review']){
+  assert.match(render(id),/prénom et nom, nom seul ou pseudonyme/)
+  assert.doesNotMatch(render(id),/nom de famille seul|seulement le nom de famille|Évite les prénoms/)
+ }
+ const q='Quel écrivain britannique a créé le personnage de Big Brother dans 1984 ?'
+ const items=['George Orwell','Orwell'].map(a=>parseLine(a+'|'+q+'|Bien vu !',a[0],new Set()))
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  const input=JSON.parse(opts.body).messages[1].content
+  assert.equal(input,'1|'+q+' La réponse commence par la lettre G.\n2|'+q+' La réponse commence par la lettre O.')
+  return Response.json({choices:[{message:{content:'1|George Orwell\n2|Orwell'}}]})
+ })
+ const accepted=[]
+ await review('test',items,new Set(),new AbortController().signal,x=>accepted.push(x.a))
+ assert.deepEqual(accepted,['George Orwell','Orwell'])
 })

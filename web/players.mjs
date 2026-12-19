@@ -1,4 +1,4 @@
-import {render} from './settings.mjs?quiz=4'
+import {render} from './settings.mjs?quiz=5'
 import {profileStore} from './profile.mjs?duel=2'
 import {looks} from './looks.mjs'
 
