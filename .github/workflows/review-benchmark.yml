@@ -1,0 +1,22 @@
+name: Comparer les réviseurs sur 30 cas
+on:
+  workflow_dispatch:
+  push:
+    branches: [benchmark/review-30]
+    paths: ['review-benchmark.mjs', '.github/workflows/review-benchmark.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node review-benchmark.mjs
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
