@@ -1,4 +1,4 @@
-import {textModel} from './referee.mjs?quiz=7'
+import {textModel} from './referee.mjs?quiz=7b'
 import {profileStore} from './profile.mjs?duel=2'
 import {render,variantKey,reviewEnabled} from './settings.mjs?quiz=7'
 import {drama} from './drama.mjs?quiz=7'

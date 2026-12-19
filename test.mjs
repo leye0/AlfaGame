@@ -678,7 +678,7 @@ test('Seul le Québec ajoute la préférence canadienne en géographie et histoi
 })
 
 test('Réécoute indépendante, refus des réponses fantaisistes et nouvelle tentative si inaudible',async t=>{
- const replies=['patate','Paris ou Lyon','pas Paris','[INAUDIBLE]','1','Paris','Paris','Paris','Henri','Henri quatre','Pierre Curie','vent']
+ const replies=['patate','Paris ou Lyon','pas Paris','[INAUDIBLE]','1','Paris','Paris','Paris','Henri','Henri quatre','Pierre Curie','vent','Je dirais Kafka.']
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
   const {messages}=JSON.parse(opts.body)
   assert.deepEqual(messages[1].content.map(part=>part.type),['input_audio'])
@@ -693,6 +693,7 @@ test('Réécoute indépendante, refus des réponses fantaisistes et nouvelle ten
  assert.equal(await listen('Henri quatre','Henri IV'),true)
  assert.equal(await listen('Pierre Curie','Marie Curie'),false)
  assert.equal(await listen('vent','Dent'),false)
+ assert.equal(await listen('Je disais Kafka.','Kafka'),true)
 })
 test('Les termes proches restent distincts au micro',()=>{
  for(const [a,b] of [['Mars','Marc'],['Dent','vent'],['pomme','pompe'],['Paris','parmi'],['poisson','poison'],['Kafka','café'],['Bach','je sais pas'],['Rome','pomme']]){

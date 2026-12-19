@@ -3,7 +3,7 @@ import {oralVerdict,similarity,pronunciations} from './phonetics.mjs?lex=384'
 import {render} from './settings.mjs?quiz=7'
 // Similarity can corroborate a second reading, never award a point by itself.
 function consistent(first,second){
- const simplify=text=>words(text).replace(/^tiens /,'').replace(/ je (?:crois|pense)$/,'')
+ const simplify=text=>words(text).replace(/^(?:tiens|je disais) /,'').replace(/ je (?:crois|pense)$/,'')
  const left=simplify(first),right=simplify(second)
  const a=clean(left),b=clean(right)
  if(!a||!b)return false
