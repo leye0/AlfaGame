@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import sys
+import sys,io,wave,math,struct
 with sync_playwright() as pw:
  engine=sys.argv[1]
  b=pw.webkit.launch() if engine=='webkit' else pw.chromium.launch(channel='chrome')
@@ -18,6 +18,16 @@ with sync_playwright() as pw:
  }
  document.addEventListener('click',e=>console.log('click',e.target.id),true)""")
  p.route('https://openrouter.ai/**',lambda r:r.abort())
+ # The reserve now uses the same synthesized voice as the live questions.
+ buf=io.BytesIO()
+ with wave.open(buf,'wb') as wav:
+  wav.setparams((1,2,16000,0,'NONE',''))
+  wav.writeframes(b''.join(struct.pack('<h',int(1500*math.sin(i*.1))) for i in range(48000)))
+ def speech(route):
+  text=route.request.post_data_json['input']
+  if 'Lettre ' not in text and '[playful]' not in text:return route.abort()
+  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},body=buf.getvalue(),content_type='audio/wav')
+ p.route('**/audio/speech',speech)
  p.add_init_script("if(!localStorage.alfaPlayers)localStorage.alfaInput='keyboard'")
  p.goto('http://127.0.0.1:3000')
  p.fill('#password','test-only')
@@ -33,12 +43,12 @@ with sync_playwright() as pw:
  p.tap('#activate')
  p.wait_for_selector('#audioGate',state='hidden')
  print(engine,'OK activation audio après blocage')
- p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2&&document.querySelector('#rail .current')")
+ p.wait_for_function("media.src.startsWith('blob:')&&media.playbackRate===1.5&&!media.paused&&media.currentTime>0.2&&document.querySelector('#rail .current')")
  # Sample inside playback, independent of WebKit automation latency.
  p.evaluate("""()=>{
   window.frostSamples=[]
   const collect=()=>{
-   if(document.querySelector('#round.banter') && media.currentTime>0.1 && /reply|chuckle/.test(media.src)){
+   if(document.querySelector('#round.banter') && media.currentTime>0.1 && media.src.startsWith('blob:') && media.playbackRate===1 && !media.paused){
     frostSamples.push([media.currentTime,document.querySelector('time').textContent,document.querySelector('#bar').style.width,document.querySelector('#question').textContent])
    }
   }
@@ -56,7 +66,7 @@ with sync_playwright() as pw:
    assert len(set(tuple(x[1:]) for x in samples))==1,samples
    print(engine,'OK chrono et barre figés pendant la blague')
    p.tap('#repeat')
-   p.wait_for_function("media.src.includes('audio.mp3')&&media.currentTime>0.2")
+   p.wait_for_function("media.src.startsWith('blob:')&&media.playbackRate===1.5&&!media.paused&&media.currentTime>0.2")
    p.wait_for_function("document.querySelector('#question').textContent.length>0")
  assert p.inner_text('#letter')=='G'
  assert p.locator('#rail .miss').count()==4

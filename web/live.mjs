@@ -159,17 +159,17 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
  // A question can be selected while its audio is still queued or downloading.
  // Share the same task with the player and keep the live row intact.
  const requests=new WeakMap()
- async function record(x){
-  const text=scripts(x)[0]
-  const key=!x.live&&globalThis.indexedDB?'reserveVoice:'+JSON.stringify(drama(text,'question')):null
+ async function record(x,style='question'){
+  const text=scripts(x)[style==='reply'?1:0]
+  const key=!x.live&&globalThis.indexedDB?'reserveVoice:'+JSON.stringify(drama(text,style)):null
   let data=key?await profileStore('readonly',s=>s.get(key)).catch(()=>null):null
   signal.throwIfAborted()
   if(!data){
-   data=await voice(token,text,signal,'question')
+   data=await voice(token,text,signal,style)
    if(key)profileStore('readwrite',s=>s.put(data,key)).catch(()=>{})
   }
   const clip=await decode(data)
-  if(!signal.aborted){x.audio=clip;update();return clip}
+  if(!signal.aborted){x[style==='reply'?'reply':'audio']=clip;update();return clip}
  }
  function narrate(x){
   if(x.audio||signal.aborted)return Promise.resolve(x.audio)
@@ -184,11 +184,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    const [pos,x]=pending.shift()
    if(pos<cursor)continue
    workers++
-   const reply=async()=>{
-    const clip=await voice(token,scripts(x)[1],signal,'reply').then(decode)
-    if(!signal.aborted){x.reply=clip;update()}
-   }
-   Promise.allSettled([narrate(x),reply()]).finally(()=>{workers--;pump()})
+   Promise.allSettled([narrate(x),record(x,'reply')]).finally(()=>{workers--;pump()})
   }
  }
  function queue(pos,x){
@@ -260,6 +256,7 @@ export function studio(token,recent,decode,notify,nickname="",history=[]){
    const x=slots.get(i)
    slots.delete(i);cursor=i+1
    const picked=x||fallback
+   if(!x&&sound&&picked.j&&!picked.reply)record(picked,'reply').catch(()=>{})
    bank.consume(picked)
    used.add(clean(picked.a));clues.add(clean(picked.q))
    excluded.add(clean(picked.a))
