@@ -88,6 +88,10 @@ with sync_playwright() as pw:
  p.wait_for_timeout(400)
  assert p.inner_text('#question') and p.evaluate("played.some(x=>x.startsWith('blob:'))")
  p.unroute('**/audio/speech',reserve_voice)
+ def short_voice(route):
+  if 'Lettre ' not in route.request.post_data_json['input']:return route.fallback()
+  route.fulfill(headers={'Access-Control-Allow-Origin':'*'},body=wavbuf.getvalue(),content_type='audio/wav')
+ p.route('**/audio/speech',short_voice)
  print('OK réserve : chrono et micro suspendus avant lecture')
  p.screenshot(path='docs/plateau.jpg',quality=91)
  before=p.inner_text('#question')
@@ -196,6 +200,7 @@ with sync_playwright() as pw:
 
  p.route('https://openrouter.ai/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},json={'choices':[{'message':{'content':'1'}}]}))
  routes()
+ p.route('**/audio/speech',short_voice)
  p.clock.install()
  p.reload();p.wait_for_selector('main:not([inert])')
  p.click('#play');p.click('#sound')
@@ -218,6 +223,7 @@ with sync_playwright() as pw:
  assert not errors,errors
  print('OK arbitrage simulé, chrono et bilan')
  # Exercise streaming, both audio clips, and the exact letter order without spending credit.
+ p.unroute('**/audio/speech')
  p.unroute('https://openrouter.ai/**')
  import json, wave, io
  buf=io.BytesIO()

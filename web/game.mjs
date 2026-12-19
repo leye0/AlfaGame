@@ -245,7 +245,7 @@ function change(next){
  const analyzing=phase==='transcribe'||phase==='judge'
  if(analyzing&&ui.origin.dataset.seconds)ui.origin.dataset.seconds=Math.max(0,Math.ceil(responseLeft/1000))+' s'
  else if(phase!=='listen')delete ui.origin.dataset.seconds
- ui.round.classList.toggle('clockPaused',analyzing||phase==='loading'||phase==='banter'||phase==='retry')
+ ui.round.classList.toggle('clockPaused',analyzing||['paused','loading','banter','retry'].includes(phase))
  if(analyzing)paint()
  ui.round.classList.toggle('banter',phase==='banter')
  const locked=!['banter','question','listen'].includes(phase)

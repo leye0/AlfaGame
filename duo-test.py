@@ -69,7 +69,14 @@ with sync_playwright() as pw:
  assert p.is_visible('#preview0') and p.is_visible('#preview1')
  assert p.evaluate('document.documentElement.lang')=='fr-FR'
  if engine=='chrome':p.screenshot(path='docs/duel.jpg',quality=90)
- p.tap('#play');p.tap('#sound')
+ # No remote speech or browser voice. The game must wait for a user decision.
+ p.evaluate("Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true})")
+ p.tap('#play')
+ p.wait_for_selector('#audioGate[open]')
+ assert p.inner_text('time')=='3:00' and not p.inner_text('#question')
+ assert p.is_disabled('#pass') and p.is_visible('#noVoice')
+ p.tap('#noVoice')
+ print('OK voix indisponible : pause et choix explicite du mode silencieux')
  p.wait_for_function("document.querySelector('#question').innerText.includes('meuble')")
  p.fill('#round input','acajou');p.press('#round input','Enter')
  p.wait_for_selector('#p1.turn')
