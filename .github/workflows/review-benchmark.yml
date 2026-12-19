@@ -1,15 +1,15 @@
-name: Comparer les réviseurs sur 30 cas
+name: Comparer huit modèles sur 100 cas
 on:
   workflow_dispatch:
   push:
     branches: [benchmark/review-30]
-    paths: ['review-benchmark.mjs', '.github/workflows/review-benchmark.yml']
+    paths: ['benchmark-100.mjs', '.github/workflows/review-benchmark.yml']
 permissions:
   contents: read
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,6 +17,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node review-benchmark.mjs --flash-only
+      - run: node benchmark-100.mjs --run
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
