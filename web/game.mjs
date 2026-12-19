@@ -1,5 +1,6 @@
+import {announcements} from './announcements.mjs'
 import {hostBank,milestone} from './host.mjs'
-import {setup} from './players.mjs?portraits=5'
+import {setup} from './players.mjs?roster=1'
 import {checkTranscript,prompts,rotation} from './reprompt.mjs?frost=1'
 import {saveProfile,loadProfile,forgetProfile} from './profile.mjs?duel=2'
 import {microphone,transcribe} from './microphone.mjs?early=1'
@@ -27,7 +28,7 @@ const responseLimit=8000
 let responseLeft=responseLimit,retried=false,credited=false,speaking=false
 let direct,recent=[],misses=0,banter
 let nickname='',intro=null,greeting='',greeted=false
-let players=[],active=0
+let players=[],active=0,announcer
 const lobby=setup(ui,()=>token,()=>{if(!ui.round.hidden)standings()})
 function standings(){
  const duo=players.length===2
@@ -45,7 +46,7 @@ function standings(){
  }
  ui.round.dataset.side=duo?(active?'red':'blue'):'solo'
  ui.playerName.hidden=!duo
- ui.playerName.textContent=duo?'À toi, '+players[active].name+' !':players[0].name
+ ui.playerName.textContent=duo?'À vous, '+players[active].name+' !':players[0].name
 }
 function result(ok){
  const p=players[active]
@@ -291,6 +292,7 @@ async function start(){
  players=lineup;active=0;standings()
  const names=players.map(p=>p.name).join(' et ')
  personalize(names)
+ announcer=announcements(token,players)
  mode(canRecord&&preferredMic)
  cancel();change('start');screen('round')
  notice=''
@@ -376,7 +378,13 @@ function ask(correction=null){
  }
  if(correction&&enabled){
   ui.feedback.textContent=correction.caption
-  speak(correction.text,correction.file,read,()=>{
+  const afterCorrection=()=>{
+   if(!correction.turn||!enabled)return read()
+   const {text,file}=announcer.turn(active)
+   ui.feedback.textContent=text
+   speak(text,file,read)
+  }
+  speak(correction.text,correction.file,afterCorrection,()=>{
    if(correction.praise){
     correction.praise.played()
     cheerAfterSpeech()
@@ -543,7 +551,7 @@ async function answer(heard,skip=false,audio=null){
  ui.last.textContent=ok?'✓  '+row.a+'  ·  +1':(skip?(heard[0]==='Temps écoulé'?'Temps écoulé':'Passé'):'✕  '+heard[0].slice(0,24))+'  →  '+row.a
  const quip=enabled&&banter?.buf?banter:null
  const correction=ok?(quip?{text:quip.text,caption:quip.text,file:quip.buf,praise:quip}:null):
-  {text:row.a+' ! '+row.j,caption:row.j,file:row.reply}
+  {text:row.a+' ! '+row.j,caption:row.j,file:row.reply,turn:players.length===2}
  idx++
  if(idx===deck.length)deck.push(...build())
  if(document.hidden){change('start');openDialog();return}
@@ -594,6 +602,9 @@ ui.audioGate.oncancel=e=>{e.preventDefault();ui.audioBack.click()}
 function finish(){
  release()
  direct?.close();direct=null;cancel();change('end');screen('end');fx('end')
+ const {text,file}=announcer.end()
+ ui.closing.textContent=text
+ if(enabled)wait(650,()=>speak(text,file,()=>{}))
  if(players.length===2){
   const [a,b]=players
   ui.total.textContent=a.points+' – '+b.points

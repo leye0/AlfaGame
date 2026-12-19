@@ -55,11 +55,33 @@ async function square(src,size){
 export function setup(ui,getToken,redraw){
  let prefs={}
  try{prefs=JSON.parse(localStorage.alfaPlayers)||{}}catch{}
+ const roster=new Map()
+ function remember(names){
+  for(const name of names){
+   const value=name?.trim().normalize('NFC')
+   if(value)roster.set(value.toLowerCase(),value)
+  }
+  const sorted=[...roster.values()].sort((a,b)=>a.localeCompare(b,'fr'))
+  for(const select of [ui.saved0,ui.saved1]){
+   select.replaceChildren(new Option('Mes joueurs',''),...sorted.map(n=>new Option(n,n)))
+   select.hidden=!sorted.length
+  }
+  try{localStorage.alfaRoster=JSON.stringify(sorted)}catch{}
+ }
  let count=prefs.count===2?2:1,controller
  const slots=[0,1].map(side=>{
   const field=side?ui.nickname2:ui.nickname
   field.value=prefs.names?.[side]||''
   const player={side,field,faces:{},photo:null,key:'',revision:0}
+  const select=ui['saved'+side]
+  select.onchange=()=>{
+   if(!select.value)return
+   field.value=select.value
+   select.value=''
+   player.photo=null
+   ui.photoStatus.textContent=''
+   load(player)
+  }
   field.oninput=()=>load(player)
   ui['file'+side].onchange=async e=>{
    const file=e.target.files[0]
@@ -93,7 +115,7 @@ export function setup(ui,getToken,redraw){
   ui.solo.setAttribute('aria-pressed',count===1)
   ui.red.hidden=count===1
   ui.record.hidden=count===2
-  for(const element of [ui.duel,ui.solo,ui.nickname,ui.nickname2,ui.file0,ui.file1,ui.remove0,ui.remove1])element.disabled=!!controller
+  for(const element of [ui.duel,ui.solo,ui.nickname,ui.nickname2,ui.file0,ui.file1,ui.saved0,ui.saved1,ui.remove0,ui.remove1])element.disabled=!!controller
   ui.play.hidden=work&&!controller
   ui.play.disabled=active().some(p=>p.loading)
   ui.make.disabled=ui.play.disabled||!!controller
@@ -122,7 +144,12 @@ export function setup(ui,getToken,redraw){
   p.faces={};p.loading=true;refresh()
   try{
    if(!p.photo&&p.name){
-    const faces=await profileStore('readonly',s=>s.get(p.key))
+    let faces=await profileStore('readonly',s=>s.get(p.key))
+    if(!faces&&p.revision===id){
+     const other='portrait:'+(1-p.side)+':'+p.name.toLowerCase()
+     faces=await profileStore('readonly',s=>s.get(other))
+     if(faces&&p.revision===id)p.key=other
+    }
     if(p.revision===id)p.faces=faces||{}
    }
   }catch{ui.photoStatus.textContent='Portraits locaux indisponibles.'}
@@ -143,6 +170,7 @@ export function setup(ui,getToken,redraw){
  }
  ui.make.onclick=async()=>{
   if(controller||!validate())return
+  remember(active().map(p=>p.name))
   controller=new AbortController()
   const {signal}=controller
   const batch=active().filter(needs)
@@ -190,8 +218,17 @@ export function setup(ui,getToken,redraw){
   async init(oldName){
    document.documentElement.lang=prefs.lang==='fr-FR'?'fr-FR':'fr-CA'
    if(!prefs.names&&oldName)ui.nickname.value=oldName
+   let saved=[],keys=[]
+   try{saved=JSON.parse(localStorage.alfaRoster||'[]')}catch{}
+   try{keys=await profileStore('readonly',s=>s.getAllKeys(IDBKeyRange.bound('portrait:','portrait;')))}catch{}
+   const legacy=keys.filter(k=>/^portrait:[01]:./.test(k)).map(k=>k[11].toUpperCase()+k.slice(12))
+   remember([...legacy,...saved,...slots.map(p=>p.field.value)])
    await Promise.all(slots.map(load))
   },
-  lineup:()=>validate()?active().map(({name,faces,photo})=>({name,faces,preview:faces.neutral?null:photo,points:0})):null
+  lineup(){
+   if(!validate())return null
+   remember(active().map(p=>p.name))
+   return active().map(({name,faces,photo})=>({name,faces,preview:faces.neutral?null:photo,points:0}))
+  }
  }
 }
